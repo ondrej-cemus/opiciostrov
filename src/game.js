@@ -1,5 +1,5 @@
 let backupURL=null;
-const GAME_VERSION="4.2.2";
+const GAME_VERSION="4.2.3";
 // Fixed coordinates keep the original village and its saved positions intact.
 const realms = [
   ["Opičí ostrov", 0, 0, 0x68b843, 0x39844a, "Domov, safari a Gorilí hora"],
@@ -814,8 +814,10 @@ for (let i = 0; i < 5; i++) {
       box(o, 0xffc435, s, 1.65, (j * (d - 1.1)) / 2 - 0.3, 0.1, 1, 0.12);
     ball(o, 0xfffbab, s * 0.72, 0.94, d / 2, 0.22, 0.19, 0.09);
   }
-  packParts(o, "car" + d);
-  cars.push({ o, a: i * 1.257, stop: 0, d });
+  const body = packParts(o, "car" + d);
+  // 4.2.3: každé vozidlo má vlastní materiál, aby se mohlo zprůhlednit, když zakryje kameru.
+  body.material = body.material.clone();
+  cars.push({ o, a: i * 1.257, stop: 0, d, mat: body.material, fade: 0, hide: 0 });
 }
 for (let i = 0; i < 21; i++) {
   let x = 12 + rand() * 30,
@@ -1585,7 +1587,10 @@ function storeSetting(key, value) {
   if (!$("menu").hidden) refreshSlot();
 }
 let view = storedNumber("viewIndex", 0, 0, views.length - 1, true),
-  zoom = storedNumber("zoomFactor", 1, 0.55, 1.85),
+  zoom = storedNumber("zoomFactor", 1, 0.4, 2.4),
+  // 4.2.3: zorné pole pro Vlastní oči a samostatné přiblížení při míření.
+  firstFov = storedNumber("firstFov", 76, 35, 95),
+  aimFov = storedNumber("aimFov", 43, 20, 60),
   sensitivity = storedNumber("lookSpeed", 1, 0.25, 2.5),
   invertY = readStored("flip") === "1",
   surf = false,
@@ -1620,9 +1625,15 @@ function settings() {
     '<label>Citlivost <input type="range" min=".25" max="2.5" step=".05" value="' +
     sensitivity +
     '" data-setting="lookSpeed"></label>' +
-    '<label>Vzdálenost <input type="range" min=".55" max="1.85" step=".05" value="' +
+    '<label>Vzdálenost <input type="range" min=".4" max="2.4" step=".05" value="' +
     zoom +
     '" data-setting="zoomFactor"></label>' +
+    '<label>Zorné pole – Vlastní oči <input type="range" min="35" max="95" step="1" value="' +
+    firstFov +
+    '" data-setting="firstFov"></label>' +
+    '<label>Zorné pole – míření <input type="range" min="20" max="60" step="1" value="' +
+    aimFov +
+    '" data-setting="aimFov"></label>' +
     btn(
       (invertY ? "✓ " : "") + "Obrátit svislou osu",
       "invert",
@@ -1954,10 +1965,10 @@ function camera(snap) {
   for(const w of cameraWalls)if(abs(P.x-w.x)<length+10&&abs(P.z-w.z)<length+10)armWalls.push(w);
   for(const b of cameraFloors)if(abs(P.x-b.x)<length+b.w&&abs(P.z-b.z)<length+b.d)armFloors.push(b);
   const nearWalls=armWalls,nearFloors=armFloors;
-  let vehicleLimit=length;
   for (let j = 0.08; j < length; j += 0.13) {
     let q = probe.copy(pivot).addScaledVector(desired, j);
-    if(j>2*scale && j<vehicleLimit && !ride&&inVehicle(q))vehicleLimit=max(scale*1.93,j-.23);
+    // 4.2.3: vozidlo mezi kamerou a hráčem se zprůhlední, kamera kvůli němu neskáče.
+    if(j>.6*scale){const c=carAt(q);if(c&&c!==ride)c.hide=1}
     if (
 
       q.y < cameraFloor(q.x, q.z) + 0.22 ||
@@ -1974,7 +1985,7 @@ function camera(snap) {
       break;
     }
   }
-  const goal=min(requested,length,vehicleLimit);
+  const goal=min(requested,length);
   const ease=1-Math.exp(-(goal<camLength?16:7)*frameTime);
   if(first||snap)camLength=goal;
   else camLength+=clamp((goal-camLength)*ease,-19*frameTime,13*frameTime);
@@ -1986,6 +1997,8 @@ function camera(snap) {
     0.18,
     cameraFloor(cam.position.x, cam.position.z) + 0.19,
   );
+  {const c=carAt(cam.position);if(c&&c!==ride)c.hide=1}
+  fadeCars(snap);
   cam.lookAt(probe.copy(cam.position).addScaledVector(v, -10));
   const turn=Math.atan2(sin(yaw-lastHeading),cos(yaw-lastHeading))/max(frameTime,.008);
   lastHeading=yaw;
@@ -1993,7 +2006,7 @@ function camera(snap) {
   cam.rotateZ(bankAngle);
   player.visible = !first && camLength > scale * 1.48;
   cam.fov +=
-    ((aim ? 43 : fov - orbit*9 + (surf||glide?7:ride?4:(keys.ShiftLeft||keys.ShiftRight||hypot(...joy)>1)&&pose.speed>6?4:0)) -
+    ((aim ? aimFov : (first ? firstFov : fov) - orbit*9 + (surf||glide?7:ride?4:(keys.ShiftLeft||keys.ShiftRight||hypot(...joy)>1)&&pose.speed>6?4:0)) -
       cam.fov) *
     k;
   cam.updateProjectionMatrix();
@@ -2711,6 +2724,63 @@ function nearby(){
 function vehicleCoords(o,q,v){
   const c=cos(o.rotation.y),s=sin(o.rotation.y),dx=q.x-o.position.x,dz=q.z-o.position.z;
   return v.set(c*dx-s*dz,q.y-o.position.y,s*dx+c*dz);
+}
+// 4.2.3: opačný převod – z místních souřadnic vozidla do světa (výška zůstává místní + výška vozidla).
+function vehicleWorld(o,l,out){
+  const c=cos(o.rotation.y),s=sin(o.rotation.y);
+  return out.set(o.position.x+c*l.x+s*l.z,o.position.y+l.y,o.position.z-s*l.x+c*l.z);
+}
+// 4.2.3: karoserie jako natočený kvádr. Šířka podle kabiny a střechy, délka podle vozidla.
+// Nad úrovní střechy (2 m) se nekoliduje, aby šlo na střechu vyskočit a seskočit z ní.
+const CAR_HALF_WIDTH=1.15,CAR_ROOF=2,carProbe=V(),carWorld=V();
+function pushOutOfCars(){
+  const radius=.37*player.scale.x;
+  let moved=false;
+  for(const c of cars){
+    if(c===ride)continue;
+    const o=c.o;
+    if(abs(o.position.x-P.x)>6||abs(o.position.z-P.z)>6)continue;
+    const l=vehicleCoords(o,P,carProbe);
+    if(l.y>=CAR_ROOF||l.y+1.55*bodySize<.25)continue;
+    const px=CAR_HALF_WIDTH+radius-abs(l.x),pz=c.d/2+radius-abs(l.z);
+    if(px<=0||pz<=0)continue;
+    if(px<pz)l.x+=(l.x<0?-1:1)*(px+.001);
+    else l.z+=(l.z<0?-1:1)*(pz+.001);
+    vehicleWorld(o,l,carWorld);
+    P.x=carWorld.x;P.z=carWorld.z;
+    moved=true;
+  }
+  return moved;
+}
+// 4.2.3: hráč stojí na silnici před vozidlem (ne na jeho střeše) – vozidlo zastaví.
+function playerAhead(c){
+  if(c===ride||state!=="play")return false;
+  const o=c.o;
+  if(abs(o.position.x-P.x)>9||abs(o.position.z-P.z)>9)return false;
+  const l=vehicleCoords(o,P,carProbe),radius=.37*player.scale.x;
+  return l.y<CAR_ROOF&&abs(l.x)<CAR_HALF_WIDTH+radius+.35&&l.z>c.d/2-.4&&l.z<c.d/2+radius+3.2;
+}
+// 4.2.3: vozidlo, ve kterém leží bod q (pro kameru). Vrací vozidlo nebo null.
+function carAt(q){
+  for(const c of cars){
+    const o=c.o;
+    if(abs(q.x-o.position.x)>5||abs(q.z-o.position.z)>5)continue;
+    const l=vehicleCoords(o,q,vehicleProbe);
+    if(abs(l.x)<CAR_HALF_WIDTH+.2&&abs(l.z)<c.d/2+.2&&l.y>-.08&&l.y<2.35)return c;
+  }
+  return null;
+}
+// 4.2.3: plynulé zprůhlednění vozidel, která zakrývají kameru.
+function fadeCars(snap){
+  const k=snap?1:1-Math.exp(-10*frameTime);
+  for(const c of cars){
+    c.fade+=((c.hide?1:0)-c.fade)*k;
+    if(c.fade<.002)c.fade=0;
+    const opacity=1-.72*c.fade,see=opacity<.995;
+    c.mat.opacity=opacity;
+    if(c.mat.transparent!==see){c.mat.transparent=see;c.mat.depthWrite=!see}
+    c.hide=0;
+  }
 }
 // Seven face normals match the rotated roof mesh.
 const normals=Array.from({length:7},(_,i)=>{const a=.35+(2*i+1)*PI/7;return [sin(a),cos(a)]});
@@ -5236,6 +5306,8 @@ function pause() {
 }
 addEventListener("blur",pause);
 let mouseLockDeadline = 0,
+  // 4.2.3: první pohyb po zachycení kurzoru bývá v prohlížeči nesmyslně velký – zahodí se.
+  skipLockMoves = 0,
   hadLock = false,
   mouseAim = false,
   retryClick = false,
@@ -5259,6 +5331,11 @@ function mouseFallback() {
   clearTimeout(hintTimer);
   hintTimer = setTimeout(() => ($("mouseNote").hidden = true), 3500);
 }
+function lockGained() {
+  hadLock = true;
+  skipLockMoves = 1;
+  $("mouseNote").hidden = true;
+}
 function captureMouse() {
   if (!matchMedia("(pointer:fine)").matches || document.pointerLockElement)
     return;
@@ -5275,8 +5352,7 @@ document.onpointerlockchange = () => {
   mouseLockDeadline = 0;
   if (document.pointerLockElement === screenEl) {
     if (state !== "play") return releaseMouse();
-    hadLock = true;
-    $("mouseNote").hidden = true;
+    lockGained();
   } else if (hadLock) {
     hadLock = false;
     pause();
@@ -5585,6 +5661,7 @@ function press(c) {
   if (c === "KeyS" || c === "ArrowDown") autoRun = false;
   if (c === "Tab") page("Inventář");
   if (c === "KeyC") chooseView((view + 1) % views.length);
+  if (c === "Home") resetZoom();
   if (c === "KeyE") interact();
   if (c === "KeyF") collect(2.6);
   if (c.startsWith("Digit") && +c[5] >= 1 && +c[5] <= 5) p.slot = +c[5] - 1;
@@ -5742,6 +5819,11 @@ addEventListener("pointermove",(e) => {
   // Browsers can deny re-lock immediately after Escape. Relative movement
   // remains usable over the whole game, including its non-modal HUD.
   if (!mouse && pointer !== e.pointerId) return;
+  if (mouse && (document.pointerLockElement || hadLock)) {
+    if (skipLockMoves > 0) { skipLockMoves--; return; }
+    // Skok o stovky bodů za jediný pohyb je chyba prohlížeče, ne pohyb ruky.
+    if (abs(e.movementX) > 350 || abs(e.movementY) > 350) return;
+  }
   const dx = mouse ? e.movementX : e.clientX - px,
     dy = mouse ? e.movementY : e.clientY - py;
   const factor = sensitivity * (aim ? 0.52 : 1);
@@ -5752,10 +5834,32 @@ addEventListener("pointermove",(e) => {
     py = e.clientY;
   }
 });
+// 4.2.3: kolečko nahoru přibližuje, dolů oddaluje – ve všech pěti pohledech i při míření.
+// Krok je úměrný otočení kolečka, takže plynule funguje i touchpad.
+function zoomCamera(steps){
+  if(state!=="play"||!steps)return;
+  const f=Math.exp(clamp(steps,-3,3)*.11);
+  if(aim){aimFov=clamp(aimFov*f,20,60);storeSetting("aimFov",aimFov)}
+  else if(first){firstFov=clamp(firstFov*f,35,95);storeSetting("firstFov",firstFov)}
+  else{zoom=clamp(zoom*f,.4,2.4);storeSetting("zoomFactor",zoom)}
+  zoomNote();
+}
+function resetZoom(){
+  zoom=1;firstFov=76;aimFov=43;
+  for(const [k,v] of [["zoomFactor",1],["firstFov",76],["aimFov",43]])storeSetting(k,v);
+  zoomNote();
+}
+function zoomNote(){
+  const n=x=>x.toFixed(2).replace(".",",");
+  msg(aim?"Míření · přiblížení "+n(43/aimFov)+"× · "+Math.round(aimFov)+"°"
+    :first?views[view][0]+" · přiblížení "+n(76/firstFov)+"× · "+Math.round(firstFov)+"°"
+    :views[view][0]+" · přiblížení "+n(1/zoom)+"×",.9);
+}
 screenEl.onwheel = (e) => {
-  if (state !== "play" || first) return;
-  zoom = clamp(zoom * Math.exp(Math.sign(e.deltaY) * 0.11), 0.55, 1.85);
-  storeSetting("zoomFactor", zoom);
+  if (state !== "play") return;
+  e.preventDefault();
+  const lines=e.deltaMode===1?e.deltaY*33:e.deltaMode===2?e.deltaY*400:e.deltaY;
+  zoomCamera(lines/100);
 };
 function releasePointer(e) {
   if (e.pointerType === "mouse") aim = mouseAim = false;
@@ -5828,6 +5932,7 @@ function collect(r) {
     }
 }
 const riderProbe = V(),
+  rideLocal = V(),
   oldVehicle = V(),
   aimProbe = V();
 // Solid steps have full-height walls. Thin platforms also need bottom and edge tests.
@@ -6000,6 +6105,7 @@ function physics(dt) {
     drift.multiplyScalar(1 - dt * 2);
     fitUnderRoof();
     resolveWalls(previousX, previousZ);
+    if(pushOutOfCars())resolveWalls();
     let floor = max(surf ? 0.29 + 0.095 * sin(t * 4) : -0.39, height(P.x, P.z));
     if (mode === "rock") {
       P.y = max(floor, P.y + z * dt * 4);
@@ -6010,6 +6116,7 @@ function physics(dt) {
       vy -= dt * 20;
       if(glide)vy=max(p.side.best[0]||p.side.best[1]?-1.16:gift(2)?-1.46:-2.2,vy);
       P.y += vy * dt;
+      const wasRiding = ride;
       ride = null;
       floor = platformContacts(old, floor, previousX, previousZ);
       for (let w of localWalls)
@@ -6024,7 +6131,8 @@ function physics(dt) {
           old >= c.o.position.y + 2.01 &&
           vy <= 0
         ) {
-          floor = max(floor, c.o.position.y + 2.2);
+          // 4.2.3: kdo už na střeše jede, zůstává na ní, i když vozidlo míjí okraj střechy domku.
+          floor = c === wasRiding ? c.o.position.y + 2.2 : max(floor, c.o.position.y + 2.2);
           if (P.y <= floor + 0.1) ride = c;
         }
       }
@@ -6182,6 +6290,9 @@ function ai(dt, active) {
   for (let a of cars) {
     let q = a.o.position,
       old = oldVehicle.copy(q);
+    const riding = active && ride === a;
+    if (riding) vehicleCoords(a.o, P, rideLocal);
+    if (active && playerAhead(a)) a.stop = max(a.stop, 0.35);
     if ((a.stop -= dt) < 0) {
       a.a += dt * 0.21;
       if (animals.some((b) => dist(q, b.o.position) < 6) && a.stop < -8)
@@ -6191,7 +6302,13 @@ function ai(dt, active) {
     const u=sin(a.a),v=cos(a.a),west=min(0,u);
     place(a.o,27+17*u+3.6*west**4,22+17*v);
     a.o.rotation.y=Math.atan2((17+14.4*west**3)*v,-17*u);
-    if (active && ride === a) P.add(old.subVectors(q, old));
+    // 4.2.3: na střeše drží hráč své místo i v zatáčce (otáčí se s vozidlem, ne jen posouvá).
+    if (riding) {
+      vehicleWorld(a.o, rideLocal, carWorld);
+      P.x = carWorld.x;
+      P.z = carWorld.z;
+      P.y = carWorld.y;
+    }
   }
   people.forEach((a, i) => {
     let o = a.o,
@@ -7457,7 +7574,7 @@ const guideSections = [
   [
     "Pohyb",
     "Běh a kamera",
-    "Pro přesný skok zkus pohled Za zády. Když ti strom zakrývá cestu, přepni na pohled Z výšky.",
+    "Pro přesný skok zkus pohled Za zády. Když ti strom zakrývá cestu, přepni na pohled Z výšky. Auto, které zakryje výhled, se zprůhlední. Na střechu auta vyskoč a nech se svézt.",
     [
       [
         "Sprint za cenu výdrže",
@@ -7468,12 +7585,13 @@ const guideSections = [
       ["Automatický běh", "V zapne i vypne", "Běh zapne i vypne", "—"],
       ["Střídat pět pohledů", "C", "Pohled", "Y"],
       [
-        "Změnit odstup kamery",
-        "Otoč kolečkem",
+        "Přiblížit / oddálit kameru",
+        "Kolečko nahoru / dolů",
         "Pauza → Nastavení",
         "Stisk pravé páčky",
       ],
-      ["Citlivost a směr osy Y", "K", "Pauza → Nastavení", "Stisk pravé páčky"],
+      ["Výchozí přiblížení", "Home", "Pauza → Nastavení", "—"],
+      ["Nastavení kamery a citlivosti", "K", "Pauza → Nastavení", "Stisk pravé páčky"],
       ["Pauza", "Esc", "Pauza", "Start"],
     ],
   ],
@@ -7709,7 +7827,9 @@ document.addEventListener("input",e=>{
  switch(el.dataset.setting){
   case "songVolume":case "effectsVolume":score.setVolume(el.dataset.setting,val);break;
   case "lookSpeed":sensitivity=val;break;
-  case "zoomFactor":zoom=val;break;
+  case "zoomFactor":zoom=clamp(val,.4,2.4);break;
+  case "firstFov":firstFov=clamp(val,35,95);break;
+  case "aimFov":aimFov=clamp(val,20,60);break;
   case "ambience":volume=val;$("volumeNumber").textContent=Math.round(volume*100)+" %";mixSea();break;
   default:return;
  }
