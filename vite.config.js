@@ -28,6 +28,8 @@ export default defineConfig(({ mode }) => {
     // Stejná úroveň minifikace jako původní build 4.2.0 (esbuild bez přejmenování proměnných).
     esbuild: { minifyIdentifiers: false, legalComments: "inline" },
     server: { port: 5199, strictPort: true },
+    // Three.js připravit hned při startu vývojového serveru, aby se stránka během testu nepřenačítala.
+    optimizeDeps: { include: ["three"] },
     preview: { port: 5198, strictPort: true },
     build: {
       target: "es2020",

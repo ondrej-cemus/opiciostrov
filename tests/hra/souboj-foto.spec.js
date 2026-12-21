@@ -1,0 +1,41 @@
+// Převzato z picture.py: souboj se zvířetem, fotorežim se staženým snímkem, záloha a její přejmenování.
+import { test, expect } from "@playwright/test";
+import { openGame, noErrors } from "../helpers.js";
+
+test("souboj, fotorežim a přejmenování zálohy", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 660 });
+  const { ev, errors } = await openGame(page);
+  const hp0 = await ev("()=>{start(0);return animals[1].hp}");
+  await ev("()=>{p.slot=0;view=0;yaw=0;pitch=.21;camera(true);tick(prev+16);let a=animals[1];a.o.position.copy(P);a.o.position.z-=1.85;a.o.rotation.y=0;ground=true;t+=1;use();tick(prev+100);tick(prev+50)}");
+  const hp = await ev("animals[1].hp");
+  expect(hp, "zvíře dostalo zásah").toBeLessThan(hp0);
+  await ev("()=>{animals[1].hp=9;t+=1;use();tick(prev+100)}");
+  await page.waitForTimeout(350);
+  expect(await ev("!!animals[1].dead")).toBe(true);
+  await page.keyboard.press("Escape");
+  await page.click("[data-action=startPhoto]");
+  await page.keyboard.down("w");
+  await ev("tick(prev+40)");
+  await page.keyboard.up("w");
+  await page.keyboard.press("h");
+  expect(await ev('photo.panel.classList.contains("clean")')).toBe(true);
+  const dl = page.waitForEvent("download");
+  await page.keyboard.press("p");
+  expect((await dl).suggestedFilename()).toMatch(/^Opici-ostrov-\d+\.\d+\.\d+-\d+\.png$/);
+  await page.keyboard.press("Escape");
+  await page.click("[data-action=extras]");
+  await page.keyboard.press("Escape");
+  await ev("()=>{pause();library()}");
+  await page.click('[data-action="storeBackup:1"]');
+  if (await page.locator("#accept").count()) await page.click("#accept");
+  await page.click('[data-action="renameBackup:1"]');
+  await page.fill("#editName", "Moje první ♥ č. 3");
+  await page.keyboard.press("Enter");
+  await page.locator("#save1").waitFor();
+  expect(await ev("inspectSlot(saveKeys[1]).data.backupName")).toBe("Moje první ♥ č. 3");
+  await page.reload();
+  await page.waitForFunction(() => typeof window.__inspect === "function", null, { polling: 100 });
+  await ev("library()");
+  await expect(page.locator("#save1")).toContainText("Moje první ♥ č. 3");
+  noErrors(errors);
+});
