@@ -1,0 +1,9 @@
+#panel .saveName{display:grid;gap:12px;font:700 16px system-ui;color:#b8f5e1}
+#editName{width:100%;padding:14px 18px;font:700 19px system-ui;border:2px solid #53c6ac;background:#fffae5;color:#103c3d;border-radius:14px;box-sizing:border-box}
+#library article>div:first-child{min-width:0;overflow-wrap:anywhere}
+#library #transfer{padding:10px 0;color:#ffe9a4;font-weight:700}
+#transfer summary{cursor:pointer}
+#panel #library .slotActions{gap:4px}#panel #library .slotActions button{margin:2px;box-shadow:none}
+#panel #library [data-action^="renameBackup"]{background:transparent;color:#9be9dd;border:0;text-decoration:underline;text-underline-offset:3px}
+#panel #library article{padding:12px 14px}
+#panel #saveState{margin:4px auto 10px}
