@@ -1,6 +1,6 @@
 {
   "name": "opiciostrov",
-  "version": "4.2.1",
+  "version": "4.2.2",
   "private": true,
   "type": "module",
   "description": "Opičí ostrov – 3D hra v prohlížeči (Three.js)",
@@ -8,16 +8,20 @@
     "dev": "vite",
     "build": "vite build",
     "build:single": "vite build --mode single",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "playwright test",
+    "test:hra": "playwright test --project=hra",
+    "test:build": "playwright test --project=build"
   },
   "dependencies": {
     "three": "0.160.0"
   },
   "devDependencies": {
+    "@playwright/test": "1.66.1",
     "vite": "7.3.8",
     "vite-plugin-singlefile": "2.3.4"
   },
   "engines": {
-    "node": ">=20.19"
+    "node": "^20.19.0 || >=22.12.0"
   }
 }

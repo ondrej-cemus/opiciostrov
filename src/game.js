@@ -1,5 +1,5 @@
 let backupURL=null;
-const GAME_VERSION="4.2.1";
+const GAME_VERSION="4.2.2";
 // Fixed coordinates keep the original village and its saved positions intact.
 const realms = [
   ["Opičí ostrov", 0, 0, 0x68b843, 0x39844a, "Domov, safari a Gorilí hora"],
@@ -4506,7 +4506,9 @@ const score=(()=>{
  async function arrange(id){
    const rate=32000,N=Math.round(cues[id][3]*rate),beat=60/cues[id][2];
    if(!instruments){
-     const bytes=await (await fetch(samplesUrl)).arrayBuffer();
+     const response=await fetch(samplesUrl);
+     if(!response.ok)throw Error("HTTP "+response.status);
+     const bytes=await response.arrayBuffer();
      const reader=new OfflineAudioContext(1,1,rate);
      const sample=await new Promise((ok,no)=>{reader.decodeAudioData(bytes,ok,no)});
      instruments=sample.getChannelData(0);
@@ -4548,6 +4550,8 @@ const score=(()=>{
  const positions=new Float64Array(cues.length);
  let songVolume=storedNumber("songVolume",.45,0,1),effectsVolume=storedNumber("effectsVolume",.7,0,1);
  let bus,effects,playing=null,tail=null,decoding=false,wanted=-1,failed=-1,selection=0;
+ // 4.2.2: po chybě načtení (např. výpadek sítě) to hudba zkusí znovu s rostoucím odstupem.
+ let retryTimer=0,retryDelay=5000;
  let candidate=-1,since=0,modeId=-1,level=-1;
  let previewPaused=false,pausedOffset=0;
  const inPlayer=()=>!$("panel").hidden && !!$("collection");
@@ -4602,8 +4606,12 @@ const score=(()=>{
    const id=wanted;
    try{
      const buffer=await arrange(id);
-     if(buffer&&wanted===id&&!document.hidden)start(id,buffer);
-   }catch{failed=id}
+     if(buffer&&wanted===id&&!document.hidden){start(id,buffer);retryDelay=5000}
+   }catch{
+     failed=id;clearTimeout(retryTimer);
+     retryTimer=setTimeout(()=>{if(failed===id){failed=-1;load();paint()}},retryDelay);
+     retryDelay=Math.min(retryDelay*2,60000);
+   }
    finally{decoding=false;if(id!==wanted)load();paint()}
  }
  function target(){
