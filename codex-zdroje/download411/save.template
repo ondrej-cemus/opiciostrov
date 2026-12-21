@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Opici-ostrov-4.1.1</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;font:17px/1.48 system-ui,sans-serif;color:#fff9de;background:#082f32}
+body{margin:0;background:radial-gradient(ellipse at 18% 0%,#155251,transparent 65%);min-height:100vh;padding:clamp(20px,5vh,68px) 0}
+main{width:min(92vw,610px);margin:auto}
+header{display:flex;align-items:center;gap:12px;color:#ffdd73;letter-spacing:1.6px;font-size:14px;font-weight:800}
+header svg{width:26px;height:26px}header span{font-weight:600;letter-spacing:.04em}
+h1{font-size:clamp(30px,6.6vw,46px);line-height:1.07;letter-spacing:-.03em;margin:16px 0 8px}
+p{margin:10px 0 16px;color:#d4ede6}strong{color:#fffbdf}
+a,button,summary{cursor:pointer;font:inherit;color:#ffe08b;text-underline-offset:4px}
+button{border:none;background:none;padding:0}
+.btn{display:flex;align-items:center;justify-content:center;text-align:center;gap:10px;color:#fffce6;text-decoration:none;background:#125255;border:1px solid #65a69a;min-height:52px;font-weight:700;width:100%;border-radius:15px;padding:12px 10px}
+.btn:hover{filter:brightness(1.13)}
+#one{color:#372205;font-size:clamp(18px,4vw,23px);font-weight:800;background:#ffda69;box-shadow:0 4px #ad6d21;border-color:#fff1b7;margin-top:22px}
+.btn svg{height:24px;width:24px;flex-shrink:0}
+:focus-visible{outline:3px solid white;outline-offset:4px}
+#status{font-size:16px;text-align:center;margin:15px 0;color:#d1ede9}
+#status.warn{color:#ffdd82;font-weight:700}
+#status.ok{background:#d6fbe0;color:#103e2b;border-radius:12px;padding:12px;font-weight:700}
+#fallback{border-top:1px solid #44827a;margin:22px 0 16px;padding-top:18px}
+h2{font-size:20px;margin:0 0 10px}
+kbd{font:700 .93em system-ui;background:#1a5557;border:1px solid #7bb4ae;border-radius:5px;padding:1px 5px;color:white}
+details{border-top:1px solid #44827a;margin:18px 0;padding-top:13px;font-size:16px}
+summary{font-weight:650}textarea{width:100%;height:78px;background:#06262b;border-radius:8px;padding:8px;white-space:pre;overflow:auto;resize:none}
+#copyNote{font-size:15px}
+footer{font-size:15px;text-align:center;padding:8px 0}
+#other[hidden],#manual[hidden],[hidden]{display:none!important}
+small{display:block;color:#a6d8d0}
+</style>
+</head>
+<body>
+<main>
+<header><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="6"/><path d="M12 0v4m0 16v4M0 12h4m16 0h4M3.5 3.5l3 3m11 11 3 3m-17 0 3-3m11-11 3-3"/></svg>OPIČÍ OSTROV <span> / 4.1.1</span></header>
+<h1>Ukradený úsvit</h1>
+<p>Opici-ostrov-4.1.1.html · 2,04 MB · Hra s hudbou pro hraní offline</p>
+<button type="button" class="btn" id="one" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v13m-5-5 5 5 5-5M3 16v5h18v-5"/></svg><span id="label">Připravuji soubor…</span></button>
+<p id="status" role="status" aria-live="polite">Pokud se tlačítko neaktivuje, použij postup níže.</p>
+<a id="other" hidden class="btn" download="Opici-ostrov-4.1.1.html">Stáhnout bez výběru složky</a>
+<section id="fallback">
+<h2>Neotevřelo se okno pro uložení?</h2>
+<p>Celá hra je už v této stránce. Stiskni <kbd>Ctrl</kbd> + <kbd>S</kbd> a vyber <strong>Webová stránka, pouze HTML</strong>. Ulož ji jako <strong>Opici-ostrov-4.1.1.html</strong> a otevři dvojklikem.</p>
+</section>
+<details id="manualCopy">
+<summary>Nejde ani Ctrl+S? Zkopírovat hru do souboru</summary>
+<p>1. Stiskni tlačítko níže.</p>
+<button type="button" id="copy" class="btn">Kopírovat celou hru</button>
+<p id="copyNote" role="status"></p>
+<textarea id="manual" hidden readonly wrap="off" spellcheck="false" aria-label="Celý zdrojový text hry"></textarea>
+<p>2. Otevři Poznámkový blok a stiskni <kbd>Ctrl</kbd> + <kbd>V</kbd>.</p>
+<p>3. Zvol <strong>Soubor → Uložit jako</strong>. Nastav typ <strong>Všechny soubory</strong> a kódování <strong>UTF-8</strong>. Soubor pojmenuj <strong>Opici-ostrov-4.1.1.html</strong>.</p>
+</details>
+<footer><a href="./Opici-ostrov-4.1.1.html">Spustit hru v prohlížeči</a></footer>
+</main>
+<script type="application/octet-stream" id="gameData">PAYLOAD</script>
+<script>
+(()=>{
+ const byId=id=>document.getElementById(id);
+ const raw=atob(byId('gameData').textContent.trim());
+ const bytes=new Uint8Array(raw.length);
+ for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+ const name='Opici-ostrov-4.1.1.html';
+ const html=()=>new TextDecoder().decode(bytes);
+ if(location.protocol==='file:'){
+    document.addEventListener('DOMContentLoaded',()=>{
+      document.open();document.write(html());document.close();
+    },{once:true});
+    return;
+ }
+ const file=new Blob([bytes],{type:'text/html;charset=utf-8'});
+ const one=byId('one'),other=byId('other'),label=byId('label'),notice=byId('status');
+ const info=(text,level='')=>{notice.textContent=text;notice.className=level};
+ other.href=URL.createObjectURL(file);
+ const nativePicker=typeof window.showSaveFilePicker==='function' && window.isSecureContext && window.top===window;
+ const normalLabel=nativePicker?'Uložit hru jako…':'Stáhnout hru do počítače';
+ label.textContent=normalLabel;
+ one.disabled=false;
+ info(nativePicker?'Vyber třeba Plochu a potvrď tlačítkem Uložit.':'Po stažení otevři soubor HTML dvojklikem.');
+ other.addEventListener('click',()=>info('Zkontroluj stažené soubory přes Ctrl+J. Pokud tam hra není, ulož tuto stránku přes Ctrl+S.','warn'));
+ one.addEventListener('click',async()=>{
+   if(!nativePicker){other.click();return}
+   let out;
+   try{
+     const handle=await window.showSaveFilePicker({suggestedName:name,types:[{description:'Hra v souboru HTML',accept:{'text/html':['.html']}}]});
+     one.disabled=true;label.textContent='Ukládám…';
+     out=await handle.createWritable();await out.write(file);await out.close();out=null;
+     const saved=await handle.getFile(),actual=new Uint8Array(await saved.arrayBuffer());
+     if(actual.length!==bytes.length||actual.some((v,i)=>v!==bytes[i]))throw Error('verify');
+     info('Uloženo a zkontrolováno. Otevři soubor '+saved.name+' dvojklikem.','ok');
+     other.hidden=true;
+   }catch(e){
+     if(out)try{await out.abort()}catch{}
+     other.hidden=false;
+     info(e.name==='AbortError'?'Výběr souboru byl zrušen. Můžeš ho zkusit znovu.':'Uložení se nepodařilo potvrdit. Zkus druhé tlačítko nebo Ctrl+S.','warn');
+   }finally{one.disabled=false;label.textContent=normalLabel}
+ });
+ byId('copy').addEventListener('click',async()=>{
+   const text=html(),note=byId('copyNote'),box=byId('manual');
+   try{
+     await navigator.clipboard.writeText(text);
+     note.textContent='Zkopírováno. Pokračuj v Poznámkovém bloku.';
+   }catch{
+     box.hidden=false;box.value=text;box.focus();box.select();
+     note.textContent='Text je označený. Stiskni Ctrl+C a pokračuj v Poznámkovém bloku.';
+   }
+ });
+})();
+</script>
+</body></html>

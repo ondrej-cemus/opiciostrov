@@ -1,0 +1,13 @@
+#battleFX{position:fixed;inset:0;pointer-events:none;z-index:5;font:700 15px/1.2 system-ui}
+body:has(#panel:not([hidden])) #battleFX,body:has(#hud[hidden]) #battleFX{display:none}
+#foe,#victory,.hitNumber{position:absolute;transform:translateX(-50%);text-align:center}
+#foe{background:#291422eb;border:1px solid #ffc592;border-radius:10px;padding:5px 9px;width:clamp(115px,16vw,168px);color:#fff3c9}
+#foe strong{float:left;font:400 16px L,system-ui}#foe span{float:right;font-size:12px;padding:2px}
+#foe i{clear:both;display:block;position:relative;height:7px;top:1px;margin-bottom:3px;background:#401329;border-radius:5px;overflow:hidden}
+#foe b,#foe em{position:absolute;inset:0;background:#ffe59c}#foe b{background:#ff5951}
+.hitNumber{font:400 29px L,system-ui;color:white;text-shadow:0 2px 3px #4c0c06,-2px -1px 2px #4c0c06,2px -1px 2px #4c0c06}
+.hitNumber.lastHit{color:#ffdc4c;font-size:36px}
+#victory{left:50%;bottom:21%;background:linear-gradient(120deg,#4d210fef,#873d13f7,#4d210fef);padding:11px 20px;box-shadow:0 6px 22px #26100060;border-radius:18px;border:2px solid #ffdc61;width:min(78vw,370px);color:#fff4d8}
+#victory strong{display:block;font:400 27px L,system-ui}#victory small{color:#ffdc61;letter-spacing:2px}#victory span{font-size:13px}
+#incoming{position:absolute;inset:0;box-shadow:inset 0 0 90px #f22204;opacity:0}
+@media(max-height:460px){#victory{bottom:11%;padding:5px 10px}#victory strong{font-size:20px}}

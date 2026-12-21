@@ -1,0 +1,7 @@
+#saga #leap{border:2px solid #fff9b4;background:#ffdd5e;color:#321b11;font-weight:bold;border-radius:20px;position:absolute;bottom:1.6%;right:2%;padding:.4em 1em;z-index:3;font-size:clamp(15px,3vh,22px)}
+#saga .surge .drop.thorn svg{display:none}
+#saga .surge .drop.thorn:before{inset:-72% 0 30%;clip-path:none;background:linear-gradient(transparent,#f2396599)}
+#saga .surge .drop.thorn:after{content:"";position:absolute;inset:30% 0 0;background:linear-gradient(#ff784a,#d73566);border-bottom:.5vh solid #fff3a7;border-top:1.4vh double #ffe576;border-radius:50% 50% 30% 30%;box-shadow:0 6px 12px #fa7244}
+#saga #chain.fireworks{position:relative;color:white;text-shadow:0 0 10px #ffc737,0 0 24px #f86c1c}
+#chain.fireworks:before{content:"✧  ✦  ✧";position:absolute;inset:0;color:#ffdd60;white-space:pre;pointer-events:none;animation:goldPop .4s ease-out both}
+@keyframes goldPop{to{opacity:0;transform:translateY(-2em) scale(2.2)}}@media(prefers-reduced-motion:reduce){#chain.fireworks:before{display:none}}

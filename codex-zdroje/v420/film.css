@@ -1,0 +1,11 @@
+#sceneStrip,#studio{position:fixed;inset:0;z-index:31;color:#fff4d2;font:700 16px system-ui}
+#sceneStrip{pointer-events:none;border-block:clamp(28px,7vh,65px) solid #061822;display:flex;align-items:flex-end;justify-content:center;box-sizing:border-box}
+#sceneStrip strong{position:absolute;top:100%;height:clamp(28px,7vh,65px);display:grid;align-items:center;font:400 clamp(18px,3.8vh,32px) L,system-ui;color:#ffdf80}
+#sceneStrip button{pointer-events:auto;position:absolute;top:6px;right:10px}
+#sceneStrip button,#studio button{font:700 15px system-ui;background:#093635ec;color:white;padding:10px 16px;margin:2px;border-radius:20px;border:1px solid #bee5d9;min-height:42px}
+#studio{touch-action:none;cursor:grab;display:flex;flex-direction:column;justify-content:space-between;padding:18px;align-items:center}
+#studio>div{display:flex;align-items:center;gap:6px;max-width:100%;text-align:center}
+#studio span{background:#042323c7;border-radius:20px;padding:8px 14px}
+#studio #snapPic{background:#ffd450;color:#3e1b00}
+#studio.clean>div,#studio[hidden],#sceneStrip[hidden]{display:none}
+@media(max-width:550px){#studio{padding:10px}#studio button,#studio span{padding:8px;font-size:13px}}

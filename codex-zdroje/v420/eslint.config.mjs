@@ -1,0 +1,2 @@
+import globals from 'globals';
+export default [{files:['*.js'],languageOptions:{globals:globals.browser},rules:Object.fromEntries('no-undef no-unreachable no-dupe-keys no-dupe-args no-duplicate-case no-fallthrough no-redeclare no-constant-condition no-unused-vars no-self-assign no-unsafe-finally valid-typeof no-case-declarations no-unexpected-multiline no-sparse-arrays no-func-assign no-async-promise-executor no-setter-return no-unsafe-optional-chaining'.split(' ').map(k=>[k,'error']))}]
