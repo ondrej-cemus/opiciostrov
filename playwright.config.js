@@ -13,6 +13,9 @@ export default defineConfig({
   outputDir: "test-results",
   use: {
     channel: "chrome",
+    // Chybějící tlačítko má selhat rychle a srozumitelně, ne čekat do konce limitu testu.
+    actionTimeout: 30_000,
+    navigationTimeout: 60_000,
     viewport: { width: 800, height: 500 },
     launchOptions: {
       args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--allow-file-access-from-files", "--autoplay-policy=no-user-gesture-required"],
