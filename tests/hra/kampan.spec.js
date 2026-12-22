@@ -35,7 +35,7 @@ test("celá kampaň od začátku po hvězdnou korunu", async ({ page }) => {
   let bad=[...row.children].findIndex(x=>x.classList.contains("thorn"))
   if(safe<0||bad<0)throw Error('lane')
   let next=win?safe:bad, k='Digit'+(next+1)
-  if(total%2)document.querySelector('[data-lane="'+next+'"]').click(CLICK);
+  if(total%2)document.querySelector('[data-lane="'+next+'"]').click();
   else window.dispatchEvent(new KeyboardEvent('keydown',{code:k,bubbles:true}))
   let before=row.children[0]
   for(let n=0;$("track")&&before===$("volley").children[0]&&n<42;n++)tick(prev+80)
@@ -64,7 +64,7 @@ test("celá kampaň od začátku po hvězdnou korunu", async ({ page }) => {
       expect(await ev("[p.time,p.hp,p.score]"), "prohraný pokus nic nebere").toEqual(before);
       await page.getByRole("button", { name: "Zkusit znovu" }).click(CLICK);
       await ev("()=>{if(cinema)endFilm()}");
-    } else await ev('()=>{$("fight").click(CLICK);if(cinema)endFilm()}');
+    } else await ev('()=>{$("fight").click();if(cinema)endFilm()}');
     expect(await ev("runTrial()"), "souboj s ostrovem " + i + " proběhl").toBeGreaterThan(0);
     await check("p.guardians[" + (i - 1) + "]");
     await saveDone();
@@ -76,7 +76,7 @@ test("celá kampaň od začátku po hvězdnou korunu", async ({ page }) => {
   await page.getByRole("button", { name: "Zpět do vesnice" }).click(CLICK);
   await kb.press("e");
   await check('!!$("fight")');
-  await ev('()=>{$("fight").click(CLICK);if(cinema)endFilm()}');
+  await ev('()=>{$("fight").click();if(cinema)endFilm()}');
   await ev("runTrial()");
   await check('p.crowned&&!!player.diadem&&$("saga").innerText.includes("Vládce")');
   await saveDone();
@@ -87,8 +87,8 @@ test("celá kampaň od začátku po hvězdnou korunu", async ({ page }) => {
   await check("p.crowned&&!!player.diadem&&p.guardians.every(Boolean)");
   for (let i = 1; i <= 8; i++) {
     console.log("kampaň: hvězda " + i);
-    await ev('i=>{chronicle.book(i);$("saga").querySelector(".primary").click(CLICK);$("fight").click(CLICK);if(cinema)endFilm()}', i);
-    await ev(`()=>{let n=0;while($("track")&&n++<18){let row=$("volley"),start=row.firstChild;for(let k=0;k<8;k++)tick(prev+80);let lane=[...row.children].findIndex(x=>!x.classList.contains("thorn"));document.querySelector('[data-lane="'+lane+'"]').click(CLICK);for(let j=0;$("track")&&start===row.firstChild&&j<36;j++)tick(prev+80)}return p.stars.filter(Boolean).length}`);
+    await ev('i=>{chronicle.book(i);$("saga").querySelector(".primary").click();$("fight").click();if(cinema)endFilm()}', i);
+    await ev(`()=>{let n=0;while($("track")&&n++<18){let row=$("volley"),start=row.firstChild;for(let k=0;k<8;k++)tick(prev+80);let lane=[...row.children].findIndex(x=>!x.classList.contains("thorn"));document.querySelector('[data-lane="'+lane+'"]').click();for(let j=0;$("track")&&start===row.firstChild&&j<36;j++)tick(prev+80)}return p.stars.filter(Boolean).length}`);
     await check("p.stars[" + (i - 1) + "]");
     await saveDone();
   }
