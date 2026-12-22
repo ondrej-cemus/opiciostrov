@@ -891,7 +891,7 @@ function placeWheels() {
       any = true;
       wheelP.set(o.position.x + cs * w.x + sn * w.z, o.position.y + WHEEL_R + w.lift, o.position.z - sn * w.x + cs * w.z);
       wheelE.set(w.angle, o.rotation.y + (w.front ? c.steer : 0), 0);
-      wheelMesh.setMatrixAt(n++, wheelM.compose(wheelP, wheelQ.setFromEuler(wheelE), wheelS.set(w.x > 0 ? -1 : 1, 1, 1)));
+      wheelMesh.setMatrixAt(n++, wheelM.compose(wheelP, wheelQ.setFromEuler(wheelE), wheelS.set(1, 1, 1)));
     }
   }
   wheelMesh.visible = any;
