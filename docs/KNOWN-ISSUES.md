@@ -29,3 +29,13 @@ Priorita: P0 = nejvyšší. Cílová verze podle ROADMAP.md.
 | P3 | `game.js` 7 925 řádků – dělit do modulů postupně při práci na dané oblasti | průběžně | PLÁNOVÁNO |
 | P3 | Přepočet matic všech 1 123 objektů každý snímek (statické lze zmrazit) | 4.7.0 | PLÁNOVÁNO |
 | P3 | Nepoužité `inVehicle()` a proměnná `old` v `ai()` | 4.2.5 | PLÁNOVÁNO |
+
+## Po 4.3.0
+
+| Priorita | Problém | Stav |
+|---|---|---|
+| P2 | Vzhled 4.3.0 je posouzen jen ze softwarově kreslených snímků (SwiftShader); na skutečné GPU a monitoru neviděn | NEOVĚŘENO |
+| P2 | Noc a zatmění s novým světlem ověřeny jen dvěma záběry vesnice | RIZIKO |
+| P3 | Kontaktní stíny jsou i pod stromy stojícími ve stínu altánu nebo jiného stromu (stín se sčítá) | známý kompromis |
+| P3 | Oblasti nemají nové vlastní orientační body; používají stávající stavby a terén | PLÁNOVÁNO 4.4.0 |
+| P3 | Vertex ambient occlusion nezaveden – stejný účel plní kontaktní stíny (levnější, přesnější umístění) | rozhodnutí |

@@ -19,3 +19,30 @@ skutečná hodnota pro hráče.
 **Neměnné:** souřadnice světa a rozmístění (`loot`, `walls`, `platforms`, `relics`, `trees`, `animals`),
 příběh, 24 pečetí, vedlejší úkoly, arény, formát a klíče uložení v2, hudební banka, web i offline build,
 ovládání klávesnicí, myší, dotykem i gamepadem.
+
+## Výtvarný směr (4.3.0)
+
+Stylizovaná nízkopolygonová grafika s plochými barvami. Hloubku dělá světlo a vzduch, ne textury:
+teplé slunce proti chladným stínům, opar houstnoucí do dálky a k hladině, tmavé kotouče pod stromy a kameny.
+Opičky si drží sytou hnědou a červený šátek; od pozadí je odděluje světlá hrana (obrysové světlo).
+Tone mapping se nepoužívá (ACES po porovnání nepřijat – ubíral sytost bananům, písku a opičkám).
+
+| Oblast | Kde | Opar | Slunce | Odraz od země | Orientační bod (stávající) |
+|---|---|---|---|---|---|
+| Turistická vesnice | domov, do 20–34 m od návsi | teplý krémový | zlatavé | okrový | altány, praporky, silnice |
+| Tropická džungle | domov, husté stromy | zelenavý, hustší | měkké žluté | zelený | lanové mosty, koruny |
+| Slunečná pláž | domov, do výšky 1,7 m | světlý, řidší | jasné bílé | pískový | břeh a příboj |
+| Skalnaté oblasti | domov, nad 5 m | chladný modrošedý, řidší | čisté bílé | šedý | Gorilí hora |
+| Vulkanický ostrov | Sopka Křikloun | rezavý, hustší | oranžové | tmavě červený | kráter, čedičové věže |
+| Mrazivé štíty | ostrov 2 | ledově bílý | chladné | světle modrý | zasněžené hřebeny |
+| Kvetoucí háj | ostrov 3 | narůžovělý | teplé | růžový | růžové koruny |
+| Rudé kaňony | ostrov 4 | meruňkový | oranžové | cihlový | stolové hory |
+| Tyrkysová laguna | Perlová laguna | tyrkysový, řidší | jasné | tyrkysový | zaplavený střed atolu |
+| Houbový les | ostrov 6 | fialový, hustší | levandulové | fialový | obří houby |
+| Jantarové duny | ostrov 7 | zlatý | zlaté | pískový | stupňovité pyramidy |
+| Křišťálový hřbet | ostrov 8 | modrofialový | chladné | fialový | krystaly |
+| Mystická oblast totemů | do 7–19 m od kamenné brány | fialový | fialkové | indigový | kamenná brána s drahokamem |
+| Otevřené moře | mezi ostrovy | beze změny | beze změny | beze změny | – |
+
+Přesné hodnoty jsou v tabulce `MOODS` v `src/graphics.js`. Nové orientační body (stavby, skály) 4.3.0 nepřidává –
+patří do 4.4.0 „Detailní prostředí“.
