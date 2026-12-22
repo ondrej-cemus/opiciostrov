@@ -1,6 +1,14 @@
 # Změny
 
-## 4.4.1 – detailní prostředí 2/6: stromy a rostliny (vývoj)
+## 4.4.2 – detailní prostředí 3/6: kameny (vývoj)
+- Nový modul `src/rocks.js`. Všech 1 029 kamenů: data (poloha, poloměr, výška) i kolize beze změny.
+- Každý kámen je jinak natočený a má jeden ze čtyř odstínů (dřív všechny stejné a stejně otočené).
+- Tmavší spodní část (kontakt se zemí), jeden až dva přilehlé úlomky (nepravidelná silueta), světlejší horní hrana.
+- Podle ostrova mech, sníh, navátý písek, popel nebo námraza.
+- Doplňky nepřesáhnou kolizní poloměr o víc než 20 cm (test na 400 kamenech).
+- Výkon: 4 176 dílů ve stávajících dávkách – volání kreslení ve vesnici 272 → 272, trojúhelníky 413 090 → 421 230 (+2 %).
+
+## 4.4.1 – detailní prostředí 2/6: stromy a rostliny
 - Nový modul `src/vegetation.js`. Vše je ozdoba bez kolizí: počty stromů (350), zdí (1 625) a plošin (323)
   jsou stejné jako ve 4.4.0, otisk rozložení světa sedí, společný generátor náhody se nečerpá.
 - Palmy (249): 3–5 kroužků na kmeni a rozšířená pata místo hladké tyče.

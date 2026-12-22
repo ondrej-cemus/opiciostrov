@@ -1,5 +1,5 @@
 let backupURL=null;
-const GAME_VERSION="4.4.1";
+const GAME_VERSION="4.4.2";
 // Fixed coordinates keep the original village and its saved positions intact.
 const realms = [
   ["Opičí ostrov", 0, 0, 0x68b843, 0x39844a, "Domov, safari a Gorilí hora"],
@@ -134,6 +134,7 @@ import { createBehavior } from "./behavior.js";
 import { patchFog, createLook, hazeGLSL } from "./graphics.js";
 import { detailTerrain, HOME_PATHS, realmPaths, GRAIN_GLSL, samplePath } from "./terrain-detail.js";
 import { treeExtras, undergrowth, plantParts, createFallingLeaves } from "./vegetation.js";
+import { rockLook, rockExtras } from "./rocks.js";
 // 4.3.0: výškový opar se přidává do společné mlhy dřív, než se sestaví první materiál
 patchFog();
 const
@@ -524,13 +525,17 @@ const partUp=new T.Vector3(0,1,0),partDir=new T.Vector3();
 function addParts(parts){
   for(const q of parts){
     const leafy=q.kind==="clump"||q.kind==="blade"||q.kind==="bloom"||q.leaf,
-      geo=q.kind==="rod"?rod:q.kind==="clump"?rock:smallRock,
+      geo=q.kind==="rod"?rod:q.kind==="clump"||q.geo==="rock"?rock:smallRock,
       o=mesh(leafy?leaves:land,geo,q.color,q.x,q.y,q.z,q.w,q.h,q.d);
     if(q.fine!==undefined)o.userData.fine=q.fine;
     if(q.rotY)o.rotation.y=q.rotY;
     if(q.dir){partDir.set(q.dir[0],q.dir[1],q.dir[2]).normalize();o.quaternion.setFromUnitVectors(partUp,partDir);o.position.addScaledVector(partDir,q.h/2)}
   }
 }
+// 4.4.2: kámen = původní tvar a kolize, nově natočený, s odstínem a doplňky (tmavý spodek, úlomky, světlá hrana, mech)
+const rockStats={rocks:0,parts:0};
+function rockDetail(o,a,base,realm,big){const l=rockLook(a.x,a.z,base);o.material=mats[l.color]??=new T.MeshLambertMaterial({color:l.color,flatShading:true});o.rotation.set(l.tilt,l.rotY,0);
+  const parts=rockExtras(a,base,realm,big);addParts(parts);rockStats.rocks++;rockStats.parts+=parts.length}
 const plantStats={ferns:0,flowers:0,bushes:0,parts:0,treeParts:0,spots:[]};
 function tree(x, z, palm = false) {
   let y = height(x, z),
@@ -611,8 +616,9 @@ for (let i = 0; i < 1150; i++) {
     y = height(x, z);
   if (y < 1.3 || abs(hypot(x - 27, z - 22) - 17) < 3) continue;
   if (i % 6 === 0) {
-    poly(land, 0x918e74, x, y, z, 0.73, 0.6, 0.77);
+    const stone = poly(land, 0x918e74, x, y, z, 0.73, 0.6, 0.77);
     rocks.push({ x, y, z, r: 0.62, h: 0.6 });
+    rockDetail(stone, rocks[rocks.length - 1], 0x918e74, 0, false);
   }
   else
     for (let j = -1; j <= 1; j++)
@@ -1335,8 +1341,9 @@ for (let a of realms) {
       y = height(x, z);
     if (y < 1.55 || hypot(x - a.spawn.x, z - a.spawn.z) < 4) continue;
     if (i % 4 === 0) {
-      poly(land, a.peak, x, y, z, 1.29, 0.87, 1);
+      const stone = poly(land, a.peak, x, y, z, 1.29, 0.87, 1);
       rocks.push({ x, y, z, r: 0.95, h: 0.87 });
+      rockDetail(stone, rocks[rocks.length - 1], a.peak, a.id, true);
     }
     else
       for (let j of [-1, 1])

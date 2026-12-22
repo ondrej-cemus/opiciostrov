@@ -26,6 +26,7 @@ const shots = [
   ["09-rude-kanony", 0, 0, 0, 3, 20, "spawn4"], ["10-laguna", 0, 0, 0, 3, 20, "spawn5"], ["11-houbovy-les", 0, 0, 0, 3, 20, "spawn6"],
   ["12-duny", 0, 0, 0, 3, 20, "spawn7"], ["13-kristaly", 0, 0, 0, 3, 20, "spawn8"],
   ["17-vyhled-z-hory", 0, 0, 0, 0, 20, "peakview"], ["18-pres-more", 0, 0, 0, 0, 20, "shore"], ["19-vyhled-laguna", 0, 0, 0, 4, 20, "spawn5"],
+  ["20-kamen-doma", 0, 0, 0, 2, 20, "rock0"], ["21-kamen-sopka", 0, 0, 0, 2, 20, "rock1"], ["22-kamen-stity", 0, 0, 0, 2, 20, "rock2"], ["23-kamen-duny", 0, 0, 0, 2, 20, "rock7"], ["24-kamen-laguna", 0, 0, 0, 2, 20, "rock5"], ["25-kamen-houby", 0, 0, 0, 2, 20, "rock6"],
   ["14-vesnice-vecer", 0, 17, 0.4, 0, 250], ["15-vesnice-noc", 0, 17, 0.4, 0, 500], ["16-opice-zblizka", 0, 17, 2.2, 2, 20],
 ];
 for (const [name, x, z, dir, v, time, where] of shots) {
@@ -37,8 +38,9 @@ for (const [name, x, z, dir, v, time, where] of shots) {
     if(w==="peak"){let best=-1;for(let X=-95;X<95;X+=3)for(let Z=-95;Z<95;Z+=3){const h=height(X,Z);if(h>best){best=h;x=X;z=Z}}x*=.8;z*=.8}
     if(w==="peakview"){let best=-1;for(let X=-95;X<95;X+=3)for(let Z=-95;Z<95;Z+=3){const h=height(X,Z);if(h>best){best=h;x=X;z=Z}}}
     if(w==="shore"){x=0;for(z=-60;z>-110&&height(x,z)>1.4;z-=1);z+=3}
+    if(w.startsWith("rock")){const id=+w.slice(4),c=realms[id],list=rocks.filter(q=>region(q.x,q.z).id===id&&hypot(q.x-c.spawn.x,q.z-c.spawn.z)>8&&!trees.some(t=>hypot(t.x-q.x,t.z-q.z)<5)).sort((a,b)=>hypot(a.x-c.spawn.x,a.z-c.spawn.z)-hypot(b.x-c.spawn.x,b.z-c.spawn.z));const q=list[0];x=q.x-1.4;z=q.z-2.4;window.__lookAt=[q.x+1.6,q.z-.9]}
     if(w.startsWith("spawn")){const a=realms[+w.slice(5)];x=a.spawn.x;z=a.spawn.z}
-    P.set(x,height(x,z),z);ground=true;vy=0;mode="";ride=null;p.time=${time};yaw=${dir}+(w==="peakview"?Math.atan2(-x,-z)+PI:w==="shore"?0:0)+(w.startsWith("spawn")?Math.atan2(realms[+w.slice(5)].x-x,realms[+w.slice(5)].z-z)+PI:0);
+    P.set(x,height(x,z),z);ground=true;vy=0;mode="";ride=null;p.time=${time};yaw=(w.startsWith("rock")?Math.atan2(window.__lookAt[0]-x,window.__lookAt[1]-z)+PI:${dir})+(w==="peakview"?Math.atan2(-x,-z)+PI:w==="shore"?0:0)+(w.startsWith("spawn")?Math.atan2(realms[+w.slice(5)].x-x,realms[+w.slice(5)].z-z)+PI:0);
     player.rotation.y=PI+yaw;view=${v};first=false;pitch=views[${v}][2];zoom=1;nearby();camera(true);
     for(let i=0;i<4;i++)tick(prev+16)}`);
   await page.screenshot({ path: `${out}/${name}.jpg`, type: "jpeg", quality: 82 });
