@@ -1,5 +1,5 @@
 let backupURL=null;
-const GAME_VERSION="4.2.4";
+const GAME_VERSION="4.2.5";
 // Fixed coordinates keep the original village and its saved positions intact.
 const realms = [
   ["Opičí ostrov", 0, 0, 0x68b843, 0x39844a, "Domov, safari a Gorilí hora"],
@@ -1933,10 +1933,13 @@ function camera(snap) {
       .multiplyScalar((aim && !first ? 0.65 : side) * scale);
   // Keep a shallow, continuous viewing angle below a roof, including at the doorway.
   let shelter=0;
+  // 4.2.5: nízká kamera pod střechou platí jen pro hráče opravdu pod střechou altánu (střecha má poloměr 4,4 m).
+  // Dřív působila až do 8,5 m a víc a hráče stojícího na zemi vedle podlahy altánu ta podlaha zakryla.
   for (const w of huts) {
     if(P.y>w.deck+3.65)continue;
+    if(!w.high&&P.y<w.deck-.3)continue;
     const d=hypot(P.x-w.x,P.z-w.z);
-    shelter=max(shelter,1-T.MathUtils.smoothstep(d,4.6,8.5+clamp((distance*zoom-6)*.76,0,10)));
+    shelter=max(shelter,1-T.MathUtils.smoothstep(d,4.6,6.4));
   }
   const battleView=!cinema&&!aim&&!first&&combat.engaged()?1-shelter:0;
   fightingView=snap?battleView:T.MathUtils.lerp(fightingView,battleView,1-Math.exp(-7*frameTime));
@@ -1956,6 +1959,7 @@ function camera(snap) {
     cameraFloor(P.x, P.z) + 0.58,
   );
   let r = first ? 0 : (aim ? 2.45 : distance * zoom) * max(1, scale * 0.86);
+  const zoomBase = distance * max(1, scale * 0.86), freeR = r;
   if(!first&&!aim)r=T.MathUtils.lerp(r,min(r,3.52+scale*.98),shelter);
   if(cinema){r=T.MathUtils.lerp(view===1?0:r,cinema.boss>=0?6.6:4,orbit);pivot.y+=orbit*(cinema.boss>=0?1.1:.34)}
   offset.multiplyScalar(1-.8*shelter);
@@ -1994,6 +1998,9 @@ function camera(snap) {
     }
   }
   const goal=min(requested,length);
+  // 4.2.5: kolik zoomu je teď skutečně vidět. Když kameru drží střecha nebo stěna, kolečko „dál“ nic nemění.
+  zoomBlocked=!first&&!aim&&!cinema&&(r<freeR-.05||goal<requested-.05);
+  zoomReach=zoomBase>0?goal/zoomBase:zoom;
   const ease=1-Math.exp(-(goal<camLength?16:7)*frameTime);
   if(first||snap)camLength=goal;
   else camLength+=clamp((goal-camLength)*ease,-19*frameTime,13*frameTime);
@@ -5848,12 +5855,19 @@ addEventListener("pointermove",(e) => {
 });
 // 4.2.3: kolečko nahoru přibližuje, dolů oddaluje – ve všech pěti pohledech i při míření.
 // Krok je úměrný otočení kolečka, takže plynule funguje i touchpad.
+let zoomBlocked=false,zoomReach=1;
 function zoomCamera(steps){
   if(state!=="play"||!steps)return;
   const f=Math.exp(clamp(steps,-3,3)*.11);
   if(aim){aimFov=clamp(aimFov*f,20,60);storeSetting("aimFov",aimFov)}
   else if(first){firstFov=clamp(firstFov*f,35,95);storeSetting("firstFov",firstFov)}
-  else{zoom=clamp(zoom*f,.4,2.4);storeSetting("zoomFactor",zoom)}
+  else{
+    // 4.2.5: pod střechou nebo u stěny se číslo nemění, když se kamera nemůže pohnout.
+    if(zoomBlocked&&f>1){msg(views[view][0]+" · dál oddálit nejde – překáží střecha nebo stěna",.9);return}
+    // Přiblížení začne od skutečné vzdálenosti, takže je vidět hned.
+    const from=zoomBlocked?min(zoom,max(.4,zoomReach)):zoom;
+    zoom=clamp(from*f,.4,2.4);storeSetting("zoomFactor",zoom)
+  }
   zoomNote();
 }
 function resetZoom(){
