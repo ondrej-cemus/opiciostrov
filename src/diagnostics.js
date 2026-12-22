@@ -106,8 +106,12 @@ export function createDiagnostics(renderer, readGame) {
     panel.id = "diagnostics";
     panel.hidden = true;
     panel.setAttribute("role", "status");
-    panel.innerHTML = '<pre></pre><button type="button">Kopírovat diagnostiku</button><small>F3 zavře</small>';
-    panel.querySelector("button").addEventListener("click", async (e) => {
+    // Zavřít jde i bez klávesnice (dotyková zařízení nemají F3).
+    panel.innerHTML = '<pre></pre><button type="button" class="copy">Kopírovat diagnostiku</button><button type="button" class="close">Zavřít</button><small>nebo F3</small>';
+    panel.querySelector(".close").addEventListener("click", () => {
+      panel.hidden = true;
+    });
+    panel.querySelector(".copy").addEventListener("click", async (e) => {
       const button = e.currentTarget,
         value = text();
       try {

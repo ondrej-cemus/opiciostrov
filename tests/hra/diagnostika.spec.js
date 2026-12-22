@@ -23,13 +23,20 @@ test("F3 otevře diagnostiku s vyplněnými hodnotami a kopírováním", async (
   expect(s.akcelerace).toContain("softwarové");
   await page.waitForTimeout(300);
   await expect(page.locator("#diagnostics pre")).toContainText("P95");
-  await page.click("#diagnostics button");
-  await expect(page.locator("#diagnostics button")).toHaveText("Zkopírováno ✓");
+  await page.click("#diagnostics .copy");
+  await expect(page.locator("#diagnostics .copy")).toHaveText("Zkopírováno ✓");
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("Opičí ostrov");
   await page.keyboard.press("F3");
   await expect(page.locator("#diagnostics")).toBeHidden();
   await ev("()=>{pause();page('Nastavení')}");
   await page.getByRole("button", { name: "Diagnostika výkonu (F3)" }).click();
   await expect(page.locator("#diagnostics")).toBeVisible();
+  // dotykové zařízení: zavřít tlačítkem v panelu i opakovaným tlačítkem v Nastavení, bez F3
+  await page.locator("#diagnostics .close").click();
+  await expect(page.locator("#diagnostics")).toBeHidden();
+  await page.getByRole("button", { name: "Diagnostika výkonu (F3)" }).click();
+  await expect(page.locator("#diagnostics")).toBeVisible();
+  await page.getByRole("button", { name: "Diagnostika výkonu (F3)" }).click();
+  await expect(page.locator("#diagnostics")).toBeHidden();
   noErrors(errors);
 });

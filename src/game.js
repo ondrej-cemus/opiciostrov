@@ -7878,7 +7878,7 @@ const actions=new Map(Object.entries({
  upgrade:()=>{p.xp-=50;play();finish(2)},
  invert:()=>{invertY=!invertY;storeSetting("flip",+invertY);page("Nastavení")},
  soundSetting:()=>{mute();page("Nastavení")},
- diagnostics:()=>diagnostics.toggle(true),
+ diagnostics:()=>diagnostics.toggle(),
  haptics:()=>{haptics=!haptics;storeSetting("haptics",+haptics);buzz(28);page("Nastavení")}
 }));
 for(const key of ["leap","book","depart","exit","navigate","challenge","visit","ending","village","closeBook","hold","fight","lane"])
