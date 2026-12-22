@@ -1942,7 +1942,7 @@ function isThinWall(w){
   if(!thinWalls){thinWalls=new Set();for(const a of walls)if(!a.hut&&(a.rx?min(a.rx,a.rz)<=.3:a.r<=.7))thinWalls.add(a)}
   return thinWalls.has(w);
 }
-const camPush=V(),camPushGoal=V(),feetProbe=V(),feetStep=V(),aheadVel=V(),aheadLast=V(),aheadPivot=V(),aheadDir=V();
+const camPush=V(),camPushGoal=V(),feetProbe=V(),feetStep=V(),aheadVel=V(),aheadLast=V(),aheadPivot=V(),aheadDir=V(),lastRay=V();
 // Volná délka ramene kamery z bodu pv ve směru dir (nejvýš maxLen). Tenké překážky se přeskakují.
 function armFree(pv,dir,maxLen,step,scale,mark,thinToo=false){
   for(let j=.08;j<maxLen;j+=step){
@@ -2028,7 +2028,15 @@ function camera(snap) {
     length = desired.length();
   const k = snap ? 1 : 1 - Math.exp(-11 * frameTime);
   clearSlope(pivot, desired, v, length, r, snap, k);
-  length=desired.length();desired.normalize();
+  length=desired.length();
+  // 4.2.8: při přechodu do „Vlastních očí“ je rameno nulové a směr by zmizel – kamera by skočila k hráči.
+  // Dokud se rameno nezkrátí, drží se poslední směr ramene z předchozího pohledu.
+  if(first){
+    if(!snap&&camLength>=.06&&lastRay.lengthSq()>.5)desired.copy(lastRay);
+    else desired.set(0,0,0);
+    length=0;
+  }else if(length>.01){desired.normalize();lastRay.copy(desired)}
+  else desired.set(0,0,0);
   const requested=length;
   if(!first&&!snap&&length>.01)length=max(length,camLength);
   armWalls.length=armFloors.length=0;
@@ -2074,7 +2082,7 @@ function camera(snap) {
   const ease=1-Math.exp(-(goal<camLength?16:7)*frameTime);
   const lengthBefore=camLength;
   if(snap)camLength=goal;
-  else if(first)camLength=camLength<.06?0:camLength*Math.exp(-22*frameTime);
+  else if(first)camLength=camLength<.06?0:camLength-min(camLength*(1-Math.exp(-22*frameTime)),24*frameTime);
   else camLength+=clamp((goal-camLength)*ease,-24*frameTime,13*frameTime);
   // 4.2.8: pevná stěna má přednost, ale kamera se k ní stáhne rychlým plynulým pohybem (27 m/s),
   // ne skokem o několik metrů za jediný snímek. Pod terén se kamera nedostane (viz zdvih níže).
@@ -5257,11 +5265,15 @@ function start(i, intro = false) {
     a.dead = a.fear = a.cool = a.stun = 0;resetGait(a);
     a.hp = 65 + a.k * 12;
     place(a.o, a.x, a.z);
+    a.idle = null;a.settled = undefined;
   });
   for (let a of people) {
     a.fear = 0;
     a.hat.visible = true;
     place(a.o, a.x, a.z);
+    // 4.2.8: nová hra začíná s čistou pamětí chování – stav (odpočinek, povídání) musí odpovídat poloze
+    a.brain = null;
+    a.yielding = false;
   }
   for(const a of shots){scene.remove(a.o);a.gone=true}
   shots.length=0;fx.clear();pose.land=pose.speed=pose.turn=0;

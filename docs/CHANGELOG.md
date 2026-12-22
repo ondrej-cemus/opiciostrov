@@ -9,6 +9,10 @@
 - Přepnutí pohledu (C) je plynulý přechod místo střihu (při zapnutém „omezit pohyb“ zůstává střih).
 - Když by podlaha altánu zakryla nohy hráče, kamera se přiblíží.
 - Největší skok kamery za snímek v testu: u stromů 16,95 m → 0,51 m, u altánů 16,85 m → 0,71 m.
+- Oprava z revize: přepnutí do „Vlastních očí“ už kameru nepřenese k hráči v jediném snímku (5,9 m → nejvýš
+  0,45 m za snímek); rameno se zkracuje po původním směru. Test přepínání nově pokrývá i pohled z vlastních očí.
+- Oprava z revize: nová hra nebo změna režimu bez načtení stránky maže paměť chování turistů a zvířat, takže
+  nikdo nepokračuje ve starém odpočinku nebo rozhovoru na místě narození. Regresní test v `chovani.spec.js`.
 
 ## 4.2.7 – chování turistů, správců a zvířat (vývoj)
 - Nový modul `src/behavior.js`. Turisté se procházejí po vesnici mimo silnici, zastavují a rozhlížejí se,

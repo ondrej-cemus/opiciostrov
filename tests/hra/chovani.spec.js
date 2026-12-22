@@ -122,3 +122,26 @@ test("správce pronásleduje hráče při neplechu, po ztrátě zájmu se vrát�
   expect(["patrol", "inspect"]).toContain(r.stav);
   noErrors(errors);
 });
+
+test("nová hra bez načtení stránky začíná s čistou pamětí chování turistů a zvířat", async ({ page }) => {
+  const { ev, errors } = await openGame(page);
+  await ev("()=>{start(2);P.set(-60,height(-60,-60),-60);nearby()}");
+  const r = await ev(`()=>{
+    // dvě minuty života vesnice: turisté odpočívají, povídají si, zvířata se toulají
+    let busy=0;
+    for(let i=0;i<7200;i++){t+=1/60;ai(1/60,true);
+      if(i>600&&i%30===0){busy=people.filter(a=>!a.guard&&a.brain&&(a.brain.state==="rest"||a.brain.state==="chat"||a.brain.mate)).length;if(busy>=3)break}}
+    const hadBrains=people.filter(a=>a.brain).length,hadIdle=animals.filter(a=>a.idle).length;
+    start(2);
+    const left={brains:people.filter(a=>a.brain).length,idle:animals.filter(a=>a.idle).length,yielding:people.filter(a=>a.yielding).length};
+    P.set(-60,height(-60,-60),-60);nearby();t+=1/60;ai(1/60,true);
+    // po prvním kroku nové hry nesmí nikdo „odpočívat“ ani „povídat si“ na místě narození
+    const stale=people.filter(a=>!a.guard&&a.brain&&(a.brain.state==="rest"||a.brain.state==="chat"||a.brain.mate)).length;
+    return {busy,hadBrains,hadIdle,left,stale}}`);
+  console.log("nová hra – paměť chování:", JSON.stringify(r));
+  expect(r.busy, "před novou hrou někdo odpočíval nebo si povídal").toBeGreaterThanOrEqual(3);
+  expect(r.hadBrains).toBeGreaterThan(0);
+  expect(r.left).toEqual({ brains: 0, idle: 0, yielding: 0 });
+  expect(r.stale, "po startu nové hry nikdo nepokračuje ve starém odpočinku ani rozhovoru").toBe(0);
+  noErrors(errors);
+});

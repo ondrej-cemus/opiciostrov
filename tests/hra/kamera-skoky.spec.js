@@ -61,7 +61,7 @@ test("přepnutí pohledu je plynulý přechod, ne střih, a skončí ve stejné 
   const r = await ev(`()=>{
     const dt=1/60,out=[];
     P.set(0,height(0,60),60);yaw=.4;ground=true;nearby();zoom=1;view=0;first=false;pitch=views[0][2];camera(true);
-    for(const [from,to] of [[0,2],[2,3],[3,4],[4,0],[0,4],[4,2]]){
+    for(const [from,to] of [[0,2],[2,3],[3,4],[4,0],[0,4],[4,2],[0,1],[1,0],[2,1],[4,1],[1,3]]){
       view=from;first=false;pitch=views[from][2];camera(true);
       const last=cam.position.clone(),begin=cam.position.clone();let worst=0;
       chooseView(to);worst=max(worst,cam.position.distanceTo(last));last.copy(cam.position);
