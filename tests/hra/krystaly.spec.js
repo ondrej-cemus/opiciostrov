@@ -9,6 +9,8 @@ test("do krajního hrotu krystalu ani čedičové věže se nedá vejít ze žá
   await ev("()=>{localStorage.clear();start(2);tick(prev+16)}");
   const r = await ev(`()=>{
     const by={1:0,8:0};for(const a of sideWalls)by[region(a.x,a.z).id]++;
+    // test měří jen fyziku: kreslení se po dobu chůze vypíná (softwarové kreslení těchto ostrovů je v CI velmi pomalé)
+    const draw=renderer.render;renderer.render=()=>{};
     // u 40 hrotů (obou ostrovů) zkusíme dojít do středu ze čtyř směrů
     const step=max(1,Math.floor(sideWalls.length/40));let tried=0,inside=0,worst=9,stuck=0;
     for(let n=0;n<sideWalls.length;n+=step){const a=sideWalls[n];
@@ -21,6 +23,7 @@ test("do krajního hrotu krystalu ani čedičové věže se nedá vejít ze žá
         let deep=9;for(let i=0;i<100;i++){tick(prev+16);if(P.y<a.y+a.h-.3)deep=min(deep,hypot(P.x-a.x,P.z-a.z)-a.r)}
         keys.KeyW=0;tried++;
         worst=min(worst,deep);if(deep<-.05)inside++;}}
+    renderer.render=draw;
     return {hrotuNaSopce:by[1],hrotuKrystalu:by[8],vynechano:sideSkipped.length,pokusu:tried,pruchodu:inside,nejblizKPovrchuM:+worst.toFixed(2),zdi:walls.length}}`);
   console.log("krajní hroty:", JSON.stringify(r));
   test.info().annotations.push({ type: "krajní hroty", description: JSON.stringify(r) });
