@@ -9,8 +9,8 @@
 - Nalezeno při opravě: turisté a zvířata se na strmém svahu mohli na okamžik zanořit do paty krystalu nebo kmene
   (až 0,31 m), protože kolize začínala až ve výšce jeho středu. Kmeny, krystaly a věže teď pro ně pokračují 2 m
   pod zem; test 1 066 scénářů: největší průnik 0,31 m → 0,004 m.
-- Regresní test `krystaly.spec.js`: 269 pokusů dojít do hrotu z osmi směrů, 0 průchodů
-  (bez opravy 278 průchodů z 316). Druhý test: žádný předmět, brána, přistání ani postava není uvnitř nové kolize.
+- Regresní test `krystaly.spec.js`: 81 pokusů dojít do hrotu ze čtyř směrů, 0 průchodů
+  (bez opravy 84 průchodů z 89; širší běh před zkrácením testu: 0 z 269 proti 278 z 316). Druhý test: žádný předmět, brána, přistání ani postava není uvnitř nové kolize.
 
 ## 4.4.2 – detailní prostředí 3/6: kameny
 - Nový modul `src/rocks.js`. Všech 1 029 kamenů: data (poloha, poloměr, výška) i kolize beze změny.

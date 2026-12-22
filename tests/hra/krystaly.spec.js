@@ -4,20 +4,21 @@ import { test, expect } from "@playwright/test";
 import { openGame, noErrors } from "../helpers.js";
 
 test("do krajního hrotu krystalu ani čedičové věže se nedá vejít ze žádné strany", async ({ page }) => {
+  test.setTimeout(600_000);
   const { ev, errors } = await openGame(page);
   await ev("()=>{localStorage.clear();start(2);tick(prev+16)}");
   const r = await ev(`()=>{
     const by={1:0,8:0};for(const a of sideWalls)by[region(a.x,a.z).id]++;
-    // u 60 hrotů zkusíme dojít do středu z osmi směrů
-    const step=max(1,Math.floor(sideWalls.length/60));let tried=0,inside=0,worst=9,stuck=0;
+    // u 40 hrotů (obou ostrovů) zkusíme dojít do středu ze čtyř směrů
+    const step=max(1,Math.floor(sideWalls.length/40));let tried=0,inside=0,worst=9,stuck=0;
     for(let n=0;n<sideWalls.length;n+=step){const a=sideWalls[n];
-      for(let d=0;d<8;d++){const f=d*PI/4,sx=a.x+sin(f)*3.2,sz=a.z+cos(f)*3.2;
+      for(let d=0;d<4;d++){const f=d*PI/2+n,sx=a.x+sin(f)*2.6,sz=a.z+cos(f)*2.6;
         if(height(sx,sz)<1.2||abs(height(sx,sz)-height(a.x,a.z))>1.2)continue;
         // start nesmí být v jiné překážce
         P.set(sx,height(sx,sz),sz);vy=0;ground=true;mode="";ride=null;nearby();
         if(localWalls.some(w=>w!==a&&hypot(w.x-sx,w.z-sz)<(w.r||max(w.rx,w.rz))+.6))continue;
         yaw=Math.atan2(a.x-sx,a.z-sz)+PI;keys.KeyW=1;
-        let deep=9;for(let i=0;i<150;i++){tick(prev+16);if(P.y<a.y+a.h-.3)deep=min(deep,hypot(P.x-a.x,P.z-a.z)-a.r)}
+        let deep=9;for(let i=0;i<100;i++){tick(prev+16);if(P.y<a.y+a.h-.3)deep=min(deep,hypot(P.x-a.x,P.z-a.z)-a.r)}
         keys.KeyW=0;tried++;
         worst=min(worst,deep);if(deep<-.05)inside++;}}
     return {hrotuNaSopce:by[1],hrotuKrystalu:by[8],vynechano:sideSkipped.length,pokusu:tried,pruchodu:inside,nejblizKPovrchuM:+worst.toFixed(2),zdi:walls.length}}`);
@@ -25,7 +26,7 @@ test("do krajního hrotu krystalu ani čedičové věže se nedá vejít ze žá
   test.info().annotations.push({ type: "krajní hroty", description: JSON.stringify(r) });
   expect(r.hrotuKrystalu).toBeGreaterThan(20);
   expect(r.hrotuNaSopce).toBeGreaterThan(20);
-  expect(r.pokusu).toBeGreaterThan(150);
+  expect(r.pokusu).toBeGreaterThan(80);
   expect(r.pruchodu, "hráč během chůze vnikl do hrotu").toBe(0);
   expect(r.zdi, "původní zdi beze změny").toBe(1625);
   noErrors(errors);

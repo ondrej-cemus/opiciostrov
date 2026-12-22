@@ -44,6 +44,6 @@ Priorita: P0 = nejvyšší. Cílová verze podle ROADMAP.md.
 
 | Priorita | Problém | Stav |
 |---|---|---|
-| P1 | Do krajních hrotů krystalů a čedičových věží šlo vejít | OPRAVENO 4.4.3 (OVĚŘENO testem: 0 průchodů z 269) |
+| P1 | Do krajních hrotů krystalů a čedičových věží šlo vejít | OPRAVENO 4.4.3 (OVĚŘENO testem: 0 průchodů z 81; širší běh 0 z 269) |
 | P3 | 29 krajních hrotů je bez kolize, protože stojí u předmětu, brány, přistání nebo plošiny | známý kompromis |
 | P3 | Ostatní vícedílné ozdoby ostrovů (houby, stromy háje, kaktusy) mají dál jednu kolizi uprostřed – neprověřeno, zda do nich jde vejít | NEOVĚŘENO |
