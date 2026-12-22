@@ -1,5 +1,5 @@
 let backupURL=null;
-const GAME_VERSION="4.2.3";
+const GAME_VERSION="4.2.4";
 // Fixed coordinates keep the original village and its saved positions intact.
 const realms = [
   ["Opičí ostrov", 0, 0, 0x68b843, 0x39844a, "Domov, safari a Gorilí hora"],
@@ -128,6 +128,7 @@ function altitude(x, z) {
 import * as T from "three";
 import samplesUrl from "./assets/samples.mp3?url";
 import { offsets, notes } from "./music-notes.js";
+import { createDiagnostics } from "./diagnostics.js";
 const
   $ = (s) => document.getElementById(s),
   V = (...a) => new T.Vector3(...a),
@@ -156,6 +157,13 @@ const scene = new T.Scene(),
   cam = new T.PerspectiveCamera(58, 1, 0.06, 465),
   renderer = new T.WebGLRenderer({ antialias: hardwareAA() });
 renderer.domElement.id = "world";
+// 4.2.4: diagnostika F3 (FPS, P95/P99, kroky fyziky, draw calls, GPU…).
+const diagnostics = createDiagnostics(renderer, () => ({
+  version: GAME_VERSION,
+  quality,
+  adaptiveLimit,
+  activeNpc: actors.reduce((n, a) => n + (a.o.visible ? 1 : 0), 0),
+}));
 document.body.prepend(renderer.domElement);
 scene.background = new T.Color(0x75dafa);
 scene.fog = new T.FogExp2(0xbde9ef, 0.0068);
@@ -2071,6 +2079,7 @@ function expeditionStep() {
 function travel(i) {
   let a = realms[i];
   if (!free && !completed(a)) return;
+  resetSmoothing();
   side.travelReset();
   arrive();fx.clear();let { x, z } = a.spawn;
   P.set(x, height(x, z) + 0.1, z);
@@ -5116,6 +5125,7 @@ function freshPlayer() {
   };
 }
 function start(i, intro = false) {
+  resetSmoothing();
   const slot = i === 2 ? null : inspectSlot();
   if(i===0&&slot.raw!=null)return newAdventure();
   if (i === 1 && !slot.data) {
@@ -5227,7 +5237,8 @@ function page(title, body = "") {
       btn(
         silent ? "Zapnout zvuk" : "Vypnout zvuk",
         "soundSetting",
-      );
+      ) +
+      btn("Diagnostika výkonu (F3)", "diagnostics");
   if (title === "Rekordy") {
     const bestTime = storedNumber("surfTime", null, 0, 15);
     body =
@@ -5721,6 +5732,7 @@ function press(c) {
   }
 }
 addEventListener("keydown",(e) => {
+  if(e.code==="F3"){e.preventDefault();if(!e.repeat)diagnostics.toggle();return}
   if(photo){photoKey(e);return}
   if(cinema){e.preventDefault();if(!e.repeat)endFilm();return}
   if(contextLost||panelTab(e)||chronicle.key(e))return;
@@ -6244,11 +6256,17 @@ function physics(dt) {
   }
   for(let i=shots.length-1;i>=0;i--)if(shots[i].gone)shots.splice(i,1);
 }
+// 4.2.4: turisté se otáčejí plynule nejkratší cestou a rychlost mění postupně
+// (dřív se natočili i rozběhli okamžitě, což při pohledu působilo trhaně).
 function walk(o, f, s, dt) {
-  o.rotation.y = f;
+  const u = o.userData,
+    turn = Math.atan2(sin(f - o.rotation.y), cos(f - o.rotation.y));
+  o.rotation.y += clamp(turn * (1 - Math.exp(-dt * 10)), -dt * 7, dt * 7);
+  u.pace = u.pace ?? s;
+  u.pace += clamp(s - u.pace, -dt * 16, dt * 9);
   let q = o.position;
-  q.x += sin(f) * s * dt;
-  q.z += cos(f) * s * dt;
+  q.x += sin(o.rotation.y) * u.pace * dt;
+  q.z += cos(o.rotation.y) * u.pace * dt;
   q.y = max(-0.28, height(q.x, q.z));
 }
 // Fixed-step locomotion. Arrival and departure use distinct distances so
@@ -6293,11 +6311,12 @@ function ai(dt, active) {
     const riding = active && ride === a;
     if (riding) vehicleCoords(a.o, P, rideLocal);
     if (active && playerAhead(a)) a.stop = max(a.stop, 0.35);
-    if ((a.stop -= dt) < 0) {
-      a.a += dt * 0.21;
-      if (animals.some((b) => dist(q, b.o.position) < 6) && a.stop < -8)
-        a.stop = 2.7;
-    }
+    // 4.2.4: vozidlo se rozjíždí a brzdí plynule (dřív skokem z plné rychlosti na nulu).
+    const cruising = (a.stop -= dt) < 0;
+    a.v = (a.v ?? 0.21) + clamp((cruising ? 0.21 : 0) - (a.v ?? 0.21), -dt * 0.42, dt * 0.12);
+    a.a += dt * a.v;
+    if (cruising && animals.some((b) => dist(q, b.o.position) < 6) && a.stop < -8)
+      a.stop = 2.7;
     // Bend the west side of the road around the porch. Face the actual tangent.
     const u=sin(a.a),v=cos(a.a),west=min(0,u);
     place(a.o,27+17*u+3.6*west**4,22+17*v);
@@ -6945,9 +6964,55 @@ let sample = 0,
 let prev = performance.now(),
   acc = 0,
   ui = 0;
+// 4.2.4: plynulý pohyb na displejích 30–240 Hz.
+// Fyzika a AI běží dál v pevném kroku 60 Hz. Těsně před vykreslením se hráč, turisté, zvířata
+// a vozidla posunou na mezipolohu mezi posledními dvěma kroky (poloha i natočení nejkratší cestou)
+// a hned po vykreslení se vrátí na skutečnou polohu z fyziky. Herní logika tak interpolaci nevidí.
+const smoothObjects=[...people.map(a=>a.o),...animals.map(a=>a.o),...cars.map(a=>a.o)];
+const SMOOTH_N=smoothObjects.length+1,
+  smoothPrev=new Float64Array(SMOOTH_N*4),
+  smoothCur=new Float64Array(SMOOTH_N*4),
+  smoothShown=new Float64Array(SMOOTH_N*4);
+let smoothPlayer=null,smoothApplied=false,smoothReset=true;
+const smoothTarget=i=>i?smoothObjects[i-1]:player;
+function smoothRecord(buf){
+  for(let i=0;i<SMOOTH_N;i++){const o=smoothTarget(i),j=i*4;if(!o)continue;buf[j]=o.position.x;buf[j+1]=o.position.y;buf[j+2]=o.position.z;buf[j+3]=o.rotation.y}
+}
+// Po teleportu, načtení, cestě na jiný ostrov nebo evoluci se mezipoloha nepočítá.
+function resetSmoothing(){smoothReset=true}
+function applySmoothing(alpha){
+  if(smoothReset||smoothPlayer!==player){smoothRecord(smoothPrev);smoothPlayer=player;smoothReset=false}
+  for(let i=0;i<SMOOTH_N;i++){
+    const o=smoothTarget(i),j=i*4;
+    // V hlavní nabídce ještě žádný hráč není.
+    if(!o){smoothShown[j]=NaN;continue}
+    const q=o.position;
+    const cx=q.x,cy=q.y,cz=q.z,cr=o.rotation.y;
+    smoothCur[j]=cx;smoothCur[j+1]=cy;smoothCur[j+2]=cz;smoothCur[j+3]=cr;
+    const px=smoothPrev[j],py=smoothPrev[j+1],pz=smoothPrev[j+2],pr=smoothPrev[j+3];
+    if(abs(cx-px)+abs(cy-py)+abs(cz-pz)>4){smoothShown[j]=NaN;continue}
+    q.set(px+(cx-px)*alpha,py+(cy-py)*alpha,pz+(cz-pz)*alpha);
+    o.rotation.y=pr+Math.atan2(sin(cr-pr),cos(cr-pr))*alpha;
+    smoothShown[j]=q.x;smoothShown[j+1]=q.y;smoothShown[j+2]=q.z;smoothShown[j+3]=o.rotation.y;
+  }
+  smoothApplied=true;
+}
+function restoreSmoothing(){
+  if(!smoothApplied)return;
+  smoothApplied=false;
+  for(let i=0;i<SMOOTH_N;i++){
+    const o=smoothTarget(i),j=i*4;
+    if(!o||Number.isNaN(smoothShown[j]))continue;
+    const q=o.position;
+    // Pokud mezitím polohu změnil jiný kód, jeho změna platí.
+    if(q.x===smoothShown[j]&&q.y===smoothShown[j+1]&&q.z===smoothShown[j+2])q.set(smoothCur[j],smoothCur[j+1],smoothCur[j+2]);
+    if(o.rotation.y===smoothShown[j+3])o.rotation.y=smoothCur[j+3];
+  }
+}
 function frame(now) {
   if(hiddenTab)return;
   if(contextLost){prev=now;nextFrame();return}
+  diagnostics.frameStart(now - prev);
   let dt = clamp((now - prev) / 1000,0,.12);
   prev = now;
   frameTime = dt;
@@ -6970,12 +7035,17 @@ function frame(now) {
       }else if(fps>51&&adaptiveLimit<1.6){adaptiveLimit=min(1.6,adaptiveLimit+.08);size()}
       frames = sample = 0;
     }
+    let steps=0;const aiStart=performance.now();
     while (acc >= 1 / 60) {
       if(cinema)break;
+      smoothRecord(smoothPrev);
       ai(1 / 60, state === "play");
       if (state === "play") physics(1 / 60);
       acc -= 1 / 60;
+      steps++;
     }
+    diagnostics.steps(steps,performance.now()-aiStart);
+    applySmoothing(cinema?1:clamp(acc*60,0,1));
     if (state === "menu") {
       let f = 0.26 * sin(t * 0.17);
       cam.position.set(33 + sin(f) * 37, 14 + sin(t * 0.24), 57);
@@ -7046,6 +7116,8 @@ function frame(now) {
     weather(eye);
     side.draw(eye);
     renderer.render(scene, cam);
+    restoreSmoothing();
+    diagnostics.rendered();
   }
   chronicle.advance();
   nextFrame();
@@ -7806,6 +7878,7 @@ const actions=new Map(Object.entries({
  upgrade:()=>{p.xp-=50;play();finish(2)},
  invert:()=>{invertY=!invertY;storeSetting("flip",+invertY);page("Nastavení")},
  soundSetting:()=>{mute();page("Nastavení")},
+ diagnostics:()=>diagnostics.toggle(true),
  haptics:()=>{haptics=!haptics;storeSetting("haptics",+haptics);buzz(28);page("Nastavení")}
 }));
 for(const key of ["leap","book","depart","exit","navigate","challenge","visit","ending","village","closeBook","hold","fight","lane"])
