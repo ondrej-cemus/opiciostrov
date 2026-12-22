@@ -1,0 +1,22 @@
+# Změny
+
+## 4.2.4 – plynulý pohyb (vývoj)
+- Hráč, turisté, zvířata a vozidla se vykreslují v mezipoloze mezi kroky fyziky (poloha i natočení
+  nejkratší cestou). Na displejích 75–240 Hz zmizelo trhání (144 Hz: 58,2 % → 0 % opakovaných poloh).
+  Fyzika dál běží v pevném kroku 60 Hz, výsledky skoků a soubojů jsou stejné.
+- Po teleportu, cestě mezi ostrovy, načtení a evoluci se mezipoloha nepočítá (žádné „klouzání“).
+- Turisté se otáčejí plynule a rozbíhají/zastavují postupně (dřív skokem).
+- Vozidla se rozjíždějí a brzdí plynule a zastaví před hráčem dřív, než se ho dotknou.
+- Diagnostika F3 (i tlačítkem v Nastavení): FPS, čas snímku, P95/P99, 1% low, kroky fyziky, čas AI,
+  draw calls, trojúhelníky, aktivní NPC, rozlišení, DPR, kvalita, GPU a hardwarová akcelerace, kopírování.
+- Oprava: hlavní nabídka nesmí sahat na hráče, který ještě neexistuje (zachyceno testem buildu).
+
+## 4.2.3 – vozidla a kamera (vývoj, PR #3)
+- Kolize s karoserií vozidel, zastavení před hráčem, jízda na střeše i v zatáčce, zprůhlednění.
+- Zoom kolečkem ve všech pohledech, při míření, Home, uložení; oprava otočení po pauze a zachycení kurzoru.
+
+## 4.2.2 – nasazeno
+- Hudba se po výpadku sítě načte znovu; 22 automatických testů; CI na pull requestech.
+
+## 4.2.1 – nasazeno
+- Projekt s buildem (Vite): web s oddělenými soubory + offline soubor; Three.js z npm.

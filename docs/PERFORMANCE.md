@@ -1,0 +1,31 @@
+# Výkon a plynulost
+
+Všechna čísla jsou z Chromu se softwarovým vykreslováním (SwiftShader) – **nejsou měřením skutečné grafické karty**.
+Skutečné GPU změří hráč přes diagnostiku F3 (od 4.2.4) a tlačítko „Kopírovat diagnostiku“.
+
+## Výchozí stav 4.2.3 (OVĚŘENO)
+| Měření | Hodnota |
+|---|---|
+| Alokace v herní smyčce | ≈ 85 B / snímek |
+| Halda JS po 1 min hry | 18,10 → 18,25 MB (bez úniku) |
+| Geometrie / textury / programy na GPU | 135 / 2 / 26 → po 1 min 136 / 2 / 26 |
+| Draw calls / trojúhelníky (vč. stínů) | 190–267 / 225–385 tis. na snímek |
+| Nejdražší JS (CPU profil) | `updateMatrixWorld` (1 123 objektů scény) |
+
+## Plynulost – vykreslené polohy (test `tests/hra/plynulost.spec.js`)
+Procento snímků, ve kterých se pohybující objekt vykreslil na stejném místě jako snímek předtím.
+
+| Displej | 4.2.3 hráč | 4.2.3 auto | 4.2.3 nejhorší NPC | 4.2.4 hráč | 4.2.4 auto | 4.2.4 nejhorší NPC |
+|---|---|---|---|---|---|---|
+| 30 Hz | 0 % | 0 % | 0 % | 0 % | 0 % | 0 % |
+| 60 Hz | 0 % | 0 % | 0 % | 0 % | 0 % | 0 % |
+| 75 Hz | 19,8 % | 19,8 % | 20,2 % | 0 % | 0 % | 0 % |
+| 90 Hz | 33,1 % | 33,1 % | 33,8 % | 0 % | 0 % | 0,75 % |
+| 120 Hz | 49,7 % | 49,7 % | 49,7 % | 0 % | 0 % | 0 % |
+| 144 Hz | 58,2 % | 58,2 % | 58,2 % | 0 % | 0 % | 0 % |
+| 165 Hz | 63,4 % | 63,4 % | 63,4 % | 0 % | 0 % | 0 % |
+| 240 Hz | 74,8 % | 74,8 % | 74,8 % | 0 % | 0 % | 0 % |
+
+Zpětné kroky turistů a zvířat (ve 4.2.3 až 945 za 1,5 s při 90 Hz) → ve 4.2.4 **0** při všech frekvencích.
+Rychlost hráče při všech frekvencích v rozmezí 6,11–6,24 m/s (odchylka od 60 Hz < 2 %).
+Fyzika skoku je při 60 a 144 Hz totožná (test „fyzika nezávisí na obnovovací frekvenci“).
