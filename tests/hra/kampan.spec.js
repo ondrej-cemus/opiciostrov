@@ -8,10 +8,13 @@ test("celá kampaň od začátku po hvězdnou korunu", async ({ page }) => {
   test.setTimeout(600_000);
   const { ev, check, errors } = await openGame(page);
   const kb = page.keyboard;
+  // Hra v testu kreslí snímky jen na pokyn, takže čekání Playwrightu na „ustálení“ tlačítka (přes animační
+  // snímky prohlížeče) občas nedoběhne – na GitHubu tak test dvakrát zamrzl. Klikáme proto bez tohoto čekání.
+  const CLICK = { force: true };
   const saveDone = () => ev('()=>navigator.locks?.request("opice.save.v2",()=>true)');
-  await page.locator("#newGame").click();
+  await page.locator("#newGame").click(CLICK);
   await check('state==="pause"&&!!$("depart")&&!free');
-  await page.locator("#depart").click();
+  await page.locator("#depart").click(CLICK);
   await check('state==="play"&&p.destination===5');
   const [, seals] = await ev("()=>{keys.KeyW=1;let positions=[];for(let i=0;i<1510;i++){t+=1/60;physics(1/60);if(i%240===0)positions.push([...P.toArray(),surf]);if(p.seals.some(Boolean))break}keys={};return [positions,p.seals.filter(Boolean).length]}");
   expect(seals, "první pečeť po přímé cestě k laguně").toBe(1);
@@ -46,10 +49,10 @@ test("celá kampaň od začátku po hvězdnou korunu", async ({ page }) => {
     await ev("i=>{for(let b of realms[i].stones){P.set(b.x,b.y,b.z);nearby();resolveWalls();expeditionStep();if(cinema)endFilm()}chronicle.advance()}", i);
     await check('!!$("fight")&&state==="pause"&&!$("saga").innerText.includes("#")');
     if (i === 5) {
-      await page.getByRole("button", { name: "Později" }).click();
+      await page.getByRole("button", { name: "Později" }).click(CLICK);
       await kb.press("b");
-      await page.getByRole("button", { name: "Vyzvat strážce" }).click();
-      await page.locator("#fight").click();
+      await page.getByRole("button", { name: "Vyzvat strážce" }).click(CLICK);
+      await page.locator("#fight").click(CLICK);
       await ev("()=>{if(cinema)endFilm()}");
       await check('getComputedStyle($("duelPause")).display==="none"');
       await kb.press("Escape");
@@ -59,7 +62,7 @@ test("celá kampaň od začátku po hvězdnou korunu", async ({ page }) => {
       await ev("runTrial(false)");
       await check('$("saga").innerText.includes("Ještě jednou")');
       expect(await ev("[p.time,p.hp,p.score]"), "prohraný pokus nic nebere").toEqual(before);
-      await page.getByRole("button", { name: "Zkusit znovu" }).click();
+      await page.getByRole("button", { name: "Zkusit znovu" }).click(CLICK);
       await ev("()=>{if(cinema)endFilm()}");
     } else await ev('()=>{$("fight").click();if(cinema)endFilm()}');
     expect(await ev("runTrial()"), "souboj s ostrovem " + i + " proběhl").toBeGreaterThan(0);
@@ -70,7 +73,7 @@ test("celá kampaň od začátku po hvězdnou korunu", async ({ page }) => {
   }
   console.log("kampaň: finále");
   await check("p.seals.every(Boolean)&&p.guardians.every(Boolean)&&!p.crowned");
-  await page.getByRole("button", { name: "Zpět do vesnice" }).click();
+  await page.getByRole("button", { name: "Zpět do vesnice" }).click(CLICK);
   await kb.press("e");
   await check('!!$("fight")');
   await ev('()=>{$("fight").click();if(cinema)endFilm()}');
@@ -80,7 +83,7 @@ test("celá kampaň od začátku po hvězdnou korunu", async ({ page }) => {
   await ev('$("sagaBack").click()');
   await page.reload();
   await page.waitForFunction(() => typeof window.__inspect === "function", null, { polling: 100 });
-  await page.locator("#resume").click();
+  await page.locator("#resume").click(CLICK);
   await check("p.crowned&&!!player.diadem&&p.guardians.every(Boolean)");
   for (let i = 1; i <= 8; i++) {
     console.log("kampaň: hvězda " + i);

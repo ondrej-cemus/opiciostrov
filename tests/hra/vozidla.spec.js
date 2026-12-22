@@ -93,6 +93,8 @@ test("na střechu jde vyskočit ve všech 10 velikostech, svézt se v zatáčce 
   }
   // jízda: hráč na střeše, vozidlo projede zatáčku, místní poloha na střeše se nesmí rozjet
   p.b=levels[4];evolve();
+  // ostatní vozidla rozestavit po okruhu, aby testované mělo volnou cestu (od 4.2.6 drží odstup)
+  cars.forEach((x,k)=>{x.a=(k-1)*1.257;x.stop=-20});
   const c=cars[1],o=c.o;c.a=0;c.stop=-20;ai(0,true);
   P.copy(vehicleWorld(o,l.set(.3,2.2,.2),carWorld));ground=true;vy=buffer=grace=0;ride=c;keys={};
   for(let i=0;i<3;i++){t+=1/60;ai(1/60,true);physics(1/60)}
