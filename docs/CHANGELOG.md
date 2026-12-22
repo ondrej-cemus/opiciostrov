@@ -1,5 +1,11 @@
 # Změny
 
+## 4.2.5 – oprava kamery u altánu (vývoj)
+- Nízká „interiérová“ kamera platí jen pod střechou altánu (dřív až do 8,5 m a víc od středu) a ne pro hráče
+  stojícího na zemi vedle podlahy – podlaha už nezakrývá polovinu postavy.
+- Kolečko pod střechou nebo u stěny: když se kamera nemůže oddálit, číslo zoomu se nemění a hra napíše proč;
+  přiblížení začne od skutečné vzdálenosti a je vidět hned.
+
 ## 4.2.4 – plynulý pohyb (vývoj)
 - Hráč, turisté, zvířata a vozidla se vykreslují v mezipoloze mezi kroky fyziky (poloha i natočení
   nejkratší cestou). Na displejích 75–240 Hz zmizelo trhání (144 Hz: 58,2 % → 0 % opakovaných poloh).
