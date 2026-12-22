@@ -42,6 +42,7 @@ test("celá kampaň od začátku po hvězdnou korunu", async ({ page }) => {
  return total
 }}`);
   for (const i of [5, 6, 7, 8, 1, 2, 3, 4]) {
+    console.log("kampaň: ostrov " + i);
     await ev("i=>{for(let b of realms[i].stones){P.set(b.x,b.y,b.z);nearby();resolveWalls();expeditionStep();if(cinema)endFilm()}chronicle.advance()}", i);
     await check('!!$("fight")&&state==="pause"&&!$("saga").innerText.includes("#")');
     if (i === 5) {
@@ -67,6 +68,7 @@ test("celá kampaň od začátku po hvězdnou korunu", async ({ page }) => {
     await check("JSON.parse(localStorage.opice).guardians[" + (i - 1) + "]");
     if (i !== 4) await ev('$("sagaBack").click()');
   }
+  console.log("kampaň: finále");
   await check("p.seals.every(Boolean)&&p.guardians.every(Boolean)&&!p.crowned");
   await page.getByRole("button", { name: "Zpět do vesnice" }).click();
   await kb.press("e");
@@ -81,6 +83,7 @@ test("celá kampaň od začátku po hvězdnou korunu", async ({ page }) => {
   await page.locator("#resume").click();
   await check("p.crowned&&!!player.diadem&&p.guardians.every(Boolean)");
   for (let i = 1; i <= 8; i++) {
+    console.log("kampaň: hvězda " + i);
     await ev('i=>{chronicle.book(i);$("saga").querySelector(".primary").click();$("fight").click();if(cinema)endFilm()}', i);
     await ev(`()=>{let n=0;while($("track")&&n++<18){let row=$("volley"),start=row.firstChild;for(let k=0;k<8;k++)tick(prev+80);let lane=[...row.children].findIndex(x=>!x.classList.contains("thorn"));document.querySelector('[data-lane="'+lane+'"]').click();for(let j=0;$("track")&&start===row.firstChild&&j<36;j++)tick(prev+80)}return p.stars.filter(Boolean).length}`);
     await check("p.stars[" + (i - 1) + "]");
