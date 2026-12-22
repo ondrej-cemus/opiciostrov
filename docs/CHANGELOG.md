@@ -1,5 +1,15 @@
 # Změny
 
+## 4.2.7 – chování turistů, správců a zvířat (vývoj)
+- Nový modul `src/behavior.js`. Turisté se procházejí po vesnici mimo silnici, zastavují a rozhlížejí se,
+  povídají si ve dvojicích tváří v tvář, odpočívají pod altánem a fotí zvířata. Po úleku pokračují v činnosti.
+- Turisté ustupují jedoucímu vozidlu ke krajnici; provoz je zase plynulý (nejpomalejší vozidlo 93 → 179 m za minutu).
+- Správci obcházejí čtyři body kolem stanoviště a na každém se rozhlédnou; pronásledování hráče beze změny,
+  po ztrátě zájmu se vracejí na obchůzku.
+- Zvířata v klidu podle druhu střídají odpočinek a toulání po území (lev a krokodýl hlavně odpočívají, hyena
+  a prase jsou pořád v pohybu, krokodýl míří k vodě, gorila pozoruje hráče). Lov, útěk, zdraví a zásahy beze změny.
+- Vzdálená zvířata už nestojí v kameni nebo skále. Detekce uváznutí u turistů. Paže turistů se hýbou podle činnosti.
+
 ## 4.2.6 – kolize turistů a zvířat (vývoj)
 - Nový sdílený systém překážek (`src/obstacles.js`, mřížka 8 × 8 m): turisté, správci a zvířata už neprocházejí
   kmeny, sloupky altánů, zdmi, skalami, velkými kameny ani vozidly a nepřekrývají se navzájem.

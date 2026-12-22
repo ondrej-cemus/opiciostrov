@@ -34,12 +34,13 @@ const MEASURE = `hz=>{
       if(m>1e-7&&(dx0||dz0)&&dx*dx0+dz*dz0<-1e-9*Math.hypot(dx0,dz0)*m)back++;
       if(m>1e-7){dx0=dx;dz0=dz}
     }
-    let repeated=0,moving=0;
+    // Pohyb pod 0,2 mm za snímek (drobné odstrčení sousedem) se bere jako stání, ne jako pohyb.
+    let repeated=0,moving=0;const EPS=2e-4;
     for(let i=0;i<d.length;i++){
-      if(d[i]>1e-7)moving++;
+      if(d[i]>EPS)moving++;
       else{
         let before=false,after=false;
-        for(let k=1;k<=w;k++){if(d[i-k]>1e-7)before=true;if(d[i+k]>1e-7)after=true}
+        for(let k=1;k<=w;k++){if(d[i-k]>EPS)before=true;if(d[i+k]>EPS)after=true}
         if(before&&after)repeated++;
       }
     }
