@@ -1,5 +1,5 @@
 let backupURL=null;
-const GAME_VERSION="4.4.2";
+const GAME_VERSION="4.4.3";
 // Fixed coordinates keep the original village and its saved positions intact.
 const realms = [
   ["Opičí ostrov", 0, 0, 0x68b843, 0x39844a, "Domov, safari a Gorilí hora"],
@@ -505,6 +505,8 @@ let sea = new T.PlaneGeometry(768, 768, 128, 128).rotateX(-PI / 2),
 scene.add(water);
 // 4.2.6: velké kameny jako překážky pro turisty a zvířata (nová data, původní struktury se nemění).
 const rocks = [];
+// 4.4.3: kolize krajních hrotů krystalů a čedičových věží. Samostatná struktura – původní `walls` se nemění.
+const sideWalls = [];
 const trees = [],
   platforms = [],
   walls = [],
@@ -1152,6 +1154,15 @@ function decorate(a, x, z, s) {
     });
   g.rotation.y = rand() * 6.28;
   if (k === 1 || k === 8) {
+    // 4.4.3: dřív měl kolizi jen prostřední hrot a do krajních šlo vejít
+    for (const i of [-1, 1]) {
+      const sx = x + i * 1.35 * cos(g.rotation.y),
+        sz = z - i * 1.35 * sin(g.rotation.y),
+        r = (k === 8 ? 0.5 : 0.6) * s;
+      // spodek je 1,5 m pod zemí, aby hrot na svahu kolidoval i s postavou stojící níž
+      sideWalls.push({ x: sx, y: height(sx, sz) - 1.5, z: sz, r, h: (k === 8 ? 3.1 : 2.4) * s + 1.5, side: true });
+    }
+
     for (let i = -1; i < 2; i++) {
       let gem = mesh(
         g,
@@ -1966,7 +1977,7 @@ let fightingView=0;
 // a kamera se jim jen plynule vyhne do strany. Přitažení zůstává pro stěny, skály, střechy a terén.
 let thinWalls=null;
 function isThinWall(w){
-  if(!thinWalls){thinWalls=new Set();for(const a of walls)if(!a.hut&&(a.rx?min(a.rx,a.rz)<=.3:a.r<=.7))thinWalls.add(a)}
+  if(!thinWalls){thinWalls=new Set();for(const a of solidWalls)if(!a.hut&&(a.rx?min(a.rx,a.rz)<=.3:a.r<=.7))thinWalls.add(a)}
   return thinWalls.has(w);
 }
 const camPush=V(),camPushGoal=V(),feetProbe=V(),feetStep=V(),aheadVel=V(),aheadLast=V(),aheadPivot=V(),aheadDir=V(),lastRay=V();
@@ -2872,6 +2883,14 @@ for(const a of walls){
   indexItem(bins,a,'w',7+(a.rx||a.r),7+(a.rz||a.r));
   if(a.hut)indexItem(bins,a,'h',10,10);
 }
+// 4.4.3: krajní hroty krystalů a věží kolidují stejně jako ostatní překážky
+// Hrot nesmí zavřít sbíraný předmět, bránu, místo přistání ani plošinu, po které se chodí.
+const sideSkipped=[];
+for(let i=sideWalls.length-1;i>=0;i--){const a=sideWalls[i];
+  if(loot.some(q=>hypot(q.x-a.x,q.z-a.z)<a.r+.9)||realms.some(b=>hypot(b.spawn.x-a.x,b.spawn.z-a.z)<a.r+2||b.stones.some(q=>hypot(q.x-a.x,q.z-a.z)<a.r+2))
+   ||platforms.some(b=>abs(b.x-a.x)<b.w/2+a.r&&abs(b.z-a.z)<b.d/2+a.r&&b.y<a.y+a.h+.5))sideSkipped.push(sideWalls.splice(i,1)[0])}
+for(const a of sideWalls)indexItem(bins,a,'w',7+a.r,7+a.r);
+const solidWalls=walls.concat(sideWalls);
 for(const a of platforms)indexItem(bins,a,'b',3+a.w/2,3+a.d/2);
 for(const a of loot)indexItem(lootBins,a,null,6,6);
 function cellOf(q){return Math.floor(q.x/8)*512+Math.floor(q.z/8)}
@@ -2884,7 +2903,7 @@ function nearby(){
   const x=Math.floor(P.x/16)*16+8,z=Math.floor(P.z/16)*16+8,key=x*512+z;
   if(lastCell===key)return;
   lastCell=key;
-  cameraWalls=walls.filter(a=>abs(a.x-x)<80&&abs(a.z-z)<80);
+  cameraWalls=solidWalls.filter(a=>abs(a.x-x)<80&&abs(a.z-z)<80);
   cameraFloors=platforms.filter(a=>abs(a.x-x)<80+a.w/2&&abs(a.z-z)<80+a.d/2);
 }
 function vehicleCoords(o,q,v){
@@ -6429,7 +6448,7 @@ function physics(dt) {
 // 4.2.6: sdílené překážky pro turisty a zvířata – vzniknou při prvním použití, až je svět postavený.
 let obstacleWorld=null;
 function obstacles(){
-  return obstacleWorld||(obstacleWorld=createObstacles({walls,rocks,height,floorsNear:q=>spaceNear(q).b}));
+  return obstacleWorld||(obstacleWorld=createObstacles({walls:solidWalls,rocks,height,floorsNear:q=>spaceNear(q).b}));
 }
 const WATER_EDGE=.12,TOURIST_RADIUS=.36;
 // 4.2.7: chování turistů, správců a zvířat v klidu (src/behavior.js)
@@ -7052,7 +7071,7 @@ const side=(()=>{
  function site(x,z,name,exact=false){
    for(let j=0;j<80;j++){
      const a=j*2.39,d=.54*Math.sqrt(j),u=x+cos(a)*d,v=z+sin(a)*d,y=height(u,v);
-     if(!exact&&(y<.56||walls.some(w=>abs(u-w.x)<(w.rx||w.r)+1.2&&abs(v-w.z)<(w.rz||w.r)+1.2)))continue;
+     if(!exact&&(y<.56||solidWalls.some(w=>abs(u-w.x)<(w.rx||w.r)+1.2&&abs(v-w.z)<(w.rz||w.r)+1.2)))continue;
      const o=group(scene,u,y,v);things.push(o);return {x:u,y,z:v,name,o};
    }
    throw Error("Volná plocha nenalezena "+name);
