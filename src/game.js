@@ -1,5 +1,5 @@
 let backupURL=null;
-const GAME_VERSION="4.3.0";
+const GAME_VERSION="4.4.0";
 // Fixed coordinates keep the original village and its saved positions intact.
 const realms = [
   ["Opičí ostrov", 0, 0, 0x68b843, 0x39844a, "Domov, safari a Gorilí hora"],
@@ -132,6 +132,7 @@ import { createDiagnostics } from "./diagnostics.js";
 import { createObstacles } from "./obstacles.js";
 import { createBehavior } from "./behavior.js";
 import { patchFog, createLook, hazeGLSL } from "./graphics.js";
+import { detailTerrain, HOME_PATHS, realmPaths, GRAIN_GLSL } from "./terrain-detail.js";
 // 4.3.0: výškový opar se přidává do společné mlhy dřív, než se sestaví první materiál
 patchFog();
 const
@@ -472,7 +473,7 @@ terrainMat.onBeforeCompile=shader=>{
  shader.vertexShader="varying vec3 groundPoint;\n"+shader.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\ngroundPoint=(modelMatrix*vec4(position,1.)).xyz;");
  shader.fragmentShader="varying vec3 groundPoint;\nuniform float windTime;\n"+shader.fragmentShader
  .replace("#include <roughnessmap_fragment>","#include <roughnessmap_fragment>\nroughnessFactor=mix(.22,roughnessFactor,smoothstep(.02,.85,groundPoint.y));")
- .replace("#include <color_fragment>","#include <color_fragment>\nvec2 skyUV=(groundPoint.xz-vec2(1.6*windTime,0.))*.115;float cloud=sin(skyUV.x+.43*sin(skyUV.y*1.6))+cos(skyUV.y+.5*sin(skyUV.x*1.4));diffuseColor.rgb*=1.-.145*smoothstep(.71,1.9,cloud);")
+ .replace("#include <color_fragment>","#include <color_fragment>\nvec2 skyUV=(groundPoint.xz-vec2(1.6*windTime,0.))*.115;float cloud=sin(skyUV.x+.43*sin(skyUV.y*1.6))+cos(skyUV.y+.5*sin(skyUV.x*1.4));diffuseColor.rgb*=1.-.145*smoothstep(.71,1.9,cloud);"+GRAIN_GLSL)
 ;
  // 4.3.0: zvláštní opar terénu nahradil společný výškový opar všech materiálů (src/graphics.js)
 };
@@ -6387,7 +6388,11 @@ const WATER_EDGE=.12,TOURIST_RADIUS=.36;
 let behaviorWorld=null;
 // 4.3.0: nálady oblastí, obrysové světlo postav a kontaktní stíny (src/graphics.js)
 let lookSystem=null;
-function look(){return lookSystem??=createLook({scene,sun,fill,skyUniforms,modelMaterial,realms,trees,rocks,height})}
+function look(){return lookSystem??=(terrainDetail(),createLook({scene,sun,fill,skyUniforms,modelMaterial,realms,trees,rocks,height}))}
+// 4.4.0: detail terénu (jen barvy vrcholů) – spouští se jednou, až svět zná stromy, kameny a brány
+let terrainStats=null;
+function terrainDetail(){return terrainStats??=detailTerrain({meshes:[{geometry:terrain,x:0,z:0},...outerTerrain.map(m=>({geometry:m.geometry,x:m.position.x,z:m.position.z}))],trees,rocks,height,
+ paths:[...HOME_PATHS,...realms.slice(1).flatMap(a=>realmPaths(a,huts))]})}
 function behavior(){
   return behaviorWorld||(behaviorWorld=createBehavior({height,blocked:obstacles().blocked,huts}));
 }
