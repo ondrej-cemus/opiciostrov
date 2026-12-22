@@ -65,3 +65,11 @@ Pohyb kamery za jeden snímek navíc proti pohybu hráče.
 
 Opar a obrysové světlo přidávají pár operací na pixel do stávajících shaderů. Na integrované AMD Radeon (klcs02)
 hra 4.2.7 běžela s hardwarovou akcelerací; FPS se tam nepodařilo změřit (panel prohlížeče byl skrytý).
+
+## Detailní prostředí 4.4.0–4.4.1 (testy `teren.spec.js`, `vegetace.spec.js`)
+
+| Údaj (vesnice, pohled Za zády) | 4.3.0 | 4.4.0 terén | 4.4.1 vegetace | Stav |
+|---|---|---|---|---|
+| Volání kreslení | 272 | 272 | 272 (+1, když padá listí) | OVĚŘENO |
+| Trojúhelníky | 373 410 | 373 410 | 413 090 | OVĚŘENO |
+| FPS na skutečné grafické kartě | – | – | neměřeno | NEOVĚŘENO |

@@ -1,6 +1,19 @@
 # Změny
 
-## 4.4.0 – detailní prostředí 1/6: terén (vývoj)
+## 4.4.1 – detailní prostředí 2/6: stromy a rostliny (vývoj)
+- Nový modul `src/vegetation.js`. Vše je ozdoba bez kolizí: počty stromů (350), zdí (1 625) a plošin (323)
+  jsou stejné jako ve 4.4.0, otisk rozložení světa sedí, společný generátor náhody se nečerpá.
+- Palmy (249): 3–5 kroužků na kmeni a rozšířená pata místo hladké tyče.
+- Listnaté stromy (101): čtyři menší trsy a vrcholový trs v koruně (různá výška, velikost a barva), suky na kmeni.
+  Kořenové náběhy a vítr v listí hra už měla – beze změny.
+- Podrost na všech 9 ostrovech (dřív jen tráva kolem vesnice): 1 339 kapradin, 588 trsů květin, 361 keříků,
+  barvy podle ostrova. Neroste na pěšinách, silnici, do 1,5 m od sbíraných předmětů, do 5 m od bran a přistání,
+  u altánů ani ve vodě.
+- Padající listí pod korunami v džungli, růžové okvětní lístky v Kvetoucím háji (56 bodů, pohyb ve vertex shaderu).
+- Výkon: díly vstupují do stávajících dávek – volání kreslení ve vesnici 272 → 272 (+1 za listí, když padá),
+  trojúhelníky 373 410 → 413 090 (+10,6 %).
+
+## 4.4.0 – detailní prostředí 1/6: terén
 - Nový modul `src/terrain-detail.js`. Mění jen barvy vrcholů terénu (347 136 vrcholů na 9 ostrovech);
   výšky, kolize, data světa ani společný generátor náhody se nemění.
 - Barevná variabilita: velké skvrny teplejší a chladnější zeleně, drobné změny světlosti.
