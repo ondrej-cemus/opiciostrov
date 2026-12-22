@@ -51,3 +51,17 @@ Pohyb kamery za jeden snímek navíc proti pohybu hráče.
 | Otáčení u stromů (19 000) | 15,18 m | 259 | 0,35 m | 0 |
 | Chůze u altánů (64 800) | 16,85 m | 1 158 | 0,71 m | 14 |
 | Otáčení u altánů (61 560) | 4,28 m | 880 | 0,35 m | 0 |
+
+## Grafický základ 4.3.0 (test `tests/hra/grafika.spec.js`)
+
+| Údaj | Hodnota | Stav |
+|---|---|---|
+| Volání kreslení ve vesnici (pohled Za zády) | 271 → 272 (+1 za kontaktní stíny) | OVĚŘENO |
+| Trojúhelníky tamtéž | 359 620 → 373 410 (+13 790) | OVĚŘENO |
+| Další průchody kreslení (post-processing) | žádné | OVĚŘENO |
+| Sestavené programy shaderů | 26, všechny bez chyby; 20 s výškovým oparem | OVĚŘENO |
+| Alokace ve smyčce snímků z nálady oblastí | žádné `new`, pole ani funkce ve volaném kódu | OVĚŘENO |
+| Dopad na FPS na skutečné grafické kartě | neměřeno | NEOVĚŘENO |
+
+Opar a obrysové světlo přidávají pár operací na pixel do stávajících shaderů. Na integrované AMD Radeon (klcs02)
+hra 4.2.7 běžela s hardwarovou akcelerací; FPS se tam nepodařilo změřit (panel prohlížeče byl skrytý).

@@ -1,5 +1,5 @@
 let backupURL=null;
-const GAME_VERSION="4.2.8";
+const GAME_VERSION="4.3.0";
 // Fixed coordinates keep the original village and its saved positions intact.
 const realms = [
   ["Opičí ostrov", 0, 0, 0x68b843, 0x39844a, "Domov, safari a Gorilí hora"],
@@ -131,6 +131,9 @@ import { offsets, notes } from "./music-notes.js";
 import { createDiagnostics } from "./diagnostics.js";
 import { createObstacles } from "./obstacles.js";
 import { createBehavior } from "./behavior.js";
+import { patchFog, createLook, hazeGLSL } from "./graphics.js";
+// 4.3.0: výškový opar se přidává do společné mlhy dřív, než se sestaví první materiál
+patchFog();
 const
   $ = (s) => document.getElementById(s),
   V = (...a) => new T.Vector3(...a),
@@ -470,7 +473,8 @@ terrainMat.onBeforeCompile=shader=>{
  shader.fragmentShader="varying vec3 groundPoint;\nuniform float windTime;\n"+shader.fragmentShader
  .replace("#include <roughnessmap_fragment>","#include <roughnessmap_fragment>\nroughnessFactor=mix(.22,roughnessFactor,smoothstep(.02,.85,groundPoint.y));")
  .replace("#include <color_fragment>","#include <color_fragment>\nvec2 skyUV=(groundPoint.xz-vec2(1.6*windTime,0.))*.115;float cloud=sin(skyUV.x+.43*sin(skyUV.y*1.6))+cos(skyUV.y+.5*sin(skyUV.x*1.4));diffuseColor.rgb*=1.-.145*smoothstep(.71,1.9,cloud);")
- .replace("#include <fog_fragment>","#include <fog_fragment>\ngl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,.28*smoothstep(30.,130.,vFogDepth)*(1.-smoothstep(1.,23.,groundPoint.y)));");
+;
+ // 4.3.0: zvláštní opar terénu nahradil společný výškový opar všech materiálů (src/graphics.js)
 };
 let terrain = new T.PlaneGeometry(200, 200, 128, 128)
     .rotateX(-PI / 2)
@@ -2964,6 +2968,7 @@ function oceanMaterial(){
    uniform sampler2D coast;
    uniform float clock, fogAmount;
    uniform vec3 zenith, horizon, sunDir, sunTint;
+   ${hazeGLSL}
    void main(){
     vec2 p=seaPoint.xz;
     float depth=max(0.,seaPoint.y+5.-6.*texture2D(coast,p/768.+.5).r);
@@ -2993,6 +2998,7 @@ function oceanMaterial(){
     rgb+=vec3(.16,.29,.215)*caustic*(1.-smoothstep(.36,2.1,depth))*(1.-smoothstep(180.,2200.,distance2));
     rgb=mix(rgb,vec3(.91,1.,1.),foam);
     float fog=1.-exp(-distance2*fogAmount*fogAmount);
+    fog=1.-(1.-fog)*(1.-hazeAt(sqrt(distance2),seaPoint.y,fogAmount));
     gl_FragColor=vec4(mix(rgb,horizon,fog),max(foam,.36+.64*smoothstep(.04,1.58,depth)));
     #include <colorspace_fragment>
    }`
@@ -6379,6 +6385,9 @@ function obstacles(){
 const WATER_EDGE=.12,TOURIST_RADIUS=.36;
 // 4.2.7: chování turistů, správců a zvířat v klidu (src/behavior.js)
 let behaviorWorld=null;
+// 4.3.0: nálady oblastí, obrysové světlo postav a kontaktní stíny (src/graphics.js)
+let lookSystem=null;
+function look(){return lookSystem??=createLook({scene,sun,fill,skyUniforms,modelMaterial,realms,trees,rocks,height})}
 function behavior(){
   return behaviorWorld||(behaviorWorld=createBehavior({height,blocked:obstacles().blocked,huts}));
 }
@@ -7372,6 +7381,7 @@ function frame(now) {
     drawLoot(eye, state === "menu", t);
     atmosphere(eye);
     chronicle.world();lightCycle();fx.update(dt);
+    {const q=state==="play"?P:eye;look().apply(q.x,q.z,dt,water.material.uniforms.fogAmount)}
     details(eye);
     weather(eye);
     side.draw(eye);

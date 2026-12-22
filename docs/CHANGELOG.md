@@ -1,6 +1,20 @@
 # Změny
 
-## 4.2.8 – kamera (vývoj)
+## 4.3.0 – grafický základ (vývoj)
+- Nový modul `src/graphics.js`. Data světa se nemění, otisk rozložení i uložené pozice zůstávají.
+- Výškový opar: vzdálené břehy, moře a údolí blednou do barvy obzoru, vrcholky zůstávají ostré. Počítá se
+  ve společné mlze všech materiálů (i moře), bez dalšího průchodu kreslení. Nahrazuje dřívější opar jen na terénu.
+- Světlo: teplejší slunce (+14 % jasu), chladnější a slabší světlo oblohy (−14 %) → hlubší, namodralé stíny.
+- Nálady oblastí: 14 oblastí (vesnice, džungle, pláž, skály, 8 ostrovů, okolí kamenných bran, otevřené moře)
+  má vlastní barvu oparu, slunce a odraženého světla od země a vlastní hustotu oparu. Přechod je plynulý
+  (barva mlhy se za snímek změní nejvýš o 0,2 %), po cestování na jiný ostrov okamžitý.
+- Obrysové světlo postav: jemné světlo oblohy na hranách modelů odděluje opičky od země a kmenů.
+- Kontaktní stíny pod 1 379 stromy a kameny: jedna instancovaná síť, +1 volání kreslení, +13 790 trojúhelníků.
+- ACES Filmic tone mapping porovnán (expozice 1,35) a NEPŘIJAT: vybělil písek a banány, posunul barvu opiček
+  a neplatil by pro oblohu a moře (vlastní shadery). Hra dál kreslí bez tone mappingu.
+- Nástroj `npm run snimky`: 19 referenčních záběrů ze stejných míst pro porovnání vzhledu mezi verzemi.
+
+## 4.2.8 – kamera
 - Tenké překážky (kmeny, sloupky altánů) už kameru nepřitahují skokem k hráči: rameno kamery je mine a kamera se
   jim plynule vyhne do strany. Když kmen zakrývá hráče déle než 0,35 s, kamera se před něj plynule přesune.
 - Stěny, střechy, větve a terén: kamera se dívá 0,5 s dopředu podle pohybu hráče a otáčení pohledu a začne se
