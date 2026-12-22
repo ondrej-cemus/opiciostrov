@@ -29,3 +29,15 @@ Procento snímků, ve kterých se pohybující objekt vykreslil na stejném mís
 Zpětné kroky turistů a zvířat (ve 4.2.3 až 945 za 1,5 s při 90 Hz) → ve 4.2.4 **0** při všech frekvencích.
 Rychlost hráče při všech frekvencích v rozmezí 6,11–6,24 m/s (odchylka od 60 Hz < 2 %).
 Fyzika skoku je při 60 a 144 Hz totožná (test „fyzika nezávisí na obnovovací frekvenci“).
+
+## Kolize turistů a zvířat (test `tests/hra/kolize-npc.spec.js`)
+Minuta simulace vesnice (hráč prochází kolem altánů, ve 20. sekundě se turisté leknou), vzorek každých 0,1 s:
+
+| Měření | 4.2.5 | 4.2.6 |
+|---|---|---|
+| Vzorky s postavou v pevné překážce | 922 | 0 |
+| Výrazné překryvy dvou postav | 339 | 0 |
+| Vzorky s postavou v karoserii vozidla | 580 | 0 |
+
+Scénáře „dojdi za překážku“: 1 106 (stromy 380, sloupy a totemy 216, zdi a plošiny 198, kameny 312; chůze, útěk, zvíře):
+0 průchodů překážkou, 1 095 dorazilo k cíli (99,0 %).

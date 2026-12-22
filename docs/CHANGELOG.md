@@ -1,5 +1,13 @@
 # Změny
 
+## 4.2.6 – kolize turistů a zvířat (vývoj)
+- Nový sdílený systém překážek (`src/obstacles.js`, mřížka 8 × 8 m): turisté, správci a zvířata už neprocházejí
+  kmeny, sloupky altánů, zdmi, skalami, velkými kameny ani vozidly a nepřekrývají se navzájem.
+- Postavy překážku obejdou (drží jednu stranu, dokud ji neminou) a pokračují k cíli; v koutě se vrátí na volné místo.
+- Turisté nelezou do vody a na nízkou podlahu altánu vystoupí, místo aby v ní stáli po kolena.
+- Vozidla počkají na turistu nebo zvíře před sebou (po 4 s se pomalu rozjedou) a nenajíždějí do sebe.
+- Hráčovy kolize a původní data světa (`walls`, `trees`, `animals`…) se nemění; kameny jsou v novém poli `rocks`.
+
 ## 4.2.5 – oprava kamery u altánu (vývoj)
 - Nízká „interiérová“ kamera platí jen pod střechou altánu (dřív až do 8,5 m a víc od středu) a ne pro hráče
   stojícího na zemi vedle podlahy – podlaha už nezakrývá polovinu postavy.

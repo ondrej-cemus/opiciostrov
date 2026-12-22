@@ -14,7 +14,7 @@ const MEASURE = `hz=>{
   for(const c of cars){c.stop=-1;c.v=.21}
   keys={KeyW:1};
   for(let i=0;i<Math.round(hz*.5);i++)tick(prev+1000/hz);
-  const track=[player,cars[1].o,...people.map(a=>a.o),...animals.map(a=>a.o)];
+  const track=[player,...cars.map(c=>c.o),...people.map(a=>a.o),...animals.map(a=>a.o)];
   const shots=track.map(()=>[]);
   const render=renderer.render;
   renderer.render=function(s,c){track.forEach((o,k)=>shots[k].push(o.position.x,o.position.z));return render.call(this,s,c)};
@@ -45,7 +45,10 @@ const MEASURE = `hz=>{
     }
     return {repeated,frames:Math.max(1,moving+repeated),moving,back,dist}
   }
-  const res=shots.map(analyse);
+  const all=shots.map(analyse);
+  // 4.2.6: vozidla čekají na turisty a na sebe navzájem – měří se to, které během měření ujelo nejdál
+  const carRes=all.slice(1,1+cars.length).sort((a,b)=>b.dist-a.dist)[0];
+  const res=[all[0],carRes,...all.slice(1+cars.length)];
   const npc=res.slice(2).filter(r=>r.dist>.05);
   const worstNpc=npc.reduce((m,r)=>Math.max(m,r.repeated/r.frames),0);
   return {
