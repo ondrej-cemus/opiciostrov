@@ -26,9 +26,9 @@ test("hráč u altánu: podlaha altánu nezakrývá nohy postavy", async ({ page
   test.info().annotations.push({ type: "altány", description: JSON.stringify(r) });
   console.log("altány:", JSON.stringify(r));
   expect(r.checked).toBeGreaterThan(500);
-  // 4.2.4: 11 z 22 320 poloh. 4.2.5: 4 – zbývá úzká mezera mezi podlahou a okrajem střechy u altánu X 7, Z 22,
-  // kterou řeší až verze s novou kamerou (ochrana před zakrytím hráče).
-  expect(r.hidden, "poloh, kde podlaha altánu zakryje nohy hráče").toBeLessThanOrEqual(4);
+  // 4.2.4: 11 z 22 320 poloh, 4.2.5: 4, 4.2.8: 3. Zbylé tři jsou přirozený zákryt: hráč stojí na nižší zemi těsně
+  // za zvýšenou podlahou a kamera se dívá přes altán (jako postava za nízkou zídkou).
+  expect(r.hidden, "poloh, kde podlaha altánu zakryje nohy hráče").toBeLessThanOrEqual(3);
   noErrors(errors);
 });
 
