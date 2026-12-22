@@ -57,6 +57,7 @@ test("altány ve hře: data světa beze změny, lavičkou, bednami ani sudem se 
   expect(r.predmetuUKolize, "sbíraný předmět do 60 cm od lavičky, bedny nebo sudu").toBe(0);
   expect(r.pokusu).toBeGreaterThanOrEqual(15);
   expect(r.pruchodu, "hráč prošel lavičkou, bednou nebo sudem").toBe(0);
-  expect(r.volani, "volání kreslení ve vesnici (4.4.3: 272)").toBeLessThanOrEqual(272);
+  // 4.4.5: rozpočet zvýšen o 2 – kola vozidel jsou nově samostatná instancovaná síť (kreslení + stín)
+  expect(r.volani, "volání kreslení ve vesnici (4.4.3: 272, od 4.4.5: 274)").toBeLessThanOrEqual(274);
   noErrors(errors);
 });

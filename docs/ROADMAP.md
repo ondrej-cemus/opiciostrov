@@ -18,8 +18,8 @@ a regresní test ke každé opravě. Do `main` (= nasazení) jen na pokyn.
 | 4.4.1 | Detailní prostředí 2/6 – stromy a rostliny: kroužky a paty palem, nepravidelné koruny, suky, kapradiny, květiny a keříky na všech ostrovech, padající listí | nasazeno |
 | 4.4.2 | Detailní prostředí 3/6 – kameny: natočení a odstíny, tmavý spodek, úlomky, světlá hrana, mech / sníh / písek podle ostrova | nasazeno |
 | 4.4.3 | Oprava: krajní hroty krystalů a čedičových věží mají kolizi (579 hrotů) | nasazeno |
-| **4.4.4** | **Detailní prostředí 4/6 – domky a altány: trámy, vzpěry, krokve, spoje, prkna, stupňovitá střecha s hřebeny, strop, lucerna, lavičky, bedny a sudy** | **vývoj** |
-| 4.4.5 | Detailní prostředí 5/6 – vozidla (karoserie, kola, řidiči, interiér autobusu) | plán |
+| 4.4.4 | Detailní prostředí 4/6 – domky a altány: trámy, vzpěry, krokve, spoje, prkna, stupňovitá střecha s hřebeny, strop, lucerna, lavičky, bedny a sudy | nasazeno |
+| **4.4.5** | **Detailní prostředí 5/6 – vozidla: karoserie s detaily, otevřená okna s řidičem a cestujícími, kola s disky, která se točí a zatáčejí, kontakt s terénem** | **vývoj** |
 | 4.4.6 | Detailní prostředí 6/6 – voda (hloubka, mělčiny, pěna, příboj, stopa surfu, rozstřik) | plán |
 | 4.5.0 | Animace, emoce, souboje | plán |
 | 4.6.0 | Uživatelský zážitek a HUD | plán |

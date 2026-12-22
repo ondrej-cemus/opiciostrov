@@ -1,5 +1,5 @@
 let backupURL=null;
-const GAME_VERSION="4.4.4";
+const GAME_VERSION="4.4.5";
 // Fixed coordinates keep the original village and its saved positions intact.
 const realms = [
   ["Opičí ostrov", 0, 0, 0x68b843, 0x39844a, "Domov, safari a Gorilí hora"],
@@ -136,6 +136,7 @@ import { detailTerrain, HOME_PATHS, realmPaths, GRAIN_GLSL, samplePath } from ".
 import { treeExtras, undergrowth, plantParts, createFallingLeaves } from "./vegetation.js";
 import { rockLook, rockExtras } from "./rocks.js";
 import { hutParts, hutCrates, hutBench, hutColliders, propSpots } from "./huts.js";
+import { bodyParts, wheelParts, axles, steerAngle, CAR_COLORS, WHEEL_R, TRACK } from "./vehicles.js";
 // 4.3.0: výškový opar se přidává do společné mlhy dřív, než se sestaví první materiál
 patchFog();
 const
@@ -845,33 +846,56 @@ const names = [
 });
 for (let i = 0; i < 6; i++)
   pals.push(place(monkey(i % 3), trees[i].x + 2, trees[i].z));
+// 4.4.5: díly popsané v místních souřadnicích (src/vehicles.js) → sítě v zadané skupině
+function buildParts(parent,parts){
+  for(const q of parts){
+    if(q.kind==="stick"){stick(parent,q.color,V(q.from[0],q.from[1],q.from[2]),V(q.to[0],q.to[1],q.to[2]),q.r);continue}
+    const o=mesh(parent,q.kind==="box"?cube:q.kind==="ball"?sphere:q.kind==="rod"?rod:smallRock,q.color,q.x,q.y,q.z,q.w,q.h,q.d);
+    if(q.rotX)o.rotation.x=q.rotX;if(q.rotY)o.rotation.y=q.rotY;if(q.rotZ)o.rotation.z=q.rotZ;
+  }
+}
 for (let i = 0; i < 5; i++) {
   let o = group(),
     d = i ? 3.9 : 6.4;
-  box(o, i ? 0xf9ae23 : 0x42c8b3, 0, 0.8, 0, 2.12, 1, d);
-  box(o, 0x285161, 0, 1.59, -0.3, 1.98, 0.91, d - 0.91);
-  box(o, 0xffe6a8, 0, 2.1, -0.3, 2.24, 0.19, d - 0.72);
-  for (let s of [-1, 1]) {
-    for (let j of [-1, 1])
-      mesh(
-        o,
-        rod,
-        0x26202a,
-        s * 1.04,
-        0.5,
-        j * d * 0.31,
-        0.49,
-        0.35,
-        0.49,
-      ).rotation.z = PI / 2;
-    for (let j = -1; j < 2; j++)
-      box(o, 0xffc435, s, 1.65, (j * (d - 1.1)) / 2 - 0.3, 0.1, 1, 0.12);
-    ball(o, 0xfffbab, s * 0.72, 0.94, d / 2, 0.22, 0.19, 0.09);
-  }
-  const body = packParts(o, "car" + d);
+  // 4.4.5: karoserie s interiérem je ve skupině, která se naklání podle terénu; kola jsou samostatná
+  const shell = group(o), color = CAR_COLORS[i];
+  buildParts(shell, bodyParts(d, color));
+  const body = packParts(shell, "car" + d + "-" + color);
   // 4.2.3: každé vozidlo má vlastní materiál, aby se mohlo zprůhlednit, když zakryje kameru.
   body.material = body.material.clone();
-  cars.push({ o, a: i * 1.257, stop: 0, d, mat: body.material, fade: 0, hide: 0 });
+  const ax = axles(d), wheels = [];
+  for (const [z, front] of [[ax.front, true], [ax.rear, false]])
+    for (const s of [-1, 1]) wheels.push({ front, x: s * TRACK, z, lift: 0, angle: 0 });
+  cars.push({ o, a: i * 1.257, stop: 0, d, mat: body.material, fade: 0, hide: 0, shell, wheels, base: ax.base, steer: 0, roll: 0, pitch: 0, lastYaw: null, lastX: null, lastZ: 0 });
+}
+// 4.4.5: všech 20 kol kreslí jedna instancovaná síť (jedno volání kreslení místo dvaceti)
+const wheelMesh = (() => {
+  const g = group();
+  buildParts(g, wheelParts());
+  const m = new T.InstancedMesh(packParts(g, "wheel").geometry, modelMaterial, 20);
+  m.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  m.frustumCulled = false;
+  m.castShadow = true;
+  scene.add(m);
+  return m;
+})();
+const wheelM = new T.Matrix4(), wheelQ = new T.Quaternion(), wheelE = new T.Euler(0, 0, 0, "YXZ"), wheelP = V(), wheelS = V(), wheelZero = new T.Matrix4().makeScale(0, 0, 0);
+// Volá se těsně před kreslením (po vyhlazení poloh), aby kola seděla na vozidle při každé obnovovací frekvenci.
+function placeWheels() {
+  let n = 0, any = false;
+  for (const c of cars) {
+    const o = c.o, show = o.visible !== false && c.fade < 0.3 && dist(o.position, cam.position) < 150,
+      cs = cos(o.rotation.y), sn = sin(o.rotation.y);
+    for (const w of c.wheels) {
+      if (!show) { wheelMesh.setMatrixAt(n++, wheelZero); continue; }
+      any = true;
+      wheelP.set(o.position.x + cs * w.x + sn * w.z, o.position.y + WHEEL_R + w.lift, o.position.z - sn * w.x + cs * w.z);
+      wheelE.set(w.angle, o.rotation.y + (w.front ? c.steer : 0), 0);
+      wheelMesh.setMatrixAt(n++, wheelM.compose(wheelP, wheelQ.setFromEuler(wheelE), wheelS.set(w.x > 0 ? -1 : 1, 1, 1)));
+    }
+  }
+  wheelMesh.visible = any;
+  wheelMesh.instanceMatrix.needsUpdate = true;
 }
 for (let i = 0; i < 21; i++) {
   let x = 12 + rand() * 30,
@@ -6604,6 +6628,33 @@ function wildlifeStep(a,heading,speed,dt){
 }
 for(const a of animals)resetGait(a);
 
+// 4.4.5: kola se točí podle ujeté dráhy, přední se natáčejí do zatáčky, každé kolo stojí na terénu
+// a karoserie se podle kol mírně naklání (a při brzdění předkloní). Kolize vozidla se nemění.
+function carDetail(a,dt){
+  const o=a.o,yaw=o.rotation.y;
+  // skutečná rychlost z ujeté dráhy (silnice není přesný kruh)
+  const moved=a.lastX===null?0:hypot(o.position.x-a.lastX,o.position.z-a.lastZ),speed=dt>0?moved/dt:0;
+  a.lastX=o.position.x;a.lastZ=o.position.z;
+  let turn=0;
+  if(a.lastYaw!==null&&dt>0){let d=yaw-a.lastYaw;d-=Math.round(d/(2*PI))*2*PI;turn=d/dt}
+  a.lastYaw=yaw;
+  const k=1-Math.exp(-8*dt);
+  a.steer+=(steerAngle(a.base,turn,speed)-a.steer)*k;
+  const c=cos(yaw),s=sin(yaw);let hf=0,hb=0,hl=0,hr=0;
+  for(const w of a.wheels){
+    const wx=o.position.x+c*w.x+s*w.z,wz=o.position.z-s*w.x+c*w.z;
+    w.lift=clamp(height(wx,wz)-o.position.y,-.3,.3);
+    w.angle+=moved/WHEEL_R;
+    if(w.front)hf+=w.lift/2;else hb+=w.lift/2;
+    if(w.x<0)hl+=w.lift/2;else hr+=w.lift/2;
+  }
+  const accel=dt>0&&a.lastSpeed!==undefined?(speed-a.lastSpeed)/dt:0;a.lastSpeed=speed;
+  // náklon je mírný (do 4°): karoserie má pérování, kola kopírují terén
+  a.pitch+=(clamp(Math.atan2(hb-hf,a.base)*.5+clamp(-accel*.012,-.03,.03),-.07,.07)-a.pitch)*k;
+  a.roll+=(clamp(Math.atan2(hr-hl,2*TRACK)*.5,-.07,.07)-a.roll)*k;
+  a.shell.rotation.set(a.pitch,0,a.roll);
+  a.shell.position.y=clamp((hf+hb)/2,-.12,.12);
+}
 function ai(dt, active) {
   for (let a of cars) {
     let q = a.o.position,
@@ -6633,6 +6684,7 @@ function ai(dt, active) {
     const u=sin(a.a),v=cos(a.a),west=min(0,u);
     place(a.o,27+17*u+3.6*west**4,22+17*v);
     a.o.rotation.y=Math.atan2((17+14.4*west**3)*v,-17*u);
+    carDetail(a,dt);
     // 4.2.3: na střeše drží hráč své místo i v zatáčce (otáčí se s vozidlem, ne jen posouvá).
     if (riding) {
       vehicleWorld(a.o, rideLocal, carWorld);
@@ -7401,6 +7453,7 @@ function frame(now) {
     }
     diagnostics.steps(steps,performance.now()-aiStart);
     applySmoothing(cinema?1:clamp(acc*60,0,1));
+    placeWheels();
     if (state === "menu") {
       let f = 0.26 * sin(t * 0.17);
       cam.position.set(33 + sin(f) * 37, 14 + sin(t * 0.24), 57);
