@@ -1,5 +1,5 @@
 let backupURL=null;
-const GAME_VERSION="4.2.6";
+const GAME_VERSION="4.2.7";
 // Fixed coordinates keep the original village and its saved positions intact.
 const realms = [
   ["Opičí ostrov", 0, 0, 0x68b843, 0x39844a, "Domov, safari a Gorilí hora"],
@@ -130,6 +130,7 @@ import samplesUrl from "./assets/samples.mp3?url";
 import { offsets, notes } from "./music-notes.js";
 import { createDiagnostics } from "./diagnostics.js";
 import { createObstacles } from "./obstacles.js";
+import { createBehavior } from "./behavior.js";
 const
   $ = (s) => document.getElementById(s),
   V = (...a) => new T.Vector3(...a),
@@ -6285,6 +6286,37 @@ function obstacles(){
   return obstacleWorld||(obstacleWorld=createObstacles({walls,rocks,height,floorsNear:q=>spaceNear(q).b}));
 }
 const WATER_EDGE=.12,TOURIST_RADIUS=.36;
+// 4.2.7: chování turistů, správců a zvířat v klidu (src/behavior.js)
+let behaviorWorld=null;
+function behavior(){
+  return behaviorWorld||(behaviorWorld=createBehavior({height,blocked:obstacles().blocked,huts}));
+}
+const brainEnv={people,animals,dt:0,playerDistance:0,playerHeading:0};
+// Turista a jedoucí vozidlo: v jízdním pruhu ustoupí ke krajnici (yieldMove=true, směr v yieldHeading),
+// na krajnici pak stojí čelem k vozidlu, dokud neprojede (yieldMove=false). Bez té čekací zóny by
+// turista s cílem za silnicí kmital mezi ústupem a návratem do pruhu.
+let yieldHeading=0,yieldMove=false;
+function yieldToCar(q,a){
+  for(const c of cars){
+    if(!(c.v>.03))continue;
+    const o=c.o;
+    if(abs(o.position.x-q.x)>12||abs(o.position.z-q.z)>12)continue;
+    const l=vehicleCoords(o,q,carProbe);
+    if(l.y>=CAR_ROOF||l.y<-2)continue;
+    if(l.z<c.d/2-.6||l.z>c.d/2+2.5+c.v*17*1.6||abs(l.x)>CAR_HALF_WIDTH+1.9)continue;
+    // kdo už ustupuje, jde až 40 cm za hranu pruhu, aby na jeho okraji nekmital
+    if(abs(l.x)<CAR_HALF_WIDTH+(a.yielding?1.35:.95)){
+      const side=l.x<0?-1:1,cy=cos(o.rotation.y),sy=sin(o.rotation.y);
+      yieldHeading=Math.atan2(side*cy,-side*sy);yieldMove=true;
+    }else{
+      yieldHeading=Math.atan2(o.position.x-q.x,o.position.z-q.z);yieldMove=false;
+    }
+    a.yielding=yieldMove;
+    return true;
+  }
+  a.yielding=false;
+  return false;
+}
 // Vytlačí postavu z karoserie vozidla (stejný natočený kvádr jako pro hráče).
 function pushActorOutOfCars(q,radius){
   let moved=false;
@@ -6433,7 +6465,8 @@ function ai(dt, active) {
       q = o.position,
       d = active ? dist(P, q) : 99,
       f = Math.atan2(a.x - q.x, a.z - q.z),
-      s = 1;
+      s = 1,
+      pose = "";
     a.fear -= dt;
     if (a.fear > 0) {
       a.hat.visible = a.fear > 2.3;
@@ -6453,7 +6486,22 @@ function ai(dt, active) {
     } else if (d < 5) {
       s = 0;
       f = Math.atan2(P.x - q.x, P.z - q.z);
-    } else if (dist(q, a) < 5) f = t * 0.32 + i;
+    } else {
+      // 4.2.7: procházka, zastavení, povídání, odpočinek pod altánem, focení zvířat; správci hlídkují
+      brainEnv.dt = dt;
+      const b = behavior().tourist(a, i, q, brainEnv);
+      f = b.f;
+      s = b.s;
+      pose = b.pose;
+    }
+    // 4.2.7: turista ustoupí jedoucímu vozidlu ke krajnici (kromě chvíle, kdy sám utíká)
+    if (a.fear <= 0) {
+      if (yieldToCar(q, a)) {
+        f = yieldHeading;
+        s = yieldMove ? 2.4 : 0;
+        pose = "";
+      }
+    }
     walk(o, f, s, dt);
     if (a.fear > 2.42) q.y += sin((3 - a.fear) * 5.4) * 1.3;
     if (a.fear <= 0) {
@@ -6461,8 +6509,13 @@ function ai(dt, active) {
       a.hat.rotation.z = 0;
       if (a.fear < -5) a.hat.visible = true;
     }
+    // paže: útěk, focení (hráče nebo zvířete), gestikulace při povídání, jinak švih podle rychlosti chůze
+    const pace = min(1, abs(o.userData.pace ?? 1));
     a.arms[0].rotation.x =
-      a.fear > 0 ? -2.8 : d < 5 ? -2 + sin(t * 6) * 0.5 : sin(t * 6) * 0.42;
+      a.fear > 0 ? -2.8
+      : d < 5 || pose === "photo" ? -2 + sin(t * 6) * 0.5
+      : pose === "chat" ? -0.9 + sin(t * 4 + i) * 0.45
+      : sin(t * 6) * 0.42 * pace;
   });
   animals.forEach((a, i) => {
     let o = a.o,
@@ -6481,12 +6534,21 @@ function ai(dt, active) {
         o.scale.setScalar(a.unit*(1-T.MathUtils.smoothstep(f,.45,1)*.99));}
       return;
     }
-    if (d > 68 && i >= 24) return;
+    if (d > 68 && i >= 24) {
+      // 4.2.7: vzdálené zvíře se nesimuluje, ale nesmí zůstat stát v kameni nebo skále
+      if (a.settled !== q.x + q.z) {
+        const world = obstacles(), r = a.radius ?? (a.radius = clamp(.5 * (a.unit || o.scale.x), .34, .8));
+        world.resolve(q, r);
+        q.y = world.ground(q.x, q.z);
+        a.settled = q.x + q.z;
+      }
+      return;
+    }
     if (a.hp <= 0) {
       place(o, a.x, a.z);resetGait(a);o.scale.setScalar(a.unit);o.rotation.z=0;
       a.hp = 65 + a.k * 12;
     }
-    let dir = active ? Math.atan2(P.x - q.x, P.z - q.z) : 0;
+    let dir = active ? Math.atan2(P.x - q.x, P.z - q.z) : 0, calm = false;
     if (a.stun > 0) {
       wildlifeStep(a,o.rotation.y,0,dt);
       return;
@@ -6524,8 +6586,16 @@ function ai(dt, active) {
           }
         }
       }
-    } else if (sin(t * 0.45 + i) > 0.58) s = 0;
-    else if (cos(t * 0.35 + i) > 0.73) {
+    } else {
+      // 4.2.7: klid podle druhu – odpočinek a toulání po území (dřív všichni kroužili stejně)
+      brainEnv.dt = dt;brainEnv.playerDistance = d;brainEnv.playerHeading = dir;
+      const m = behavior().animalIdle(a, i, q, brainEnv);
+      f = m.f;
+      s = m.s;
+      calm = true;
+    }
+    // hledání jídla jako dřív (jen v klidu a jen v části cyklu)
+    if (calm && cos(t * 0.35 + i) > 0.73) {
       if((a.seek??0)<=t||a.food?.wait){
         a.seek=t+.36+i%5*.03;
         a.food=lootNear(q).find(b=>!b.wait&&!b.k&&abs(q.x-b.x)<6&&abs(q.z-b.z)<6&&dist(q,b)<6);
@@ -6534,7 +6604,7 @@ function ai(dt, active) {
       if(food){
        const gap=dist(q,food);
        if(gap<.65){s=0;f=o.rotation.y}
-       else f=Math.atan2(food.x-q.x,food.z-q.z);
+       else{f=Math.atan2(food.x-q.x,food.z-q.z);s=1.2}
       }
     }
     wildlifeStep(a,f,s,dt);
