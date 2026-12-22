@@ -1,5 +1,5 @@
 let backupURL=null;
-const GAME_VERSION="4.2.5";
+const GAME_VERSION="4.2.6";
 // Fixed coordinates keep the original village and its saved positions intact.
 const realms = [
   ["Opičí ostrov", 0, 0, 0x68b843, 0x39844a, "Domov, safari a Gorilí hora"],
@@ -129,6 +129,7 @@ import * as T from "three";
 import samplesUrl from "./assets/samples.mp3?url";
 import { offsets, notes } from "./music-notes.js";
 import { createDiagnostics } from "./diagnostics.js";
+import { createObstacles } from "./obstacles.js";
 const
   $ = (s) => document.getElementById(s),
   V = (...a) => new T.Vector3(...a),
@@ -494,6 +495,8 @@ scene.add(new T.Mesh(terrain, terrainMat));
 let sea = new T.PlaneGeometry(768, 768, 128, 128).rotateX(-PI / 2),
   water = new T.Mesh(sea, modelMaterial);
 scene.add(water);
+// 4.2.6: velké kameny jako překážky pro turisty a zvířata (nová data, původní struktury se nemění).
+const rocks = [];
 const trees = [],
   platforms = [],
   walls = [],
@@ -586,7 +589,10 @@ for (let i = 0; i < 1150; i++) {
     z = rand() * 154 - 77,
     y = height(x, z);
   if (y < 1.3 || abs(hypot(x - 27, z - 22) - 17) < 3) continue;
-  if (i % 6 === 0) poly(land, 0x918e74, x, y, z, 0.73, 0.6, 0.77);
+  if (i % 6 === 0) {
+    poly(land, 0x918e74, x, y, z, 0.73, 0.6, 0.77);
+    rocks.push({ x, y, z, r: 0.62, h: 0.6 });
+  }
   else
     for (let j = -1; j <= 1; j++)
       poly(
@@ -1307,7 +1313,10 @@ for (let a of realms) {
       z = a.z + rand() * 176 - 88,
       y = height(x, z);
     if (y < 1.55 || hypot(x - a.spawn.x, z - a.spawn.z) < 4) continue;
-    if (i % 4 === 0) poly(land, a.peak, x, y, z, 1.29, 0.87, 1);
+    if (i % 4 === 0) {
+      poly(land, a.peak, x, y, z, 1.29, 0.87, 1);
+      rocks.push({ x, y, z, r: 0.95, h: 0.87 });
+    }
     else
       for (let j of [-1, 1])
         poly(
@@ -6270,18 +6279,70 @@ function physics(dt) {
   }
   for(let i=shots.length-1;i>=0;i--)if(shots[i].gone)shots.splice(i,1);
 }
-// 4.2.4: turisté se otáčejí plynule nejkratší cestou a rychlost mění postupně
-// (dřív se natočili i rozběhli okamžitě, což při pohledu působilo trhaně).
+// 4.2.6: sdílené překážky pro turisty a zvířata – vzniknou při prvním použití, až je svět postavený.
+let obstacleWorld=null;
+function obstacles(){
+  return obstacleWorld||(obstacleWorld=createObstacles({walls,rocks,height,floorsNear:q=>spaceNear(q).b}));
+}
+const WATER_EDGE=.12,TOURIST_RADIUS=.36;
+// Vytlačí postavu z karoserie vozidla (stejný natočený kvádr jako pro hráče).
+function pushActorOutOfCars(q,radius){
+  let moved=false;
+  for(const c of cars){
+    const o=c.o;
+    if(abs(o.position.x-q.x)>6||abs(o.position.z-q.z)>6)continue;
+    const l=vehicleCoords(o,q,carProbe);
+    if(l.y>=CAR_ROOF||l.y<-2)continue;
+    const px=CAR_HALF_WIDTH+radius-abs(l.x),pz=c.d/2+radius-abs(l.z);
+    if(px<=0||pz<=0)continue;
+    if(px<pz)l.x+=(l.x<0?-1:1)*(px+.001);
+    else l.z+=(l.z<0?-1:1)*(pz+.001);
+    vehicleWorld(o,l,carWorld);
+    q.x=carWorld.x;q.z=carWorld.z;moved=true;
+  }
+  return moved;
+}
+// Turista nebo zvíře stojí na silnici těsně před vozidlem.
+function actorAhead(c){
+  const o=c.o;
+  for(const list of [people,animals])for(const a of list){
+    const q=a.o.position;
+    if(!a.o.visible||abs(o.position.x-q.x)>8||abs(o.position.z-q.z)>8)continue;
+    const l=vehicleCoords(o,q,carProbe);
+    if(l.y<CAR_ROOF&&l.y>-2&&abs(l.x)<CAR_HALF_WIDTH+.75&&l.z>c.d/2-.3&&l.z<c.d/2+3)return true;
+  }
+  return false;
+}
+// 4.2.4: turisté se otáčejí plynule nejkratší cestou a rychlost mění postupně.
+// 4.2.6: obcházejí kmeny, sloupky, zdi, velké kameny, vozidla i sebe navzájem, nelezou do vody
+// a na nízkou podlahu altánu vystoupí, místo aby jí procházeli.
 function walk(o, f, s, dt) {
   const u = o.userData,
-    turn = Math.atan2(sin(f - o.rotation.y), cos(f - o.rotation.y));
+    world = obstacles(),
+    q = o.position;
+  q.y = u.ground ?? q.y;
+  if (s > 0) f = world.steer(q, f, TOURIST_RADIUS, u, dt, true);
+  const turn = Math.atan2(sin(f - o.rotation.y), cos(f - o.rotation.y));
   o.rotation.y += clamp(turn * (1 - Math.exp(-dt * 10)), -dt * 7, dt * 7);
   u.pace = u.pace ?? s;
   u.pace += clamp(s - u.pace, -dt * 16, dt * 9);
-  let q = o.position;
+  const px = q.x,
+    pz = q.z;
   q.x += sin(o.rotation.y) * u.pace * dt;
   q.z += cos(o.rotation.y) * u.pace * dt;
-  q.y = max(-0.28, height(q.x, q.z));
+  world.separate(q, TOURIST_RADIUS);
+  pushActorOutOfCars(q, TOURIST_RADIUS);
+  world.settle(q, px, pz, TOURIST_RADIUS);
+  pushActorOutOfCars(q, TOURIST_RADIUS);
+  // do vody turista nevstoupí; kdo v ní už stojí (stará pozice), smí jen směrem ven
+  const depthNow = height(q.x, q.z);
+  if (depthNow < WATER_EDGE && depthNow < height(px, pz)) {
+    q.x = px;
+    q.z = pz;
+  }
+  const floor = world.ground(q.x, q.z);
+  u.ground = (u.ground ?? floor) + clamp(floor - (u.ground ?? floor), -dt * 5, dt * 5);
+  q.y = u.ground;
 }
 // Fixed-step locomotion. Arrival and departure use distinct distances so
 // crossing a waypoint by one physics step cannot invert the next step.
@@ -6291,7 +6352,8 @@ function resetGait(a){
  a.food=null;a.seek=0;
 }
 function wildlifeStep(a,heading,speed,dt){
- const o=a.o,q=o.position;
+ const o=a.o,q=o.position,world=obstacles(),radius=a.radius??(a.radius=clamp(.5*(a.unit||o.scale.x),.34,.8));
+ if(speed>0)heading=world.steer(q,heading,radius,a,dt,false);
  const diff=heading-o.rotation.y;
  const turn=Math.atan2(sin(diff),cos(diff));
  const step=clamp(turn*(1-Math.exp(-dt*12)),-dt*5.6,dt*5.6);
@@ -6299,9 +6361,15 @@ function wildlifeStep(a,heading,speed,dt){
  const desired=speed*clamp(1.65*cos(turn),0,1);
  a.pace+=clamp(desired-a.pace,-dt*18,dt*10);
  const stride=a.pace*dt;
+ const px=q.x,pz=q.z,py=q.y;
  q.x+=sin(o.rotation.y)*stride;
  q.z+=cos(o.rotation.y)*stride;
- const floor=max(-.28,height(q.x,q.z));
+ // 4.2.6: zvířata respektují překážky, vozidla a ostatní postavy
+ world.separate(q,radius);
+ pushActorOutOfCars(q,radius);
+ let floor=world.settle(q,px,pz,radius);
+ if(pushActorOutOfCars(q,radius))floor=world.ground(q.x,q.z);
+ q.y=py;
  q.y+=clamp(floor-q.y,-dt*6,dt*6);
  a.stride=(a.stride+stride*3.1)%(2*PI);
  a.gait+=(a.pace-a.gait)*(1-Math.exp(-dt*15));
@@ -6325,6 +6393,18 @@ function ai(dt, active) {
     const riding = active && ride === a;
     if (riding) vehicleCoords(a.o, P, rideLocal);
     if (active && playerAhead(a)) a.stop = max(a.stop, 0.35);
+    // 4.2.6: vozidlo počká i na turistu nebo zvíře. Po 4 s se pomalu rozjede a postava mu ustoupí.
+    if (actorAhead(a)) {
+      a.patience = (a.patience || 0) + dt;
+      if (a.patience < 4) a.stop = max(a.stop, 0.35);
+    } else a.patience = 0;
+    // 4.2.6: vozidla do sebe nenajíždějí – drží odstup od vozidla před sebou na okruhu (poloměr 17 m).
+    for (const b of cars) {
+      if (b === a) continue;
+      let gap = (b.a - a.a) % (2 * PI);
+      if (gap < 0) gap += 2 * PI;
+      if (gap * 17 < (a.d + b.d) / 2 + 1.6) a.stop = max(a.stop, 0.2);
+    }
     // 4.2.4: vozidlo se rozjíždí a brzdí plynule (dřív skokem z plné rychlosti na nulu).
     const cruising = (a.stop -= dt) < 0;
     a.v = (a.v ?? 0.21) + clamp((cruising ? 0.21 : 0) - (a.v ?? 0.21), -dt * 0.42, dt * 0.12);
@@ -6343,6 +6423,11 @@ function ai(dt, active) {
       P.y = carWorld.y;
     }
   }
+  // 4.2.6: mřížka pohyblivých postav pro vzájemné oddělování
+  const world = obstacles();
+  world.begin();
+  for (const a of people) world.insert(a.o.position, TOURIST_RADIUS);
+  for (const a of animals) if (a.o.visible) world.insert(a.o.position, a.radius ?? 0.5);
   people.forEach((a, i) => {
     let o = a.o,
       q = o.position,
