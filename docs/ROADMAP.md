@@ -1,0 +1,20 @@
+# Plán vývoje 4.2.4 → 5.0 „Živý svět“
+
+Pravidla: jedna verze = jedna oblast, vlastní větev a pull request, `npm run build`, `npm run build:single`, `npm test`
+a regresní test ke každé opravě. Do `main` (= nasazení) jen na pokyn.
+
+| Verze | Oblast | Stav |
+|---|---|---|
+| 4.2.1 | Přechod na Vite, oddělené soubory | nasazeno |
+| 4.2.2 | Obnova hudby po výpadku, automatické testy | nasazeno |
+| 4.2.3 | Kolize s vozidly, zoom kamery | vývoj (PR #3) |
+| **4.2.4** | **Plynulý pohyb (interpolace), plynulé otáčení turistů, brzdění vozidel, diagnostika F3** | **vývoj** |
+| 4.2.5 | Fyzika světa a kolize NPC (sdílený systém překážek, ≥ 1 000 scénářů) | plán |
+| 4.2.6 | Navigace a chování turistů, správců a zvířat | plán |
+| 4.2.7 | Filmová kamera a ovládání | plán |
+| 4.3.0 | Grafický základ: světlo, barvy, oblasti | plán |
+| 4.4.0 | Detailní prostředí | plán |
+| 4.5.0 | Animace, emoce, souboje | plán |
+| 4.6.0 | Uživatelský zážitek a HUD | plán |
+| 4.7.0 | Výkon a adaptivní grafika (LOW–ULTRA, Automaticky) | plán |
+| 5.0 | Živý svět – integrace a revize | plán |

@@ -5,4 +5,5 @@ import "./styles/base.css";
 import "./styles/combat.css";
 import "./styles/film.css";
 import "./styles/quests.css";
+import "./styles/diagnostics.css";
 import "./game.js";

@@ -44,6 +44,11 @@ Po každém pushi do větve `main` workflow `.github/workflows/pages.yml` sestav
 
 V nastavení repozitáře musí být **Settings → Pages → Source: GitHub Actions**. V režimu „Deploy from a branch“ by GitHub servíroval nesestavený `index.html` a web by nefungoval.
 
+## Dokumentace
+
+`docs/` obsahuje plán (ROADMAP), změny (CHANGELOG), technický audit, výkon, známé problémy a herní návrh.
+Diagnostika výkonu ve hře: **F3** (nebo Nastavení → Diagnostika výkonu).
+
 ## Testy
 
 Herní testy otevřou hru na vývojovém serveru (`OPICE_TEST=1`). Jen v tomto režimu se do hry připojí

@@ -55,13 +55,16 @@ test("vozidlo zastaví před hráčem a po uvolnění cesty pokračuje", async (
   p.b=levels[3];evolve();
   vehicleWorld(c.o,l.set(0,0,c.d/2+.37*player.scale.x+1.2),carWorld);
   P.set(carWorld.x,height(carWorld.x,carWorld.z),carWorld.z);ride=null;ground=true;keys={};
-  const a0=c.a;for(let i=0;i<180;i++){t+=1/60;ai(1/60,true);physics(1/60)}
+  // 4.2.4: vozidlo brzdí plynule – musí zastavit dřív, než se hráče dotkne
+  let gap=Infinity;for(let i=0;i<180;i++){t+=1/60;ai(1/60,true);physics(1/60);gap=Math.min(gap,vehicleCoords(c.o,P,l).z-c.d/2-.37*player.scale.x)}
+  const a0=c.a;for(let i=0;i<60;i++){t+=1/60;ai(1/60,true);physics(1/60)}
   const stopped=c.a-a0;
   P.set(c.o.position.x+30,height(c.o.position.x+30,c.o.position.z),c.o.position.z);
   const a1=c.a;for(let i=0;i<180;i++){t+=1/60;ai(1/60,true);physics(1/60)}
-  return {stopped,moved:c.a-a1}
+  return {stopped,moved:c.a-a1,gap}
 }`);
   expect(r.stopped, "stojí, když je hráč před ním").toBeLessThan(1e-9);
+  expect(r.gap, "zastavilo před hráčem, nedotklo se ho").toBeGreaterThan(0.2);
   expect(r.moved, "po uvolnění jede dál").toBeGreaterThan(0.3);
   noErrors(errors);
 });
