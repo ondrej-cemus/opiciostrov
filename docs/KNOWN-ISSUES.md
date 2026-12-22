@@ -12,9 +12,12 @@ Priorita: P0 = nejvyšší. Cílová verze podle ROADMAP.md.
 | P2 | Z plánu 4.2.6 megapromptu zatím chybí: čekání turistů na autobus, focení hráče z dálky, plížení a výpad tygra, výhružný postoj gorily, vlnivý pohyb hada (animace patří do 4.5.0; plížení by změnilo obtížnost) | 4.5.0 / k rozhodnutí | PLÁNOVÁNO |
 | P3 | Rozhodování AI se zatím neřídí vzdáleností od hráče (zátěž je malá: AI + fyzika ≈ 0,4 ms na snímek v softwarovém testu) | 4.7.0 | NEOVĚŘENO na GPU |
 | P1 | Pohyb končetin postav (animace) se mění v rytmu fyziky 60 Hz; poloha a natočení už jsou plynulé | 4.2.6 | PLÁNOVÁNO |
-| P1 | Kamera může v úzké mezeře mezi podlahou altánu a okrajem střechy zakrýt nohy hráče (4 z 22 320 testovaných poloh, altán X 7, Z 22) | kamera | PLÁNOVÁNO |
+| P3 | Ve 3 z 22 320 poloh u altánu X 7, Z 22 zakrývá podlaha nohy hráče – přirozený zákryt (hráč stojí na nižší zemi těsně za zvýšenou podlahou) | — | PONECHÁNO |
 | P2 | Na dvou úzkých plošinách (X −25,7 Z −5 a X −32 Z 29) se hráč může propadnout do plošiny | 4.2.6 | OVĚŘENO testem |
-| P1 | Skoky kamery u stromů (hlášeno 5,18 m u X 0, Z 12,1) a u domků (až 0,47 m za snímek) | 4.2.7 | PLÁNOVÁNO |
+| P1 | Skoky kamery u stromů a altánů (naměřeno až 16,95 m za snímek) | 4.2.8 | OPRAVENO (OVĚŘENO testem: nejvýš 0,71 m) |
+| P3 | Kmen stromu přímo mezi kamerou a hráčem zakryje hráče nejvýš na 0,35 s, pak se kamera plynule přesune před něj (stromy jsou sloučené do jednoho modelu, nejdou jednotlivě zprůhlednit) | 4.4.0 | VĚDOMÝ KOMPROMIS |
+| P2 | Při rychlém vběhnutí pod střechu nebo za stěnu může kamera na pár snímků (do 0,3 s) projít překážkou, než se stáhne | — | VĚDOMÝ KOMPROMIS místo skoku |
+| P3 | Na strmém srázu (ostrovy s altány na kopci) kamera ještě poskočí až o 0,71 m (14 z 64 800 snímků) | později | OVĚŘENO |
 | P1 | Bez WebGL hra visí na načítací obrazovce bez vysvětlení | 4.6.0 | PLÁNOVÁNO |
 | P1 | Automatika výkonu snižuje jen rozlišení (až na 49 % pixelů), úrovně kvality nejsou zapojené | 4.7.0 | PLÁNOVÁNO |
 | P1 | Softwarový ovladač Windows („Microsoft Basic Render Driver“) není rozpoznán → zbytečné MSAA | 4.7.0 | NEOVĚŘENO – ověří F3 panel |

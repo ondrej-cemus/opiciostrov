@@ -1,5 +1,19 @@
 # Změny
 
+## 4.2.8 – kamera (vývoj)
+- Tenké překážky (kmeny, sloupky altánů) už kameru nepřitahují skokem k hráči: rameno kamery je mine a kamera se
+  jim plynule vyhne do strany. Když kmen zakrývá hráče déle než 0,35 s, kamera se před něj plynule přesune.
+- Stěny, střechy, větve a terén: kamera se dívá 0,5 s dopředu podle pohybu hráče a otáčení pohledu a začne se
+  přibližovat dřív, než jí překážka rameno přetne. Když to nestihne, stáhne se plynule (27 m/s), ne skokem.
+- Přechod do nízkého pohledu pod střechou trvá vždy aspoň 0,7 s. Zdvih kamery nad svah je omezen na 24 m/s.
+- Přepnutí pohledu (C) je plynulý přechod místo střihu (při zapnutém „omezit pohyb“ zůstává střih).
+- Když by podlaha altánu zakryla nohy hráče, kamera se přiblíží.
+- Největší skok kamery za snímek v testu: u stromů 16,95 m → 0,51 m, u altánů 16,85 m → 0,71 m.
+- Oprava z revize: přepnutí do „Vlastních očí“ už kameru nepřenese k hráči v jediném snímku (5,9 m → nejvýš
+  0,45 m za snímek); rameno se zkracuje po původním směru. Test přepínání nově pokrývá i pohled z vlastních očí.
+- Oprava z revize: nová hra nebo změna režimu bez načtení stránky maže paměť chování turistů a zvířat, takže
+  nikdo nepokračuje ve starém odpočinku nebo rozhovoru na místě narození. Regresní test v `chovani.spec.js`.
+
 ## 4.2.7 – chování turistů, správců a zvířat (vývoj)
 - Nový modul `src/behavior.js`. Turisté se procházejí po vesnici mimo silnici, zastavují a rozhlížejí se,
   povídají si ve dvojicích tváří v tvář, odpočívají pod altánem a fotí zvířata. Po úleku pokračují v činnosti.

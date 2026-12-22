@@ -1,5 +1,5 @@
 let backupURL=null;
-const GAME_VERSION="4.2.7";
+const GAME_VERSION="4.2.8";
 // Fixed coordinates keep the original village and its saved positions intact.
 const realms = [
   ["Opičí ostrov", 0, 0, 0x68b843, 0x39844a, "Domov, safari a Gorilí hora"],
@@ -1624,10 +1624,12 @@ let view = storedNumber("viewIndex", 0, 0, views.length - 1, true),
 function chooseView(i) {
   view = i;
   storeSetting("viewIndex", i);
+  // 4.2.8: přepnutí pohledu není střih – starý náklon se plynule dorovná na nový
+  if (state === "play" && !reduceMotion.matches) tiltCarry += pitch - views[i][2];
   pitch = views[i][2];
   first = i === 1;
   if (state === "play") {
-    camera(true);
+    camera(reduceMotion.matches);
     hud();
     msg(views[i][0], 1);
   } else page("Nastavení");
@@ -1828,7 +1830,8 @@ function clearSlope(pivot, ray, direction, length, radius, snap, k) {
     crossings(v, ray.z * density);
     crossings(u + v, (ray.x + ray.z) * density);
   }
-  cameraRise = snap ? rise : max(rise, cameraRise * (1 - k));
+  // 4.2.8: zdvih nad svah roste nejvýš o 24 m/s, aby kamera na hraně srázu neposkočila o metr za snímek
+  cameraRise = snap ? rise : max(min(rise, cameraRise + 24 * frameTime), cameraRise * (1 - k));
   if (cameraRise > 0.0001) {
     ray.y += cameraRise;
     // A negative pitch is a deliberate look up. Keep that input responsive.
@@ -1932,15 +1935,55 @@ function takePicture(){
 }
 
 let fightingView=0;
+// 4.2.8: tenké překážky (kmeny, sloupky altánů, tyče) kameru nepřitahují k hráči – rameno kamery je mine
+// a kamera se jim jen plynule vyhne do strany. Přitažení zůstává pro stěny, skály, střechy a terén.
+let thinWalls=null;
+function isThinWall(w){
+  if(!thinWalls){thinWalls=new Set();for(const a of walls)if(!a.hut&&(a.rx?min(a.rx,a.rz)<=.3:a.r<=.7))thinWalls.add(a)}
+  return thinWalls.has(w);
+}
+const camPush=V(),camPushGoal=V(),feetProbe=V(),feetStep=V(),aheadVel=V(),aheadLast=V(),aheadPivot=V(),aheadDir=V(),lastRay=V();
+// Volná délka ramene kamery z bodu pv ve směru dir (nejvýš maxLen). Tenké překážky se přeskakují.
+function armFree(pv,dir,maxLen,step,scale,mark,thinToo=false){
+  for(let j=.08;j<maxLen;j+=step){
+    const q=probe.copy(pv).addScaledVector(dir,j);
+    // 4.2.3: vozidlo mezi kamerou a hráčem se zprůhlední, kamera kvůli němu neskáče.
+    if(mark&&j>.6*scale){const c=carAt(q);if(c&&c!==ride)c.hide=1}
+    if(q.y<cameraFloor(q.x,q.z)+.22)return max(0,j-.14);
+    for(const w of armWalls)if((thinToo||!isThinWall(w))&&intersectsWall(w,q,.15))return max(0,j-.14);
+    for(const b of armFloors)if(abs(q.x-b.x)<b.w/2&&abs(q.z-b.z)<b.d/2&&q.y<b.y+.13&&q.y>b.y-b.h-.13)return max(0,j-.14);
+  }
+  return maxLen;
+}
+let tiltCarry=0,sideSmooth=null,liftSmooth=null,shelterSmooth=0,hiddenTime=0;
+// Zakrývá podlaha nízkého altánu nohy hráče při délce ramene len?
+function deckHidesFeet(pivot,desired,len,floors){
+  let any=false;
+  for(const b of floors)if(b.hut&&!b.hut.high&&P.y<b.y-.05){any=true;break}
+  if(!any)return false;
+  feetStep.copy(pivot).addScaledVector(desired,len);
+  feetProbe.set(P.x,P.y+.25,P.z);
+  for(let s=.02;s<1;s+=.04){
+    const x=feetStep.x+(feetProbe.x-feetStep.x)*s,y=feetStep.y+(feetProbe.y-feetStep.y)*s,z=feetStep.z+(feetProbe.z-feetStep.z)*s;
+    for(const b of floors)if(b.hut&&!b.hut.high&&P.y<b.y-.05&&abs(x-b.x)<b.w/2&&abs(z-b.z)<b.d/2&&y<b.y-.02&&y>b.y-1)return true;
+  }
+  return false;
+}
 function camera(snap) {
   nearby();
   let [, distance, , fov, side] = views[view],
     scale = bodySize;
   first = view === 1;
-  let tilt = aim && view === 4 ? 0.22 : pitch,
+  // 4.2.8: měkký přechod mezi pohledy – náklon, boční posun a výška se po přepnutí dorovnají plynule
+  const blend = snap ? 1 : 1 - Math.exp(-9 * frameTime);
+  if (snap) tiltCarry = 0;
+  else tiltCarry *= Math.exp(-6 * frameTime);
+  const sideGoal = aim && !first ? 0.65 : side;
+  sideSmooth = snap || sideSmooth === null ? sideGoal : sideSmooth + (sideGoal - sideSmooth) * blend;
+  let tilt = (aim && view === 4 ? 0.22 : pitch) + tiltCarry,
     offset = camOffset
       .set(cos(yaw), 0, -sin(yaw))
-      .multiplyScalar((aim && !first ? 0.65 : side) * scale);
+      .multiplyScalar(sideSmooth * scale);
   // Keep a shallow, continuous viewing angle below a roof, including at the doorway.
   let shelter=0;
   // 4.2.5: nízká kamera pod střechou platí jen pro hráče opravdu pod střechou altánu (střecha má poloměr 4,4 m).
@@ -1951,6 +1994,9 @@ function camera(snap) {
     const d=hypot(P.x-w.x,P.z-w.z);
     shelter=max(shelter,1-T.MathUtils.smoothstep(d,4.6,6.4));
   }
+  // 4.2.8: přechod do nízkého pohledu pod střechou trvá vždy aspoň 0,7 s, i když hráč pod střechu vběhne
+  shelterSmooth=snap?shelter:shelterSmooth+clamp(shelter-shelterSmooth,-1.4*frameTime,1.4*frameTime);
+  shelter=shelterSmooth;
   const battleView=!cinema&&!aim&&!first&&combat.engaged()?1-shelter:0;
   fightingView=snap?battleView:T.MathUtils.lerp(fightingView,battleView,1-Math.exp(-7*frameTime));
   if(!first&&!aim)tilt+=fightingView*clamp(.53-tilt,0,.24);
@@ -1964,8 +2010,10 @@ function camera(snap) {
     cos(heading) * cos(tilt),
   );
   let pivot = camPivot.copy(P);
+  const liftGoal = first ? 1.56 : 1.32;
+  liftSmooth = snap || liftSmooth === null ? liftGoal : liftSmooth + (liftGoal - liftSmooth) * blend;
   pivot.y = max(
-    pivot.y + scale * (first ? 1.56 : 1.32),
+    pivot.y + scale * liftSmooth,
     cameraFloor(P.x, P.z) + 0.58,
   );
   let r = first ? 0 : (aim ? 2.45 : distance * zoom) * max(1, scale * 0.86);
@@ -1980,43 +2028,82 @@ function camera(snap) {
     length = desired.length();
   const k = snap ? 1 : 1 - Math.exp(-11 * frameTime);
   clearSlope(pivot, desired, v, length, r, snap, k);
-  length=desired.length();desired.normalize();
+  length=desired.length();
+  // 4.2.8: při přechodu do „Vlastních očí“ je rameno nulové a směr by zmizel – kamera by skočila k hráči.
+  // Dokud se rameno nezkrátí, drží se poslední směr ramene z předchozího pohledu.
+  if(first){
+    if(!snap&&camLength>=.06&&lastRay.lengthSq()>.5)desired.copy(lastRay);
+    else desired.set(0,0,0);
+    length=0;
+  }else if(length>.01){desired.normalize();lastRay.copy(desired)}
+  else desired.set(0,0,0);
   const requested=length;
   if(!first&&!snap&&length>.01)length=max(length,camLength);
   armWalls.length=armFloors.length=0;
   for(const w of cameraWalls)if(abs(P.x-w.x)<length+10&&abs(P.z-w.z)<length+10)armWalls.push(w);
   for(const b of cameraFloors)if(abs(P.x-b.x)<length+b.w&&abs(P.z-b.z)<length+b.d)armFloors.push(b);
   const nearWalls=armWalls,nearFloors=armFloors;
-  for (let j = 0.08; j < length; j += 0.13) {
-    let q = probe.copy(pivot).addScaledVector(desired, j);
-    // 4.2.3: vozidlo mezi kamerou a hráčem se zprůhlední, kamera kvůli němu neskáče.
-    if(j>.6*scale){const c=carAt(q);if(c&&c!==ride)c.hide=1}
-    if (
-
-      q.y < cameraFloor(q.x, q.z) + 0.22 ||
-      nearWalls.some((w) => intersectsWall(w, q, 0.15)) ||
-      nearFloors.some(
-        (b) =>
-          abs(q.x - b.x) < b.w / 2 &&
-          abs(q.z - b.z) < b.d / 2 &&
-          q.y < b.y + 0.13 &&
-          q.y > b.y - b.h - 0.13,
-      )
-    ) {
-      length = max(0, j - 0.14);
-      break;
+  length=armFree(pivot,desired,length,.13,scale,true);
+  // 4.2.8: předvídání – kam se rameno dostane za 0,5 s při současném pohybu hráče a otáčení pohledu.
+  // Kamera se tak začne přibližovat dřív, než jí překážka (střecha, stěna, větev) rameno přetne.
+  let ahead=length;
+  if(!snap&&!first&&frameTime>0){
+    aheadVel.subVectors(P,aheadLast).divideScalar(max(frameTime,.004));aheadVel.y=0;
+    if(aheadVel.lengthSq()>144)aheadVel.setLength(12);
+    const spin=clamp(Math.atan2(sin(yaw-lastHeading),cos(yaw-lastHeading))/max(frameTime,.004),-4,4)*.25;
+    if(aheadVel.lengthSq()>.04||abs(spin)>.01){
+      aheadPivot.copy(pivot).addScaledVector(aheadVel,.5);
+      aheadPivot.y=max(aheadPivot.y,cameraFloor(aheadPivot.x,aheadPivot.z)+.58);
+      const c=cos(spin),sn=sin(spin);
+      aheadDir.set(desired.x*c+desired.z*sn,desired.y,-desired.x*sn+desired.z*c);
+      ahead=armFree(aheadPivot,aheadDir,length,.2,scale,false);
     }
   }
-  const goal=min(requested,length);
+  aheadLast.copy(P);
+  let goal=min(requested,length,ahead);
+  // 4.2.8: kmen nebo sloupek přímo mezi kamerou a hráčem. Při míjení se nic neděje; když ale hráče zakrývá
+  // déle než 0,35 s (hráč za ním stojí), kamera se před něj plynule přesune.
+  if(!first&&length>.5){
+    const thinLen=armFree(pivot,desired,length,.13,scale,false,true);
+    hiddenTime=thinLen<length-.05?(snap?1:hiddenTime+frameTime):0;
+    if(hiddenTime>.35)goal=min(goal,thinLen);
+  }else hiddenTime=0;
+  // 4.2.8: když by podlaha altánu zakryla nohy hráče, kamera se plynule přiblíží (strmější pohled podlahu mine)
+  if(!first&&!aim&&!cinema&&goal>1.3*scale&&deckHidesFeet(pivot,desired,goal,nearFloors)){
+    let lo=1.3*scale,hi=goal;
+    if(!deckHidesFeet(pivot,desired,lo,nearFloors)){
+      for(let n=0;n<6;n++){const mid=(lo+hi)/2;if(deckHidesFeet(pivot,desired,mid,nearFloors))hi=mid;else lo=mid}
+      goal=lo;
+    }
+  }
   // 4.2.5: kolik zoomu je teď skutečně vidět. Když kameru drží střecha nebo stěna, kolečko „dál“ nic nemění.
   zoomBlocked=!first&&!aim&&!cinema&&(r<freeR-.05||goal<requested-.05);
   zoomReach=zoomBase>0?goal/zoomBase:zoom;
   const ease=1-Math.exp(-(goal<camLength?16:7)*frameTime);
-  if(first||snap)camLength=goal;
-  else camLength+=clamp((goal-camLength)*ease,-19*frameTime,13*frameTime);
-  // A fixed wall always wins over a damped limit. Moving cars never displace the pivot.
-  camLength=min(length,camLength);
+  const lengthBefore=camLength;
+  if(snap)camLength=goal;
+  else if(first)camLength=camLength<.06?0:camLength-min(camLength*(1-Math.exp(-22*frameTime)),24*frameTime);
+  else camLength+=clamp((goal-camLength)*ease,-24*frameTime,13*frameTime);
+  // 4.2.8: pevná stěna má přednost, ale kamera se k ní stáhne rychlým plynulým pohybem (27 m/s),
+  // ne skokem o několik metrů za jediný snímek. Pod terén se kamera nedostane (viz zdvih níže).
+  if(camLength>length)camLength=snap?length:min(camLength,max(length,lengthBefore-27*frameTime));
   cam.position.copy(pivot).addScaledVector(desired, camLength);
+  // Vyhnutí tenkým překážkám do strany; posun se dorovnává plynule, takže ani tady kamera neskočí.
+  camPushGoal.set(0,0,0);
+  if(!first)for(const w of nearWalls){
+    if(!isThinWall(w))continue;
+    const cx=cam.position.x+camPushGoal.x,cz=cam.position.z+camPushGoal.z;
+    if(cam.position.y<w.y-.3||cam.position.y>w.y+w.h+.3)continue;
+    const R=(w.rx?max(w.rx,w.rz):w.r)+.32,dx=cx-w.x,dz=cz-w.z,d=hypot(dx,dz);
+    if(d>=R)continue;
+    if(d>1e-4){camPushGoal.x+=dx/d*(R-d);camPushGoal.z+=dz/d*(R-d)}
+    else{camPushGoal.x+=cos(yaw)*R;camPushGoal.z-=sin(yaw)*R}
+  }
+  if(snap)camPush.copy(camPushGoal);
+  else{
+    camPush.lerp(camPushGoal,1-Math.exp(-10*frameTime));
+  }
+  cam.position.add(camPush);
   cam.position.y = max(
     cam.position.y,
     0.18,
@@ -5178,11 +5265,15 @@ function start(i, intro = false) {
     a.dead = a.fear = a.cool = a.stun = 0;resetGait(a);
     a.hp = 65 + a.k * 12;
     place(a.o, a.x, a.z);
+    a.idle = null;a.settled = undefined;
   });
   for (let a of people) {
     a.fear = 0;
     a.hat.visible = true;
     place(a.o, a.x, a.z);
+    // 4.2.8: nová hra začíná s čistou pamětí chování – stav (odpočinek, povídání) musí odpovídat poloze
+    a.brain = null;
+    a.yielding = false;
   }
   for(const a of shots){scene.remove(a.o);a.gone=true}
   shots.length=0;fx.clear();pose.land=pose.speed=pose.turn=0;

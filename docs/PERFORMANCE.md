@@ -41,3 +41,13 @@ Minuta simulace vesnice (hráč prochází kolem altánů, ve 20. sekundě se tu
 
 Scénáře „dojdi za překážku“: 1 106 (stromy 380, sloupy a totemy 216, zdi a plošiny 198, kameny 312; chůze, útěk, zvíře):
 0 průchodů překážkou, 1 095 dorazilo k cíli (99,0 %).
+
+## Skoky kamery (test `tests/hra/kamera-skoky.spec.js`, 60 Hz, pohledy Za zády, Přes rameno, Široký záběr, Z výšky)
+Pohyb kamery za jeden snímek navíc proti pohybu hráče.
+
+| Scénář | 4.2.7 nejhorší | 4.2.7 skoků nad 50 cm | 4.2.8 nejhorší | 4.2.8 skoků nad 50 cm |
+|---|---|---|---|---|
+| Chůze kolem stromů (60 000 snímků) | 16,95 m | 791 | 0,51 m | 3 |
+| Otáčení u stromů (19 000) | 15,18 m | 259 | 0,35 m | 0 |
+| Chůze u altánů (64 800) | 16,85 m | 1 158 | 0,71 m | 14 |
+| Otáčení u altánů (61 560) | 4,28 m | 880 | 0,35 m | 0 |
