@@ -1,6 +1,17 @@
 # Změny
 
-## 4.3.0 – grafický základ (vývoj)
+## 4.4.0 – detailní prostředí 1/6: terén (vývoj)
+- Nový modul `src/terrain-detail.js`. Mění jen barvy vrcholů terénu (347 136 vrcholů na 9 ostrovech);
+  výšky, kolize, data světa ani společný generátor náhody se nemění.
+- Barevná variabilita: velké skvrny teplejší a chladnější zeleně, drobné změny světlosti.
+- Přechody materiálů: na strmých svazích prosvítá hlína (38 136 vrcholů).
+- Vyšlapané pěšiny: 34 pěšin, 2 690 m. Doma z vesnice na pláž, na Gorilí horu a na oba pahorky;
+  na ostatních ostrovech z místa přistání ke každé kamenné bráně a k altánům. Ve vodě a na strmém svahu mizí.
+- Tmavší zemina pod stromy a u kamenů, vlhčí písek těsně u vody.
+- Drobné nerovnosti: jemné zrnění barvy terénu ve stávajícím shaderu, do 75 m mizí. Žádné nové volání kreslení.
+- Detail prostředí je rozdělen na šest kroků (4.4.0–4.4.5), viz `docs/ROADMAP.md`.
+
+## 4.3.0 – grafický základ
 - Nový modul `src/graphics.js`. Data světa se nemění, otisk rozložení i uložené pozice zůstávají.
 - Výškový opar: vzdálené břehy, moře a údolí blednou do barvy obzoru, vrcholky zůstávají ostré. Počítá se
   ve společné mlze všech materiálů (i moře), bez dalšího průchodu kreslení. Nahrazuje dřívější opar jen na terénu.

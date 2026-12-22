@@ -13,8 +13,13 @@ a regresní test ke každé opravě. Do `main` (= nasazení) jen na pokyn.
 | 4.2.6 | Fyzika světa a kolize NPC (sdílený systém překážek, 1 106 scénářů) | nasazeno |
 | 4.2.7 | Chování turistů, správců a zvířat, ustupování vozidlům | nasazeno |
 | 4.2.8 | Kamera: bez skoků u stromů a altánů, předvídání překážek, plynulé přepínání pohledů | nasazeno |
-| **4.3.0** | **Grafický základ: výškový opar, teplé slunce a chladné stíny, nálady 14 oblastí, obrysové světlo postav, kontaktní stíny** | **vývoj** |
-| 4.4.0 | Detailní prostředí | plán |
+| 4.3.0 | Grafický základ: výškový opar, teplé slunce a chladné stíny, nálady 14 oblastí, obrysové světlo postav, kontaktní stíny | nasazeno |
+| **4.4.0** | **Detailní prostředí 1/6 – terén: barevná variabilita, svahy, pěšiny, zemina pod vegetací, vlhký písek, zrnění** | **vývoj** |
+| 4.4.1 | Detailní prostředí 2/6 – stromy a rostliny (kmeny, kořeny, koruny, vítr, květiny, kapradiny, listí) | plán |
+| 4.4.2 | Detailní prostředí 3/6 – kameny (siluety, hrany, mech) | plán |
+| 4.4.3 | Detailní prostředí 4/6 – domky a altány (trámy, prkna, střechy, lavičky, rekvizity) | plán |
+| 4.4.4 | Detailní prostředí 5/6 – vozidla (karoserie, kola, řidiči, interiér autobusu) | plán |
+| 4.4.5 | Detailní prostředí 6/6 – voda (hloubka, mělčiny, pěna, příboj, stopa surfu, rozstřik) | plán |
 | 4.5.0 | Animace, emoce, souboje | plán |
 | 4.6.0 | Uživatelský zážitek a HUD | plán |
 | 4.7.0 | Výkon a adaptivní grafika (LOW–ULTRA, Automaticky) | plán |
