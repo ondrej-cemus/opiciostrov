@@ -1,5 +1,5 @@
 let backupURL=null;
-const GAME_VERSION="4.4.3";
+const GAME_VERSION="4.4.4";
 // Fixed coordinates keep the original village and its saved positions intact.
 const realms = [
   ["Opičí ostrov", 0, 0, 0x68b843, 0x39844a, "Domov, safari a Gorilí hora"],
@@ -135,6 +135,7 @@ import { patchFog, createLook, hazeGLSL } from "./graphics.js";
 import { detailTerrain, HOME_PATHS, realmPaths, GRAIN_GLSL, samplePath } from "./terrain-detail.js";
 import { treeExtras, undergrowth, plantParts, createFallingLeaves } from "./vegetation.js";
 import { rockLook, rockExtras } from "./rocks.js";
+import { hutParts, hutCrates, hutBench, hutColliders, propSpots } from "./huts.js";
 // 4.3.0: výškový opar se přidává do společné mlhy dřív, než se sestaví první materiál
 patchFog();
 const
@@ -526,14 +527,17 @@ function platform(x, y, z, w, d, c = brown, h = 0.35, branch = false) {
 const partUp=new T.Vector3(0,1,0),partDir=new T.Vector3();
 function addParts(parts){
   for(const q of parts){
+    if(q.kind==="stick"){stick(land,q.color,V(q.from[0],q.from[1],q.from[2]),V(q.to[0],q.to[1],q.to[2]),q.r);continue}
     const leafy=q.kind==="clump"||q.kind==="blade"||q.kind==="bloom"||q.leaf,
-      geo=q.kind==="rod"?rod:q.kind==="clump"||q.geo==="rock"?rock:smallRock,
+      geo=q.kind==="rod"?rod:q.kind==="box"?cube:q.kind==="cone"?cone:q.kind==="clump"||q.geo==="rock"?rock:smallRock,
       o=mesh(leafy?leaves:land,geo,q.color,q.x,q.y,q.z,q.w,q.h,q.d);
     if(q.fine!==undefined)o.userData.fine=q.fine;
     if(q.rotY)o.rotation.y=q.rotY;
     if(q.dir){partDir.set(q.dir[0],q.dir[1],q.dir[2]).normalize();o.quaternion.setFromUnitVectors(partUp,partDir);o.position.addScaledVector(partDir,q.h/2)}
   }
 }
+// 4.4.4: počty ozdob altánů (pro testy)
+const hutStats={parts:0,crates:0,benches:0};
 // 4.4.2: kámen = původní tvar a kolize, nově natočený, s odstínem a doplňky (tmavý spodek, úlomky, světlá hrana, mech)
 const rockStats={rocks:0,parts:0};
 function rockDetail(o,a,base,realm,big){const l=rockLook(a.x,a.z,base);o.material=mats[l.color]??=new T.MeshLambertMaterial({color:l.color,flatShading:true});o.rotation.set(l.tilt,l.rotY,0);
@@ -689,6 +693,13 @@ function hut(x, z, h) {
       0.43,
       1,
     );
+  // 4.4.4: trámy, spoje, prkna, střecha, strop, lucerna; u přízemních altánů lavička, bedny a sud
+  {const index=huts.length-1,parts=hutParts(roof,index),spots=propSpots(roof,index),
+    free=([px,pz])=>h<2&&height(px,pz)>1.4&&abs(height(px,pz)-y)<.7&&abs(hypot(px-27,pz-22)-17)>5&&!walls.some(w=>w!==roof&&hypot(w.x-px,w.z-pz)<(w.r||max(w.rx,w.rz))+1),
+    crates=free(spots.crate),bench=free(spots.bench);
+   addParts(parts);if(crates)addParts(hutCrates(roof,index,height));if(bench)addParts(hutBench(roof,index,height));
+   hutStats.parts+=parts.length;hutStats.crates+=crates?1:0;hutStats.benches+=bench?1:0;
+   for(const c of hutColliders(roof,index,height,crates,bench))sideWalls.push(c)}
 }
 hut(-6, 21, 0.4);
 hut(7, 22, 0.45);
@@ -2886,10 +2897,10 @@ for(const a of walls){
 // 4.4.3: krajní hroty krystalů a věží kolidují stejně jako ostatní překážky
 // Hrot nesmí zavřít sbíraný předmět, bránu, místo přistání ani plošinu, po které se chodí.
 const sideSkipped=[];
-for(let i=sideWalls.length-1;i>=0;i--){const a=sideWalls[i];
+for(let i=sideWalls.length-1;i>=0;i--){const a=sideWalls[i];if(!a.side)continue; // lavičky a bedny altánů se neodstraňují
   if(loot.some(q=>hypot(q.x-a.x,q.z-a.z)<a.r+.9)||realms.some(b=>hypot(b.spawn.x-a.x,b.spawn.z-a.z)<a.r+2||b.stones.some(q=>hypot(q.x-a.x,q.z-a.z)<a.r+2))
    ||platforms.some(b=>abs(b.x-a.x)<b.w/2+a.r&&abs(b.z-a.z)<b.d/2+a.r&&b.y<a.y+a.h+.5))sideSkipped.push(sideWalls.splice(i,1)[0])}
-for(const a of sideWalls)indexItem(bins,a,'w',7+a.r,7+a.r);
+for(const a of sideWalls)indexItem(bins,a,'w',7+(a.rx||a.r),7+(a.rz||a.r));
 const solidWalls=walls.concat(sideWalls);
 for(const a of platforms)indexItem(bins,a,'b',3+a.w/2,3+a.d/2);
 for(const a of loot)indexItem(lootBins,a,null,6,6);
