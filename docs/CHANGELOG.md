@@ -1,6 +1,17 @@
 # Změny
 
-## 4.4.3 – oprava kolizí krystalů a čedičových věží (vývoj)
+## 4.4.4 – detailní prostředí 4/6: domky a altány (vývoj)
+- Nový modul `src/huts.js`. Všech 10 altánů (4 ve vesnici, 6 na Perlové laguně); původní zdi (1 625) a plošiny (323)
+  beze změny, otisk rozložení světa sedí.
+- Konstrukce: trámy po obvodu, vzpěry, krokve k vrcholu, spoje na hlavách a patách sloupů, prkna podlahy, čelní lišty.
+- Střecha: tmavý okraj, světlejší vrchní stupeň, hřebeny po hranách, špička. Nově má strop – dřív byla zespodu
+  průhledná a pod střechou bylo vidět nebe.
+- Lucerna pod vrcholem střechy (nad hlavou).
+- Vedle přízemních altánů lavička s košíkem (6×) a bedny se sudem (3×), kde je volné místo. Mají kolizi
+  (v `sideWalls`) a stojí mimo osy průchodu altánem, takže stávající test průchodu domky dál prochází.
+- Výkon: volání kreslení ve vesnici 272 → 272, trojúhelníky 421 230 → 425 918 (+1,1 %).
+
+## 4.4.3 – oprava kolizí krystalů a čedičových věží
 - Hlášeno snímkem z telefonu: opice stála uvnitř krajního krystalu na Křišťálovém hřbetu.
 - Příčina: shluk tří hrotů měl kolizi jen u prostředního. Totéž čedičové věže na Sopce Křikloun. Chyba je původní.
 - Oprava: 579 krajních hrotů (317 na sopce, 262 krystalů) má vlastní kolizi v nové struktuře `sideWalls`;

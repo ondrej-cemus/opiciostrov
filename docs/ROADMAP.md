@@ -16,9 +16,9 @@ a regresní test ke každé opravě. Do `main` (= nasazení) jen na pokyn.
 | 4.3.0 | Grafický základ: výškový opar, teplé slunce a chladné stíny, nálady 14 oblastí, obrysové světlo postav, kontaktní stíny | nasazeno |
 | 4.4.0 | Detailní prostředí 1/6 – terén: barevná variabilita, svahy, pěšiny, zemina pod vegetací, vlhký písek, zrnění | nasazeno |
 | 4.4.1 | Detailní prostředí 2/6 – stromy a rostliny: kroužky a paty palem, nepravidelné koruny, suky, kapradiny, květiny a keříky na všech ostrovech, padající listí | nasazeno |
-| 4.4.2 | Detailní prostředí 3/6 – kameny: natočení a odstíny, tmavý spodek, úlomky, světlá hrana, mech / sníh / písek podle ostrova | hotovo, čeká na pokyn k nasazení |
-| **4.4.3** | **Oprava: krajní hroty krystalů a čedičových věží mají kolizi (579 hrotů)** | **vývoj** |
-| 4.4.4 | Detailní prostředí 4/6 – domky a altány (trámy, prkna, střechy, lavičky, rekvizity) | plán |
+| 4.4.2 | Detailní prostředí 3/6 – kameny: natočení a odstíny, tmavý spodek, úlomky, světlá hrana, mech / sníh / písek podle ostrova | nasazeno |
+| 4.4.3 | Oprava: krajní hroty krystalů a čedičových věží mají kolizi (579 hrotů) | nasazeno |
+| **4.4.4** | **Detailní prostředí 4/6 – domky a altány: trámy, vzpěry, krokve, spoje, prkna, stupňovitá střecha s hřebeny, strop, lucerna, lavičky, bedny a sudy** | **vývoj** |
 | 4.4.5 | Detailní prostředí 5/6 – vozidla (karoserie, kola, řidiči, interiér autobusu) | plán |
 | 4.4.6 | Detailní prostředí 6/6 – voda (hloubka, mělčiny, pěna, příboj, stopa surfu, rozstřik) | plán |
 | 4.5.0 | Animace, emoce, souboje | plán |
