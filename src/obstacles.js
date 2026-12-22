@@ -28,7 +28,8 @@ export function createObstacles({ walls, rocks, height, floorsNear }) {
   for (const w of walls) {
     if (w.hut) continue; // střecha altánu není překážka v úrovni země; jeho sloupky jsou samostatné zdi
     if (w.rx) add({ x: w.x, z: w.z, rx: w.rx, rz: w.rz, y0: w.y, y1: w.y + w.h, kind: "box" });
-    else add({ x: w.x, z: w.z, r: w.r, y0: w.y, y1: w.y + w.h, kind: w.palm !== undefined ? "tree" : "pillar" });
+    // 4.4.3: kmeny, krystaly a věže pokračují pod zem – na strmém svahu kolidují i s postavou stojící níž
+    else add({ x: w.x, z: w.z, r: w.r, y0: w.y - 2, y1: w.y + w.h, kind: w.palm !== undefined ? "tree" : "pillar" });
   }
   // Velké kameny: postavy je obcházejí. Malé kamínky a tráva překážkou nejsou.
   for (const s of rocks) add({ x: s.x, z: s.z, r: s.r, y0: s.y - 1, y1: s.y + s.h + 0.6, kind: "rock" });

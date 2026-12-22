@@ -39,3 +39,11 @@ Priorita: P0 = nejvyšší. Cílová verze podle ROADMAP.md.
 | P3 | Kontaktní stíny jsou i pod stromy stojícími ve stínu altánu nebo jiného stromu (stín se sčítá) | známý kompromis |
 | P3 | Oblasti nemají nové vlastní orientační body; používají stávající stavby a terén | PLÁNOVÁNO 4.4.0 |
 | P3 | Vertex ambient occlusion nezaveden – stejný účel plní kontaktní stíny (levnější, přesnější umístění) | rozhodnutí |
+
+## Po 4.4.3
+
+| Priorita | Problém | Stav |
+|---|---|---|
+| P1 | Do krajních hrotů krystalů a čedičových věží šlo vejít | OPRAVENO 4.4.3 (OVĚŘENO testem: 0 průchodů z 81; širší běh 0 z 269) |
+| P3 | 29 krajních hrotů je bez kolize, protože stojí u předmětu, brány, přistání nebo plošiny | známý kompromis |
+| P3 | Ostatní vícedílné ozdoby ostrovů (houby, stromy háje, kaktusy) mají dál jednu kolizi uprostřed – neprověřeno, zda do nich jde vejít | NEOVĚŘENO |

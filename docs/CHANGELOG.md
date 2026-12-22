@@ -1,6 +1,26 @@
 # Změny
 
-## 4.4.1 – detailní prostředí 2/6: stromy a rostliny (vývoj)
+## 4.4.3 – oprava kolizí krystalů a čedičových věží (vývoj)
+- Hlášeno snímkem z telefonu: opice stála uvnitř krajního krystalu na Křišťálovém hřbetu.
+- Příčina: shluk tří hrotů měl kolizi jen u prostředního. Totéž čedičové věže na Sopce Křikloun. Chyba je původní.
+- Oprava: 579 krajních hrotů (317 na sopce, 262 krystalů) má vlastní kolizi v nové struktuře `sideWalls`;
+  původní `walls` (1 625) a otisk rozložení světa se nemění. Platí pro hráče, kameru, turisty i zvířata.
+- 29 hrotů zůstalo bez kolize záměrně: stojí u sbíraného předmětu, brány, přistání nebo plošiny a zavřely by je.
+- Nalezeno při opravě: turisté a zvířata se na strmém svahu mohli na okamžik zanořit do paty krystalu nebo kmene
+  (až 0,31 m), protože kolize začínala až ve výšce jeho středu. Kmeny, krystaly a věže teď pro ně pokračují 2 m
+  pod zem; test 1 066 scénářů: největší průnik 0,31 m → 0,004 m.
+- Regresní test `krystaly.spec.js`: 81 pokusů dojít do hrotu ze čtyř směrů, 0 průchodů
+  (bez opravy 84 průchodů z 89; širší běh před zkrácením testu: 0 z 269 proti 278 z 316). Druhý test: žádný předmět, brána, přistání ani postava není uvnitř nové kolize.
+
+## 4.4.2 – detailní prostředí 3/6: kameny
+- Nový modul `src/rocks.js`. Všech 1 029 kamenů: data (poloha, poloměr, výška) i kolize beze změny.
+- Každý kámen je jinak natočený a má jeden ze čtyř odstínů (dřív všechny stejné a stejně otočené).
+- Tmavší spodní část (kontakt se zemí), jeden až dva přilehlé úlomky (nepravidelná silueta), světlejší horní hrana.
+- Podle ostrova mech, sníh, navátý písek, popel nebo námraza.
+- Doplňky nepřesáhnou kolizní poloměr o víc než 20 cm (test na 400 kamenech).
+- Výkon: 4 176 dílů ve stávajících dávkách – volání kreslení ve vesnici 272 → 272, trojúhelníky 413 090 → 421 230 (+2 %).
+
+## 4.4.1 – detailní prostředí 2/6: stromy a rostliny
 - Nový modul `src/vegetation.js`. Vše je ozdoba bez kolizí: počty stromů (350), zdí (1 625) a plošin (323)
   jsou stejné jako ve 4.4.0, otisk rozložení světa sedí, společný generátor náhody se nečerpá.
 - Palmy (249): 3–5 kroužků na kmeni a rozšířená pata místo hladké tyče.
