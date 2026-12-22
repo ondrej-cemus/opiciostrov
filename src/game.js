@@ -1,5 +1,5 @@
 let backupURL=null;
-const GAME_VERSION="4.4.0";
+const GAME_VERSION="4.4.1";
 // Fixed coordinates keep the original village and its saved positions intact.
 const realms = [
   ["Opičí ostrov", 0, 0, 0x68b843, 0x39844a, "Domov, safari a Gorilí hora"],
@@ -132,7 +132,8 @@ import { createDiagnostics } from "./diagnostics.js";
 import { createObstacles } from "./obstacles.js";
 import { createBehavior } from "./behavior.js";
 import { patchFog, createLook, hazeGLSL } from "./graphics.js";
-import { detailTerrain, HOME_PATHS, realmPaths, GRAIN_GLSL } from "./terrain-detail.js";
+import { detailTerrain, HOME_PATHS, realmPaths, GRAIN_GLSL, samplePath } from "./terrain-detail.js";
+import { treeExtras, undergrowth, plantParts, createFallingLeaves } from "./vegetation.js";
 // 4.3.0: výškový opar se přidává do společné mlhy dřív, než se sestaví první materiál
 patchFog();
 const
@@ -279,7 +280,7 @@ function batch(root) {
     if (o.isMesh)
       (bins[
         o.geometry.id +
-          (o.scale.y < 0.8 && o.scale.x < 1 ? "fine" : "") +
+          ((o.userData.fine ?? (o.scale.y < 0.8 && o.scale.x < 1)) ? "fine" : "") +
           "-" +
           Math.floor(o.matrixWorld.elements[12] / 44) +
           "-" +
@@ -297,7 +298,7 @@ function batch(root) {
       m.setColorAt(i, o.material.color);
     });
     m.computeBoundingSphere();
-    m.userData.fine = a[0].scale.y < 0.8 && a[0].scale.x < 1;
+    m.userData.fine = a[0].userData.fine ?? (a[0].scale.y < 0.8 && a[0].scale.x < 1);
     clusters.push(m);
     scene.add(m);
     if (root === leaves) fronds.push(m);
@@ -518,6 +519,19 @@ function platform(x, y, z, w, d, c = brown, h = 0.35, branch = false) {
   platforms.push({ x, y, z, w, d, h, solid, branch });
   if (solid) solidBox(x, z, -5, y, w, d);
 }
+// 4.4.1: ozdobné díly rostlin (bez kolizí) – vstupují do stávajících dávek, žádné nové volání kreslení
+const partUp=new T.Vector3(0,1,0),partDir=new T.Vector3();
+function addParts(parts){
+  for(const q of parts){
+    const leafy=q.kind==="clump"||q.kind==="blade"||q.kind==="bloom"||q.leaf,
+      geo=q.kind==="rod"?rod:q.kind==="clump"?rock:smallRock,
+      o=mesh(leafy?leaves:land,geo,q.color,q.x,q.y,q.z,q.w,q.h,q.d);
+    if(q.fine!==undefined)o.userData.fine=q.fine;
+    if(q.rotY)o.rotation.y=q.rotY;
+    if(q.dir){partDir.set(q.dir[0],q.dir[1],q.dir[2]).normalize();o.quaternion.setFromUnitVectors(partUp,partDir);o.position.addScaledVector(partDir,q.h/2)}
+  }
+}
+const plantStats={ferns:0,flowers:0,bushes:0,parts:0,treeParts:0,spots:[]};
 function tree(x, z, palm = false) {
   let y = height(x, z),
     h = palm ? 5 + rand() * 4 : 6,
@@ -536,6 +550,7 @@ function tree(x, z, palm = false) {
   trees.push(a);
   walls.push(a);
   stick(land, 0x76402b, V(x, y - 0.6, z), V(x, y + h, z), r);
+  {const extra=treeExtras(a);plantStats.treeParts+=extra.length;addParts(extra)}
   if (palm) {
     for (let i = 0; i < 9; i++) {
       let f = i * 0.7,
@@ -2477,6 +2492,32 @@ for (let i = 0; i <= 16; i++) {
     0.75,
     0.064,
   ).rotation.x = PI;
+}
+// 4.4.1: podrost (kapradiny, květiny, keříky) na všech ostrovech – jen ozdoba, bez kolizí a bez rand()
+{
+  const cell=8,wallGrid=new Map(),lootGrid=new Map(),trailGrid=new Map(),key=(i,j)=>i*4096+j;
+  const push=(g,i,j,v)=>{const k=key(i,j);let a=g.get(k);if(!a)g.set(k,a=[]);a.push(v)};
+  for(const w of walls){const rx=w.r??w.rx,rz=w.r??w.rz;
+    for(let i=Math.floor((w.x-rx-5)/cell);i<=Math.floor((w.x+rx+5)/cell);i++)for(let j=Math.floor((w.z-rz-5)/cell);j<=Math.floor((w.z+rz+5)/cell);j++)push(wallGrid,i,j,w)}
+  for(const a of loot)push(lootGrid,Math.floor(a.x/cell),Math.floor(a.z/cell),a);
+  for(const line of [...HOME_PATHS,...realms.slice(1).flatMap(a=>realmPaths(a,huts))].map(samplePath))for(const q of line)push(trailGrid,Math.floor(q[0]/cell),Math.floor(q[1]/cell),q);
+  const around=(g,x,z,f)=>{const i=Math.floor(x/cell),j=Math.floor(z/cell);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const l=g.get(key(i+a,j+b));if(l)for(const v of l)if(f(v))return true}return false};
+  // vzdálenost k povrchu nejbližšího kmene nebo objektu (do 5 m, jinak 99)
+  const near=(x,z)=>{let best=99;const i=Math.floor(x/cell),j=Math.floor(z/cell),l=wallGrid.get(key(i,j));
+    if(l)for(const w of l){const d=w.r!==undefined?hypot(x-w.x,z-w.z)-w.r:max(abs(x-w.x)-w.rx,abs(z-w.z)-w.rz);if(d<best)best=d}return best};
+  const blocked=(x,z)=>{
+    const y=height(x,z);
+    if(abs(hypot(x-27,z-22)-17)<4.2)return true; // silnice kolem vesnice
+    if(around(trailGrid,x,z,q=>hypot(q[0]-x,q[1]-z)<2.1))return true; // pěšiny zůstávají volné
+    if(around(lootGrid,x,z,a=>hypot(a.x-x,a.z-z)<1.5))return true; // banány a předměty musí být vidět
+    for(const a of realms){if(hypot(a.spawn.x-x,a.spawn.z-z)<5)return true;for(const b of a.stones)if(hypot(b.x-x,b.z-z)<5)return true}
+    for(const a of huts)if(hypot(a.x-x,a.z-z)<7.5)return true;
+    for(const a of platforms)if(a.y<y+2.2&&abs(a.x-x)<a.w/2+.8&&abs(a.z-z)<a.d/2+.8)return true; // nízké plošiny, schody, mola
+    return false};
+  for(const q of undergrowth({height,realms,near,blocked})){
+    const parts=plantParts(q);addParts(parts);plantStats.parts+=parts.length;plantStats.spots.push([q.x,q.z,q.type]);
+    plantStats[q.type==="fern"?"ferns":q.type==="flowers"?"flowers":"bushes"]++;
+  }
 }
 batch(land);
 batch(leaves);
@@ -6389,6 +6430,9 @@ let behaviorWorld=null;
 // 4.3.0: nálady oblastí, obrysové světlo postav a kontaktní stíny (src/graphics.js)
 let lookSystem=null;
 function look(){return lookSystem??=(terrainDetail(),createLook({scene,sun,fill,skyUniforms,modelMaterial,realms,trees,rocks,height}))}
+// 4.4.1: padající listí pod korunami stromů (jedno volání kreslení, pohyb ve vertex shaderu)
+let leafSystem=null;
+function fallingLeaves(){return leafSystem??=createFallingLeaves(scene)}
 // 4.4.0: detail terénu (jen barvy vrcholů) – spouští se jednou, až svět zná stromy, kameny a brány
 let terrainStats=null;
 function terrainDetail(){return terrainStats??=detailTerrain({meshes:[{geometry:terrain,x:0,z:0},...outerTerrain.map(m=>({geometry:m.geometry,x:m.position.x,z:m.position.z}))],trees,rocks,height,
@@ -7386,7 +7430,8 @@ function frame(now) {
     drawLoot(eye, state === "menu", t);
     atmosphere(eye);
     chronicle.world();lightCycle();fx.update(dt);
-    {const q=state==="play"?P:eye;look().apply(q.x,q.z,dt,water.material.uniforms.fogAmount)}
+    {const q=state==="play"?P:eye;look().apply(q.x,q.z,dt,water.material.uniforms.fogAmount);
+     const w=look().moodAt(q.x,q.z);fallingLeaves().update(q.x,q.y,q.z,t,dt,w.jungle,w.blossom,skyUniforms.night.value,renderer.domElement.height)}
     details(eye);
     weather(eye);
     side.draw(eye);

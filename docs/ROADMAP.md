@@ -14,8 +14,8 @@ a regresní test ke každé opravě. Do `main` (= nasazení) jen na pokyn.
 | 4.2.7 | Chování turistů, správců a zvířat, ustupování vozidlům | nasazeno |
 | 4.2.8 | Kamera: bez skoků u stromů a altánů, předvídání překážek, plynulé přepínání pohledů | nasazeno |
 | 4.3.0 | Grafický základ: výškový opar, teplé slunce a chladné stíny, nálady 14 oblastí, obrysové světlo postav, kontaktní stíny | nasazeno |
-| **4.4.0** | **Detailní prostředí 1/6 – terén: barevná variabilita, svahy, pěšiny, zemina pod vegetací, vlhký písek, zrnění** | **vývoj** |
-| 4.4.1 | Detailní prostředí 2/6 – stromy a rostliny (kmeny, kořeny, koruny, vítr, květiny, kapradiny, listí) | plán |
+| 4.4.0 | Detailní prostředí 1/6 – terén: barevná variabilita, svahy, pěšiny, zemina pod vegetací, vlhký písek, zrnění | nasazeno |
+| **4.4.1** | **Detailní prostředí 2/6 – stromy a rostliny: kroužky a paty palem, nepravidelné koruny, suky, kapradiny, květiny a keříky na všech ostrovech, padající listí** | **vývoj** |
 | 4.4.2 | Detailní prostředí 3/6 – kameny (siluety, hrany, mech) | plán |
 | 4.4.3 | Detailní prostředí 4/6 – domky a altány (trámy, prkna, střechy, lavičky, rekvizity) | plán |
 | 4.4.4 | Detailní prostředí 5/6 – vozidla (karoserie, kola, řidiči, interiér autobusu) | plán |
