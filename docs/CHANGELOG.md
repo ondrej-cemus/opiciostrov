@@ -1,5 +1,16 @@
 # Změny
 
+## 4.8.6 – interaktivní výcvik (etapa plánu 4.6.0, krok 6; vývoj)
+- Nový modul `src/tutorial.js`: stavový automat výcviku o šesti krocích (rozhlédni se, projdi se, vyskoč, seber
+  banán, udeř pěstí, otevři deník).
+- Krok se splní jen tím, že ho hráč opravdu udělá; počítá se až od chvíle, kdy je krok na řadě. Cestování (skok
+  polohy) se jako chůze nepočítá, pád z hrany se jako skok nepočítá.
+- Text kroku se řídí zařízením (klávesnice a myš, dotyk, gamepad) a používá stejné názvy ovládání jako Návod.
+- Výcvik se spustí jen v nové hře a jen dokud ho hráč nedokončil nebo nepřeskočil (klíč `opiceVycvik`). Pokračování
+  uložené hry a volný průzkum ho nemají. Znovu jde spustit z Návodu tlačítkem „Spustit výcvik znovu“.
+- Na telefonu naležato je rámeček výcviku dole mezi ukazateli a tlačítky, jinde pod navigací.
+- Uložené pozice a obtížnost beze změny.
+
 ## 4.8.5 – nastavení a režim focení (etapa plánu 4.6.0, krok 5; vývoj)
 - Nový modul `src/photo.js` (ohnisko, posun kamery tažením).
 - Nastavení je rozdělené do čtyř skupin (Hra, Kamera, Zvuk, Grafika) s rychlou navigací nahoře. Posuvníky kamery
