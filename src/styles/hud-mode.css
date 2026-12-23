@@ -1,0 +1,26 @@
+/* 4.8.0 (etapa plánu 4.6.0, krok 1): HUD podle situace. Jen viditelnost a důraz; rozložení se nemění. */
+#hud #meters,#hud #items,#hud #stats{transition:opacity .5s ease,box-shadow .25s ease}
+/* průzkum v klidu: plné zdraví i výdrž, nic se neděje → ukazatele ustoupí */
+#hud.calm #meters{opacity:0;pointer-events:none}
+#hud.calm #items{opacity:.42}
+#hud.calm #stats{opacity:.78}
+/* souboj: vlastní zdraví je vidět vždy a je zvýrazněné */
+#hud[data-mode=combat] #meters{opacity:1;box-shadow:0 0 0 2px #ff6655cc,0 5px 16px #00202644}
+#hud[data-mode=combat] #items{opacity:1}
+/* interakce: klávesa + stručný popis */
+#hud #hint{display:flex;gap:.9em;align-items:center;justify-content:center;flex-wrap:wrap;border-color:#ffe069aa}
+#hud #hint:empty{display:none}
+#hud #hint span{display:inline-flex;gap:.4em;align-items:center;white-space:nowrap}
+#hud #hint kbd{font:inherit;font-weight:700;background:#ffe069;color:#39240b;border-radius:7px;padding:.12em .5em;min-width:1.5em;text-align:center;box-shadow:0 2px #b98a1c}
+#hud #hint em{font-style:normal}
+#hud[data-mode=interact] #keys button[data-key=KeyE]{box-shadow:0 0 0 3px #ffe069;animation:hudPulse 1.1s ease-in-out infinite}
+@keyframes hudPulse{50%{box-shadow:0 0 0 6px #ffe06955}}
+/* série zásahů */
+#hud #fightCombo{position:absolute;right:var(--edge);top:42%;padding:.4em .8em;font-size:var(--ui);border-color:#ffdc61;pointer-events:none}
+#hud #fightCombo:empty{display:none}
+#hud #fightCombo b{font-size:1.5em;color:#ffdc61}
+/* směr nebezpečí mimo záběr: šipka na kružnici kolem středu obrazovky */
+#hud #danger{position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none}
+#hud #danger i{position:absolute;left:-13px;top:calc(-1 * min(34vh,34vw));border:13px solid transparent;border-bottom:22px solid #ff4b3a;border-top:0;filter:drop-shadow(0 2px 3px #4c0c06);animation:hudDanger .7s ease-in-out infinite}
+@keyframes hudDanger{50%{opacity:.45}}
+@media (prefers-reduced-motion:reduce){#hud #danger i,#hud[data-mode=interact] #keys button[data-key=KeyE]{animation:none}#hud #meters,#hud #items,#hud #stats{transition:none}}

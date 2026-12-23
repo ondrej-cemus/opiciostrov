@@ -46,3 +46,15 @@ Tone mapping se nepoužívá (ACES po porovnání nepřijat – ubíral sytost b
 
 Přesné hodnoty jsou v tabulce `MOODS` v `src/graphics.js`. Nové orientační body (stavby, skály) 4.3.0 nepřidává –
 patří do 4.4.0 „Detailní prostředí“.
+
+## HUD podle situace (4.8.0)
+
+HUD ukazuje jen to, co je v danou chvíli potřeba. Pravidla jsou v `src/hud-mode.js` (čistá logika, testovaná bez hry).
+
+| Režim | Kdy | Co je vidět |
+|---|---|---|
+| Průzkum | výchozí | cíl, minimapa, výbava ztlumená; zdraví a výdrž jen když nejsou plné (po 4 s klidu zmizí) |
+| Interakce | hra nabízí akci | klávesa + stručný popis; na dotyku svítí tlačítko Akce |
+| Souboj | útočící zvíře do 16 m, zranění nebo zásah v posledních 6 s | zvýrazněné zdraví, série zásahů, šipka k útočníkovi mimo záběr |
+
+Souboj má přednost před interakcí (nabídka akce zůstává vidět). Ukazatele nemění žádné herní číslo.
