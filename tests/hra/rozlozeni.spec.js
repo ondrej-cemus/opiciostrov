@@ -16,7 +16,7 @@ for (const touch of [true, false]) {
     for (const [w, h] of SIZES) {
       await page.setViewportSize({ width: w, height: h });
       const overlap = await page.evaluate(() => {
-        const a = [...document.querySelectorAll("#stats,#items,#meters,#route,#nav,#compass,#objective,#radar,#quickGuide,#touchBar,#keys,#pad,#toast,#hint,#mouseNote")].map((e) => [e.id, e.getBoundingClientRect()]).filter((o) => o[1].width), errors = [];
+        const a = [...document.querySelectorAll("#stats,#items,#meters,#route,#nav,#compass,#coach,#objective,#radar,#quickGuide,#touchBar,#keys,#pad,#toast,#hint,#mouseNote")].map((e) => [e.id, e.getBoundingClientRect()]).filter((o) => o[1].width), errors = [];
         a.forEach(([id, r], j) => {
           if (r.left < -0.2 || r.right > innerWidth + 0.2 || r.top < -0.2 || r.bottom > innerHeight + 0.2) errors.push(id + " clipped");
           for (const [key, b] of a.slice(j + 1)) if (Math.min(b.right, r.right) - Math.max(b.left, r.left) > 0.2 && Math.min(b.bottom, r.bottom) - Math.max(b.top, r.top) > 0.2) errors.push(id + " " + key);

@@ -43,3 +43,19 @@
 
 /* 4.8.5: volba v Nastavení – pás kompasu lze vypnout */
 #hud.noCompass #compass{display:none}
+
+/* 4.8.6: interaktivní výcvik */
+#hud #coach{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;pointer-events:auto;background:#0b4b45f2;border:2px solid #ffe069;border-radius:16px;padding:6px 12px;font-size:var(--ui,14px);color:#fff;box-shadow:0 5px 16px #00202655}
+#hud #coach[hidden]{display:none}
+#hud #coach b{background:#ffe069;color:#39240b;border-radius:10px;padding:1px 8px;font-weight:400;white-space:nowrap}
+#hud #coach strong{color:#ffe069;font-weight:400}
+#hud #coach button{margin:0;padding:2px 10px;font-size:.9em;min-height:0;background:transparent;border:1px solid #ffffff77;color:#fff;border-radius:10px;box-shadow:none}
+#hud #coach.final{border-color:#8df0c9}
+/* výcvik smí být širší než sloupec navigace – pod horními rohy je volno přes celou šířku */
+@media (max-width:625px) and (orientation:portrait){#hud #alerts>#coach{max-width:calc(100vw - 16px);width:max-content}}
+@media (max-width:625px){#hud #coach{gap:5px 8px;padding:4px 8px;font-size:11px}}
+/* telefon naležato: nahoře není místo, výcvik jde dolů mezi ukazatele a tlačítka */
+@media (pointer:coarse) and (max-height:510px) and (orientation:landscape){
+ #hud #alerts>#coach{position:fixed;left:158px;bottom:6px;width:auto;max-width:calc(100vw - 172px - min(31vw,198px));gap:4px 8px;padding:4px 8px;font-size:11px;justify-content:flex-start}
+}
+@media (pointer:coarse) and (min-height:376px) and (max-height:510px) and (orientation:landscape){#hud #alerts>#coach{bottom:38px}}

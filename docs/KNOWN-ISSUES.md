@@ -114,3 +114,12 @@ Priorita: P0 = nejvyšší. Cílová verze podle ROADMAP.md.
 | P3 | Režim focení nemá stažení dvěma prsty pro přiblížení; slouží k tomu tlačítka | PLÁNOVÁNO |
 | P3 | Režim focení neumí změnit denní dobu ani pózu opice | PLÁNOVÁNO |
 | P3 | Lišta nástrojů focení zabírá spodní střed obrazu; dá se skrýt (H / Skrýt lištu) | známý kompromis |
+
+## Po 4.8.6
+
+| Priorita | Problém | Stav |
+|---|---|---|
+| P2 | Hráč, který hru už zná, uvidí výcvik při první nové hře po aktualizaci (klíč `opiceVycvik` ještě nemá); jde přeskočit jedním klepnutím | známý kompromis |
+| P3 | Výcvik neučí šplhání, surf, kluzák ani batoh – jen prvních šest základů | PLÁNOVÁNO |
+| P3 | Krok „Seber banán“ neukazuje, kde nejbližší banán je | PLÁNOVÁNO |
+| P3 | Výcvik posouzen jen ze softwarově kreslených snímků; ovládání dotykem na skutečném telefonu NEOVĚŘENO | NEOVĚŘENO |

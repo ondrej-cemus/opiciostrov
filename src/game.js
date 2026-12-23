@@ -1,5 +1,5 @@
 let backupURL=null;
-const GAME_VERSION="4.8.5";
+const GAME_VERSION="4.8.6";
 // Fixed coordinates keep the original village and its saved positions intact.
 const realms = [
   ["Opičí ostrov", 0, 0, 0x68b843, 0x39844a, "Domov, safari a Gorilí hora"],
@@ -144,6 +144,7 @@ import { bearingTo, heading, goalOffset, tapeMarks, goalOnTape, northOnRadar, ca
 import { whyText, directionText, waypointSpot, WAYPOINT } from "./journal.js";
 import { bagCards, playTime, ageText, newestIndex, levelFor } from "./inventory.js";
 import { PHOTO, stepFov, panDelta } from "./photo.js";
+import { createTutorial, stepText, TUTORIAL_KEY } from "./tutorial.js";
 import { createHudMode, createCombo, dangerArrow, promptHTML, placeLabel, HUD } from "./hud-mode.js";
 // 4.3.0: výškový opar se přidává do společné mlhy dřív, než se sestaví první materiál
 patchFog();
@@ -3797,6 +3798,7 @@ const chronicle = (() => {
   }
   function book(i = target()) {
     if (free) return;
+    tutorialJournal++;
     battle = null;
     const step = now();
     const wins = allies(),
@@ -5724,6 +5726,9 @@ function start(i, intro = false) {
   drift.set(0, 0, 0);
   ground = true;
   combat.reset();
+  // 4.8.6: výcvik jen v nové hře a jen dokud ho hráč nedokončil nebo nepřeskočil
+  tutorialEnd(false);
+  if (i === 0 && readStored(TUTORIAL_KEY) !== "1") tutorialBegin();
   if (!intro) play();
   else {
     state = "play";
@@ -6134,6 +6139,7 @@ const projectiles=Array.from({length:12},()=>{
 function use() {
   if (t < cool) return;
   cool = t + 0.36;
+  tutorialAttacks++;
   let k = p.slot;
   if (k && !p.bag[k]) {
     msg("Batoh je prázdný");
@@ -7332,6 +7338,32 @@ function hudSituation() {
     if (a.show) arrow.style.transform = "rotate(" + a.angle.toFixed(3) + "rad)";
   } else arrow.hidden = true;
 }
+// 4.8.6: interaktivní výcvik pro novou hru – krok se splní, až ho hráč opravdu udělá
+const tutorial = createTutorial();
+let tutorialAttacks = 0, tutorialJournal = 0, coachKey = "";
+const tutorialSample = () => ({ time: t, yaw, x: P.x, z: P.z, ground, vy, bananas: p.b, attacks: tutorialAttacks, journal: tutorialJournal });
+function tutorialBegin() { tutorialAttacks = tutorialJournal = 0; coachKey = ""; tutorial.start(tutorialSample()); }
+function tutorialEnd(remember) {
+  tutorial.stop();
+  if (remember) writeStored(TUTORIAL_KEY, "1");
+  $("coach").hidden = true;
+  coachKey = "";
+}
+function tutorialHud() {
+  if (!tutorial.running) return;
+  const view = tutorial.update(tutorialSample());
+  if (view.completed) return tutorialEnd(true);
+  const text = stepText(view, lastGamepad.length ? 2 : matchMedia("(pointer:coarse)").matches ? 1 : 0);
+  if (!text) return;
+  const key = text.label + text.title + text.how;
+  if (key === coachKey) return;
+  coachKey = key;
+  const el = $("coach");
+  el.hidden = false;
+  el.classList.toggle("final", !!view.final);
+  el.innerHTML = "<b>" + text.label + "</b><span><strong>" + text.title + "</strong>" + (text.how ? " " + text.how : "") + "</span>" +
+    (view.final ? "" : '<button data-action="tutorialSkip">Přeskočit</button>');
+}
 function updateBox(id, html) {
   if (hudContent.get(id) === html) return;
   $(id).innerHTML = html;
@@ -7387,6 +7419,7 @@ function hud() {
           );
   }
   chronicle.hud();
+  tutorialHud();
   if (t > notice) $("toast").textContent = "";
   updateBox(
     "stats",
@@ -8695,7 +8728,9 @@ function openGuide() {
             "</button>",
         )
         .join("") +
-      '</div><div id="guidePage" aria-live="polite"></div></div></section>',
+      '</div><div id="guidePage" aria-live="polite"></div>' +
+      (from !== "menu" && !free ? '<p class="guideExtra"><button data-action="tutorialRestart">Spustit výcvik znovu</button></p>' : "") +
+      "</div></section>",
   );
   guideTopic(firstSection);
   $("guideBack").focus({ preventScroll: true });
@@ -8715,6 +8750,8 @@ const actions=new Map(Object.entries({
  upgrade:()=>{p.xp-=50;play();finish(2)},
  invert:()=>{invertY=!invertY;storeSetting("flip",+invertY);refreshSettings()},
  soundSetting:()=>{mute();refreshSettings()},
+ tutorialSkip:()=>tutorialEnd(true),
+ tutorialRestart:()=>{closeGuide();if(state==="pause")play();if(state==="play"&&!free)tutorialBegin();hud()},
  settingsJump:i=>$("set"+i)?.scrollIntoView({block:"start",behavior:reduceMotion.matches?"auto":"smooth"}),
  resetZoomSetting:()=>{resetZoom();refreshSettings()},
  hudOption:i=>{const o=HUD_OPTIONS[i];if(!o)return;hudOpts[o[0]]=!hudOpts[o[0]];storeSetting(o[1],hudOpts[o[0]]?"1":"0");applyHudOptions();refreshSettings()},

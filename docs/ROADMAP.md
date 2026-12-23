@@ -29,8 +29,8 @@ a regresní test ke každé opravě. Do `main` (= nasazení) jen na pokyn.
 | 4.8.2 | 4.6 krok 2 – minimapa a kompas | nasazeno |
 | 4.8.3 | 4.6 krok 3 – deník úkolů a navigace | nasazeno |
 | 4.8.4 | 4.6 krok 4 – inventář, ukládání a záloha | nasazeno |
-| 4.8.5 | 4.6 krok 5 – nastavení a foto režim | vývoj |
-| 4.8.6 | 4.6 krok 6 – interaktivní návod | plán |
+| 4.8.5 | 4.6 krok 5 – nastavení a foto režim | nasazeno |
+| 4.8.6 | 4.6 krok 6 – interaktivní návod | vývoj |
 | 4.8.7 | 4.6 krok 7 – rozložení na mobilu | plán |
 | 4.5.0 | Animace, emoce, souboje | odloženo |
 | 5.0 | Živý svět – integrace a revize | plán |
