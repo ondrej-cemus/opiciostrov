@@ -46,6 +46,13 @@ export function createDiagnostics(renderer, readGame) {
     return view[Math.min(n - 1, Math.floor((p / 100) * (n - 1) + 0.5))];
   }
 
+  // podíl snímků delších než 25 ms v posledních 300 snímcích
+  function slowShare() {
+    let n = 0;
+    for (let i = 0; i < count; i++) if (frames[i] > 25) n++;
+    return count ? n / count : 0;
+  }
+
   function stats() {
     let sum = 0;
     for (let i = 0; i < count; i++) sum += frames[i];
@@ -73,6 +80,8 @@ export function createDiagnostics(renderer, readGame) {
       dprZarizeni: +(globalThis.devicePixelRatio || 1).toFixed(2),
       limitRozliseni: +g.adaptiveLimit.toFixed(2),
       kvalita: g.quality,
+      misto: g.place ?? "",
+      pomalychSnimkuProcent: +(100 * slowShare()).toFixed(1),
       gpu: info.name,
       webgl: info.webgl,
       akcelerace: info.acceleration,
@@ -90,6 +99,7 @@ export function createDiagnostics(renderer, readGame) {
       "Draw calls " + s.drawCalls + " · trojúhelníky " + s.trojuhelniky.toLocaleString("cs-CZ") + " · aktivní NPC " + s.aktivniNpc,
       "Rozlišení " + s.rozliseni + " · DPR hry " + s.dprHry + " (zařízení " + s.dprZarizeni + ", strop " + s.limitRozliseni + ")",
       "Grafika: " + s.kvalita,
+      "Místo: " + s.misto + " · pomalých snímků (nad 25 ms) " + s.pomalychSnimkuProcent + " %",
       "GPU: " + s.gpu,
       s.webgl + " · hardwarová akcelerace: " + s.akcelerace,
       s.prohlizec,

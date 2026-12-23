@@ -1,5 +1,5 @@
 let backupURL=null;
-const GAME_VERSION="4.7.0";
+const GAME_VERSION="4.7.1";
 // Fixed coordinates keep the original village and its saved positions intact.
 const realms = [
   ["Opičí ostrov", 0, 0, 0x68b843, 0x39844a, "Domov, safari a Gorilí hora"],
@@ -185,6 +185,9 @@ const graphics = createQuality({
 const diagnostics = createDiagnostics(renderer, () => ({
   version: GAME_VERSION,
   quality: graphics.describe(),
+  // 4.7.1: kde hráč je – aby šlo měření z různých míst porovnat
+  place: state === "play" ? region(P.x, P.z).name + " · " + (surf ? "surf" : P.y < 0 && height(P.x, P.z) < -0.2 ? "ve vodě" : height(P.x, P.z) < 2.2 ? "u vody" : "souš") + " · X " + Math.round(P.x) + " Z " + Math.round(P.z) : "nabídka",
+  slowShare: graphics.governor.state.slow ?? 0,
   adaptiveLimit: qp.dprCap * qp.resolution,
   activeNpc: actors.reduce((n, a) => n + (a.o.visible ? 1 : 0), 0),
 }));
@@ -3099,10 +3102,13 @@ function oceanMaterial(){
     float distance2=dot(v,v);
     v=normalize(v);
     float t=clock;
-    vec2 q=p+vec2(sin(p.y*.82+t*.74)+cos(dot(p,vec2(.68,.53))-t),sin(p.x*.9-p.y*.31+t))*1.35;
+    // 4.7.1: lehká voda (detail 0) vynechává zvlnění souřadnic a třetí, nejjemnější vrstvu vln
+    vec2 q=p;
+    if(detail>.5)q=p+vec2(sin(p.y*.82+t*.74)+cos(dot(p,vec2(.68,.53))-t),sin(p.x*.9-p.y*.31+t))*1.35;
     float a=sin(dot(q,vec2(.67,.89))+t*1.8);
     float b=cos(dot(q,vec2(-1.16,.33))+t*1.36+a*.53);
-    float c=sin(dot(q,vec2(2.94,-1.91))+b*1.6-t*2.7);
+    float c=0.;
+    if(detail>.5)c=sin(dot(q,vec2(2.94,-1.91))+b*1.6-t*2.7);
     vec3 n=normalize(vec3(.096*a+.063*b+.042*c,1.,.092*b-.081*a+.048*c));
     vec3 r=reflect(-v,n);
     float fresnel=.052+.69*pow(1.-clamp(dot(n,v),.045,1.),5.);
@@ -3118,8 +3124,8 @@ function oceanMaterial(){
     float wash=(1.-smoothstep(.024,.225,edge))+.72*(1.-smoothstep(.012,.065,abs(edge-.44)))*smoothstep(-.7,.35,b);
     float breaker=abs(edge-.63-.19*sin(1.62*t+.84*a)-.074*c);
     float foam=clamp(wash,0.,1.);
-    // 4.7.0: příbojová pěna a kaustiky jen při plné kvalitě vody
-    if(detail>.5){
+    // 4.7.0: příbojová pěna a kaustiky jen při plné kvalitě vody (detail 2)
+    if(detail>1.5){
      float froth=(1.-smoothstep(.012,.115,breaker))*smoothstep(-.85,.56,b+.45*c);
      foam=clamp(wash+.73*froth,0.,1.);
      float caustic=1.-smoothstep(.02,.19,abs(sin(q.x*4.+t*.72+a)+cos(q.y*3.8-t*.66+b)));

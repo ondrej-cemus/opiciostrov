@@ -98,3 +98,13 @@ diagnostika (F3) z počítače a telefonu hráče.
 Regulátor (simulované průběhy FPS, OVĚŘENO): při trvalých 44 FPS z 60 ubírá jeden krok za 3 s, rozlišení se dotkne
 až po 24 s; po zotavení je plné rozlišení zpět do 6 s a vše do 60 s; při kmitání se rozestupy pokusů o návrat
 prodlužují z 15 s na 63 s.
+
+## Měření na skutečných zařízeních
+
+| Datum | Zařízení / GPU | Verze, režim | Místo | FPS | P95 / P99 | 1 % low | Volání / trojúhelníky | Rozlišení |
+|---|---|---|---|---|---|---|---|---|
+| 23. 12. 2026 | telefon, Mali-G615 MC2 (Android, Chrome 159) | 4.7.0, Automaticky → Střední | vesnice (podle počtu postav) | 60 | 16,8 / 16,8 ms | 59,5 | 111 / 262 545 | 433 × 814, DPR 1 z 2,81 |
+| 23. 12. 2026 | tentýž | 4.7.0, Automaticky → Střední | u vody (sdělení hráče) | 56,1 | 33,3 / 33,4 ms | 29,9 | 53 / 81 641 | 433 × 814, DPR 1 z 2,81 |
+| 22.–23. 12. 2026 | klcs02, AMD Radeon Graphics (integrovaná) | 4.2.7 a 4.7.0 | – | neměřeno (skrytý panel) | – | – | – | 1024 × 768 |
+
+Všechna čísla v tabulce jsou OVĚŘENO (zkopírovaná diagnostika hráče). Výklad druhého řádku (shader moře) je PŘEDPOKLAD.
