@@ -1,6 +1,18 @@
 # Změny
 
-## 4.7.0 – výkon a adaptivní grafika (vývoj)
+## 4.7.1 – regulátor hlídá cukání, lehčí voda (vývoj)
+- První měření ze skutečné grafické karty (telefon, Mali-G615 MC2, režim Automaticky → Střední, 433 × 814 px):
+  ve vesnici 60 FPS, P99 16,8 ms (111 volání, 262 545 trojúhelníků); u vody 56,1 FPS, P95 33,3 ms, 1 % low 29,9 FPS
+  při lehké scéně (53 volání, 81 641 trojúhelníků). Podezření: shader moře. Příčina není potvrzená.
+- Regulátor nově hlídá i podíl pomalých snímků (nad 25 ms): 4 % a víc v okně = špatné okno, i když je průměr dobrý.
+  Dřív by 56 FPS s cukáním prošlo jako „v pořádku“.
+- Voda má tři stupně: plná (pěna, kaustiky), bez nich, lehká (bez zvlnění souřadnic a třetí vrstvy vln).
+- Pořadí ubírání: úplně první krok je nově pěna a kaustiky vody, dál podle plánu (dekorace → efekty → částice →
+  vegetace → stíny → rozlišení). Kroků je 11 místo 10.
+- Diagnostika vypisuje místo (ostrov, souš / u vody / ve vodě / surf, souřadnice) a podíl pomalých snímků.
+- Rozlišení úrovní se nemění; zvedne se až po měření, které ukáže rezervu u vody.
+
+## 4.7.0 – výkon a adaptivní grafika
 - Nový modul `src/quality.js`: čtyři úrovně grafiky (Nízká, Střední, Vysoká, Ultra) a režim **Automaticky** (výchozí).
   Vysoká má přesně hodnoty, se kterými hra běžela dosud.
 - Automaticky: výchozí úroveň podle grafické karty (softwarové kreslení → Nízká, integrovaná a mobilní → Střední,

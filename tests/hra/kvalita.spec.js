@@ -11,7 +11,10 @@ test("úrovně jsou seřazené od nejlehčí po nejnáročnější a Vysoká odp
 });
 
 test("pořadí ubírání: dekorace → efekty → částice → vegetace → stíny → až nakonec rozlišení", () => {
-  expect(STEPS.map((s) => s.key)).toEqual(["dekorace", "dekorace", "efekty", "castice", "vegetace", "vegetace", "stiny", "stiny", "rozliseni", "rozliseni"]);
+  // 4.7.1: první krok je pěna a kaustiky vody (rozhodnutí po měření na telefonu u vody), dál pořadí podle plánu
+  expect(STEPS.map((s) => s.key)).toEqual(["voda", "dekorace", "dekorace", "efekty", "castice", "vegetace", "vegetace", "stiny", "stiny", "rozliseni", "rozliseni"]);
+  expect(params("high", 1), "první krok ubere jen pěnu a kaustiky").toMatchObject({ water: 1, range: 166, cosmetics: true, plants: 1, resolution: 1 });
+  expect(params("high", 4).water, "čtvrtý krok přepne vodu na lehkou").toBe(0);
   for (const level of ORDER) {
     for (let n = 0; n <= FIRST_RESOLUTION_STEP; n++) expect(params(level, n).resolution, level + " krok " + n + ": rozlišení se ještě nemění").toBe(1);
     expect(params(level, STEPS.length).resolution).toBeLessThan(0.75);
@@ -58,7 +61,7 @@ test("krátký zásek nic neubere; trvalý pokles ubírá v pořadí a rozlišen
   expect(log.map((x) => x[1])).toEqual([0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8]);
   expect(g.params().resolution, "po 24 s poklesu je rozlišení stále plné").toBe(1);
   expect(g.params().cosmetics).toBe(false);
-  run(g, [[44, 4]]);
+  run(g, [[44, 6]]);
   expect(g.params().resolution).toBeLessThan(1);
 });
 
@@ -78,7 +81,7 @@ test("velmi nízké FPS ubírá po dvou krocích a po vyčerpání kroků sníž
 
 test("po zotavení se kvalita vrací postupně a rozlišení jako první – obraz nezůstane rozmazaný", () => {
   const g = createGovernor("medium");
-  run(g, [[40, 20]]);
+  run(g, [[40, 22]]);
   const worst = g.state.pressure;
   expect(g.state.level).toBe("medium");
   expect(worst).toBe(STEPS.length);
@@ -130,4 +133,28 @@ test("při dlouhodobé rezervě zkusí vyšší úroveň; ruční režim se sám
   expect(q.params.pressure).toBe(0);
   for (let i = 0; i < 200; i++) q.frame(1 / 25, true); // 8 s při 25 FPS
   expect(q.params.pressure).toBeGreaterThan(0);
+});
+
+test("4.7.1: cukání při dobrém průměru (měření z telefonu: 56 FPS, 5 % snímků přes 25 ms) regulátor pozná", () => {
+  const g = createGovernor("medium");
+  // průměr 56 FPS je 93 % cíle – podle samotného průměru by se nedělo nic
+  run(g, [[56, 10]]);
+  expect(g.state.pressure, "bez pomalých snímků se nic neubírá").toBe(0);
+  // stejný průměr, ale 5 % pomalých snímků → každá dvě okna jeden krok, první je voda
+  for (let i = 0; i < 2; i++) g.feed(56, 60, 0.05);
+  expect(g.state.pressure).toBe(1);
+  expect(g.params()).toMatchObject({ water: 1, range: 130, resolution: 1 });
+  expect(g.state.lastChange).toContain("pěna a kaustiky vody");
+  // ojedinělý zásek (1 % pomalých snímků) nevadí a nebrání návratu… ale 3 % ano
+  const before = g.state.pressure;
+  for (let i = 0; i < 6; i++) g.feed(60, 60, 0.03);
+  expect(g.state.pressure, "3 % pomalých: ani dobré, ani špatné – beze změny").toBe(before);
+  for (let i = 0; i < 4; i++) g.feed(60, 60, 0.01);
+  expect(g.state.pressure, "po čtyřech čistých oknech se krok vrátí").toBe(0);
+  // správce počítá pomalé snímky sám: 19 snímků po 16,7 ms a jeden 33 ms = 5 %
+  const q = createQuality({ mode: "auto", device: { gpu: "Mali-G615 MC2", mobile: true, memory: 8, cores: 8 } });
+  expect(q.params.level).toBe("medium");
+  for (let i = 0; i < 2000; i++) q.frame(i % 20 === 0 ? 1 / 30 : 1 / 60, true);
+  expect(q.params.pressure, "po 35 s takového běhu je ubráno").toBeGreaterThan(0);
+  expect(q.params.water).toBeLessThan(2);
 });

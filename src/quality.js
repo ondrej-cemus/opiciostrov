@@ -6,13 +6,14 @@
 // dprCap: strop poměru pixelů; pixels: nejvyšší počet vykreslených pixelů;
 // shadowSize / shadowEvery: rozlišení stínové mapy a po kolika snímcích se obnovuje;
 // range: dohled v metrech (mlha a mizení vzdálených dekorací); fine: podíl dohledu pro drobné objekty;
-// plants: hustota podrostu 0–1; particles: násobek počtu částic; water: 1 = plná voda (kaustiky, příboj), 0 = základní;
+// plants: hustota podrostu 0–1; particles: násobek počtu částic;
+// water: 2 = plná voda (kaustiky, příbojová pěna), 1 = bez nich, 0 = lehká (méně vrstev vln a odlesků);
 // cosmetics: padající listí, stopa za surfem, kontaktní stíny, stíny kol; actors: dohled postav v metrech.
 export const LEVELS = {
   low: { name: "Nízká", dprCap: 0.8, pixels: 1_300_000, shadowSize: 512, shadowEvery: 4, range: 96, fine: 0.3, plants: 0.35, particles: 0.4, water: 0, cosmetics: false, actors: 34 },
-  medium: { name: "Střední", dprCap: 1, pixels: 2_600_000, shadowSize: 1024, shadowEvery: 3, range: 130, fine: 0.32, plants: 0.7, particles: 0.7, water: 1, cosmetics: true, actors: 44 },
-  high: { name: "Vysoká", dprCap: 1.6, pixels: 6_200_000, shadowSize: 1024, shadowEvery: 2, range: 166, fine: 0.34, plants: 1, particles: 1, water: 1, cosmetics: true, actors: 52 },
-  ultra: { name: "Ultra", dprCap: 2, pixels: 8_300_000, shadowSize: 2048, shadowEvery: 1, range: 200, fine: 0.4, plants: 1, particles: 1, water: 1, cosmetics: true, actors: 62 },
+  medium: { name: "Střední", dprCap: 1, pixels: 2_600_000, shadowSize: 1024, shadowEvery: 3, range: 130, fine: 0.32, plants: 0.7, particles: 0.7, water: 2, cosmetics: true, actors: 44 },
+  high: { name: "Vysoká", dprCap: 1.6, pixels: 6_200_000, shadowSize: 1024, shadowEvery: 2, range: 166, fine: 0.34, plants: 1, particles: 1, water: 2, cosmetics: true, actors: 52 },
+  ultra: { name: "Ultra", dprCap: 2, pixels: 8_300_000, shadowSize: 2048, shadowEvery: 1, range: 200, fine: 0.4, plants: 1, particles: 1, water: 2, cosmetics: true, actors: 62 },
 };
 export const ORDER = ["low", "medium", "high", "ultra"];
 export const MODES = ["auto", ...ORDER];
@@ -21,10 +22,13 @@ export const MODE_NAMES = { auto: "Automaticky", low: "Nízká", medium: "Střed
 // ---------- ubírání při poklesu výkonu ----------
 // Pořadí podle plánu: 1. vzdálené dekorace, 2. nejdražší kosmetické efekty, 3. částice,
 // 4. hustota vegetace, 5. kvalita vzdálených stínů, 6. teprve potom rozlišení.
+// 4.7.1: úplně první krok je příbojová pěna a kaustiky vody. Měření na telefonu (Mali-G615) ukázalo zadrhávání
+// u vody při lehké scéně; moře se počítá pro každý pixel a ubrání pěny je skoro neviditelné.
 export const STEPS = [
+  { key: "voda", label: "pěna a kaustiky vody", apply: (p) => { p.water = Math.min(p.water, 1); } },
   { key: "dekorace", label: "vzdálené dekorace", apply: (p) => { p.range *= 0.88; } },
   { key: "dekorace", label: "vzdálené dekorace", apply: (p) => { p.range *= 0.87; p.fine *= 0.88; p.actors *= 0.88; } },
-  { key: "efekty", label: "kosmetické efekty", apply: (p) => { p.cosmetics = false; p.water = 0; } },
+  { key: "efekty", label: "kosmetické efekty a vlny vody", apply: (p) => { p.cosmetics = false; p.water = 0; } },
   { key: "castice", label: "částice", apply: (p) => { p.particles *= 0.5; } },
   { key: "vegetace", label: "hustota vegetace", apply: (p) => { p.plants *= 0.65; } },
   { key: "vegetace", label: "hustota vegetace", apply: (p) => { p.plants *= 0.6; } },
@@ -62,6 +66,9 @@ export function startLevel({ gpu = "", mobile = false, memory = 0, cores = 0 } =
 // Vyhodnocuje se po oknech (WINDOW s). Hlídá průměrné FPS okna proti cíli (60 nebo obnovovací frekvence, je-li nižší).
 export const GOVERNOR = {
   window: 1.5, // délka měřicího okna v sekundách
+  slowFrame: 1.5, // snímek delší než 1,5× cílový čas je „pomalý“ (při 60 FPS nad 25 ms)
+  slowBad: 0.04, // 4 % a víc pomalých snímků v okně = špatné okno, i když je průměr dobrý (obraz cuká)
+  slowGood: 0.015, // dobré okno smí mít nejvýš 1,5 % pomalých snímků
   low: 0.8, // pod 80 % cíle se ubírá
   veryLow: 0.58, // pod 58 % cíle se ubírá o dva kroky
   high: 0.95, // nad 95 % cíle se vrací
@@ -88,13 +95,14 @@ export function createGovernor(level = "medium", options = {}) {
     target: 60,
   };
   const idx = () => ORDER.indexOf(s.level);
-  // fps: průměr okna; target: cílové FPS (60, nebo obnovovací frekvence displeje, je-li nižší)
-  function feed(fps, target = 60) {
+  // fps: průměr okna; target: cílové FPS; slow: podíl pomalých snímků v okně (0–1)
+  function feed(fps, target = 60, slow = 0) {
     s.windows++;
     s.target = target;
+    s.slow = slow;
     const ratio = fps / target;
     let changed = false;
-    if (ratio < o.low) {
+    if (ratio < o.low || slow >= o.slowBad) {
       s.good = 0;
       s.bad++;
       if (s.bad >= o.dropAfter) {
@@ -118,7 +126,7 @@ export function createGovernor(level = "medium", options = {}) {
         }
         s.bad = 0;
       }
-    } else if (ratio >= o.high) {
+    } else if (ratio >= o.high && slow <= o.slowGood) {
       s.bad = 0;
       s.good++;
       if (s.pressure > 0) {
@@ -164,7 +172,7 @@ export function createQuality({ mode = "auto", device = {}, onChange }) {
   let current = null,
     time = 0,
     frames = 0,
-    worst = 0;
+    slowFrames = 0;
   const m = { mode: MODES.includes(mode) ? mode : "auto" };
   function publish() {
     current = m.mode === "auto" ? governor.params() : params(m.mode, 0);
@@ -174,7 +182,7 @@ export function createQuality({ mode = "auto", device = {}, onChange }) {
   function setMode(next) {
     if (!MODES.includes(next)) return;
     m.mode = next;
-    time = frames = 0;
+    time = frames = slowFrames = 0;
     if (next === "auto") governor.reset(startLevel(device));
     publish();
   }
@@ -182,19 +190,20 @@ export function createQuality({ mode = "auto", device = {}, onChange }) {
   // active = hra běží a je vidět (v nabídce, při pauze a ve filmu se neměří).
   function frame(dt, active, refresh = 60) {
     if (!active || m.mode !== "auto") {
-      time = frames = 0;
+      time = frames = slowFrames = 0;
       return;
     }
     // jednorázový dlouhý snímek (načítání, přepnutí okna) se nepočítá jako pokles výkonu
     if (dt > 0.5) return;
     time += dt;
     frames++;
-    worst = Math.max(worst, dt);
+    const target = Math.min(60, refresh);
+    if (dt > GOVERNOR.slowFrame / target) slowFrames++;
     if (time >= GOVERNOR.window) {
-      const fps = frames / time;
-      time = frames = 0;
-      worst = 0;
-      if (governor.feed(fps, Math.min(60, refresh))) publish();
+      const fps = frames / time,
+        slow = slowFrames / frames;
+      time = frames = slowFrames = 0;
+      if (governor.feed(fps, target, slow)) publish();
     }
   }
   publish();
@@ -209,7 +218,7 @@ export function createQuality({ mode = "auto", device = {}, onChange }) {
     setMode,
     frame,
     resetWindow() {
-      time = frames = 0;
+      time = frames = slowFrames = 0;
     },
     describe() {
       const p = current,
