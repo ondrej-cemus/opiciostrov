@@ -1,5 +1,5 @@
 let backupURL=null;
-const GAME_VERSION="4.4.5";
+const GAME_VERSION="4.4.6";
 // Fixed coordinates keep the original village and its saved positions intact.
 const realms = [
   ["Opičí ostrov", 0, 0, 0x68b843, 0x39844a, "Domov, safari a Gorilí hora"],
@@ -137,6 +137,7 @@ import { treeExtras, undergrowth, plantParts, createFallingLeaves } from "./vege
 import { rockLook, rockExtras } from "./rocks.js";
 import { hutParts, hutCrates, hutBench, hutColliders, propSpots } from "./huts.js";
 import { bodyParts, wheelParts, axles, steerAngle, CAR_COLORS, WHEEL_R, TRACK } from "./vehicles.js";
+import { createWaterFx } from "./water-fx.js";
 // 4.3.0: výškový opar se přidává do společné mlhy dřív, než se sestaví první materiál
 patchFog();
 const
@@ -3087,7 +3088,9 @@ function oceanMaterial(){
     vec3 r=reflect(-v,n);
     float fresnel=.052+.69*pow(1.-clamp(dot(n,v),.045,1.),5.);
     vec3 sky=mix(horizon,zenith,smoothstep(-.04,.82,r.y));
-    vec3 sea=mix(vec3(.055,.84,.64),vec3(.006,.305,.48),smoothstep(.15,4.85,depth));
+    // 4.4.6: tři odstíny podle hloubky – světlá mělčina, tyrkysová střední voda, tmavá hloubka
+    vec3 sea=mix(vec3(.11,.9,.7),vec3(.02,.62,.64),smoothstep(.1,1.5,depth));
+    sea=mix(sea,vec3(.006,.305,.48),smoothstep(1.2,4.85,depth));
     sea=mix(sea,vec3(.006,.105,.32),smoothstep(600.,9700.,distance2)*.74);
     vec3 rgb=mix(sea*(.98+.055*b+.065*a),sky,fresnel);
     float sparkle=pow(max(0.,dot(r,sunDir)),175.);
@@ -3102,7 +3105,8 @@ function oceanMaterial(){
     rgb=mix(rgb,vec3(.91,1.,1.),foam);
     float fog=1.-exp(-distance2*fogAmount*fogAmount);
     fog=1.-(1.-fog)*(1.-hazeAt(sqrt(distance2),seaPoint.y,fogAmount));
-    gl_FragColor=vec4(mix(rgb,horizon,fog),max(foam,.36+.64*smoothstep(.04,1.58,depth)));
+    // 4.4.6: průhlednější mělčina a měkká hrana vody u břehu (dřív voda končila ostrou čarou)
+    gl_FragColor=vec4(mix(rgb,horizon,fog),max(foam,(.26+.74*smoothstep(.04,1.7,depth))*smoothstep(0.,.07,depth)));
     #include <colorspace_fragment>
    }`
  });
@@ -3164,7 +3168,8 @@ const fx=(()=>{
   batch.visible=state==="play";
   if(!batch.visible)return;
   const isWet=surf||P.y<0;
-  if(isWet&&!wet)toss(1,21,P,.16);
+  // 4.4.6: při vstupu do vody víc kapek a kruh na hladině
+  if(isWet&&!wet){toss(1,34,P,.16);waterFx().ripple(P.x,P.z,1.2);waterFx().ripple(P.x,P.z,.6)}
   wet=isWet;
   const moving=moveX*moveX+moveZ*moveZ>.34;
   if(moving&&t>step){
@@ -5339,6 +5344,7 @@ function freshPlayer() {
 }
 function start(i, intro = false) {
   resetSmoothing();
+  waterFxSystem?.clear();
   const slot = i === 2 ? null : inspectSlot();
   if(i===0&&slot.raw!=null)return newAdventure();
   if (i === 1 && !slot.data) {
@@ -6491,6 +6497,9 @@ let behaviorWorld=null;
 // 4.3.0: nálady oblastí, obrysové světlo postav a kontaktní stíny (src/graphics.js)
 let lookSystem=null;
 function look(){return lookSystem??=(terrainDetail(),createLook({scene,sun,fill,skyUniforms,modelMaterial,realms,trees,rocks,height}))}
+// 4.4.6: stopa za surfem a kruhy na hladině (jedna síť, kreslí se jen když je vidět)
+let waterFxSystem=null;
+function waterFx(){return waterFxSystem??=createWaterFx(scene,breeze)}
 // 4.4.1: padající listí pod korunami stromů (jedno volání kreslení, pohyb ve vertex shaderu)
 let leafSystem=null;
 function fallingLeaves(){return leafSystem??=createFallingLeaves(scene)}
@@ -7521,7 +7530,9 @@ function frame(now) {
     atmosphere(eye);
     chronicle.world();lightCycle();fx.update(dt);
     {const q=state==="play"?P:eye;look().apply(q.x,q.z,dt,water.material.uniforms.fogAmount);
-     const w=look().moodAt(q.x,q.z);fallingLeaves().update(q.x,q.y,q.z,t,dt,w.jungle,w.blossom,skyUniforms.night.value,renderer.domElement.height)}
+     const w=look().moodAt(q.x,q.z);fallingLeaves().update(q.x,q.y,q.z,t,dt,w.jungle,w.blossom,skyUniforms.night.value,renderer.domElement.height);
+     // v nabídce hráč ještě neexistuje – efekt jen doznívá
+     if(state==="play")waterFx().update(dt,P.x,P.z,surf?2:P.y<0&&height(P.x,P.z)<-.2?1:0,skyUniforms.night.value);else waterFx().update(dt,0,0,0,skyUniforms.night.value)}
     details(eye);
     weather(eye);
     side.draw(eye);

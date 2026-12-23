@@ -29,6 +29,7 @@ const shots = [
   ["20-kamen-doma", 0, 0, 0, 2, 20, "rock0"], ["21-kamen-sopka", 0, 0, 0, 2, 20, "rock1"], ["22-kamen-stity", 0, 0, 0, 2, 20, "rock2"], ["23-kamen-duny", 0, 0, 0, 2, 20, "rock7"], ["24-kamen-laguna", 0, 0, 0, 2, 20, "rock5"], ["25-kamen-houby", 0, 0, 0, 2, 20, "rock6"],
   ["26-altan-zvenku", 0, 0, 0, 0, 20, "hut0"], ["27-altan-uvnitr", -6, 22.6, 3.14, 2, 20], ["28-altan-zezadu", 0, 0, 0, 0, 20, "hutb0"], ["29-altan-laguna", 0, 0, 0, 0, 20, "hut5"],
   ["30-auto", 0, 0, 0, 2, 20, "car1"], ["31-autobus", 0, 0, 0, 2, 20, "car0"], ["32-auto-zepredu", 0, 0, 0, 2, 20, "carf2"],
+  ["33-surf", 0, 0, 0.5, 3, 20, "surf"], ["34-surf-zblizka", 0, 0, 2.4, 0, 20, "surf"],
   ["14-vesnice-vecer", 0, 17, 0.4, 0, 250], ["15-vesnice-noc", 0, 17, 0.4, 0, 500], ["16-opice-zblizka", 0, 17, 2.2, 2, 20],
 ];
 for (const [name, x, z, dir, v, time, where] of shots) {
@@ -46,6 +47,7 @@ for (const [name, x, z, dir, v, time, where] of shots) {
     if(w.startsWith("spawn")){const a=realms[+w.slice(5)];x=a.spawn.x;z=a.spawn.z}
     P.set(x,height(x,z),z);ground=true;vy=0;mode="";ride=null;p.time=${time};yaw=(w.startsWith("rock")||w.startsWith("hut")||w.startsWith("car")?Math.atan2(window.__lookAt[0]-x,window.__lookAt[1]-z)+PI:${dir})+(w==="peakview"?Math.atan2(-x,-z)+PI:w==="shore"?0:0)+(w.startsWith("spawn")?Math.atan2(realms[+w.slice(5)].x-x,realms[+w.slice(5)].z-z)+PI:0);
     player.rotation.y=PI+yaw;view=${v};first=false;pitch=views[${v}][2];zoom=1;nearby();camera(true);
+    if(w==="surf"){let sea=null;for(let x=-300;x<=300&&!sea;x+=12)for(let z=-300;z<=300&&!sea;z+=12){if(hypot(x,z)<90)continue;for(let d=0;d<8&&!sea;d++){const f=d*PI/4;let ok=true;for(let k=-6;k<=75;k+=3)if(height(x+sin(f)*k,z+cos(f)*k)>-1.5){ok=false;break}if(ok)sea=[x,z,f]}}P.set(sea[0],.3,sea[1]);yaw=sea[2]+PI;player.rotation.y=PI+yaw;nearby();camera(true);keys.KeyW=1;for(let i=0;i<130;i++)tick(prev+16);keys.KeyW=0;camera(true)}
     for(let i=0;i<4;i++)tick(prev+16)}`);
   await page.screenshot({ path: `${out}/${name}.jpg`, type: "jpeg", quality: 82 });
 }

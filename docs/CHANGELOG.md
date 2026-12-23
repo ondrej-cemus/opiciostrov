@@ -1,6 +1,16 @@
 # Změny
 
-## 4.4.5 – detailní prostředí 5/6: vozidla (vývoj)
+## 4.4.6 – detailní prostředí 6/6: voda (vývoj)
+- Nový modul `src/water-fx.js`. Herní pravidla vody (plavání, surf, rychlosti) beze změny.
+- Stopa za surfem: pěnové V za prknem, rozšiřuje se a do 3,4 s dozní (v testu 45 m dlouhá). Plavec má kratší a slabší.
+- Vstup do vody: dva kruhy na hladině a víc kapek (21 → 34). Stojící plavec dělá občas kruh.
+- Moře: tři odstíny podle hloubky (světlá mělčina, tyrkysová střední voda, tmavá hloubka), průhlednější mělčina,
+  měkká hrana vody u břehu místo ostré čáry.
+- Barva podle hloubky, pěna u břehů, příboj, kaustiky a odlesky slunce hra už měla – ponecháno, jen doladěno výše.
+- Výkon: stopa a kruhy jsou jedna síť o 88 vrcholech, +1 volání kreslení jen když je co kreslit; na souši se
+  nekreslí nic. Shader moře nemá žádnou novou smyčku.
+
+## 4.4.5 – detailní prostředí 5/6: vozidla
 - Nový modul `src/vehicles.js`. Autobus a 4 auta; kolizní rozměry vozidel (půlšířka 1,15 m, střecha 2 m) beze změny,
   na střechu se dá dál vyskočit a svézt.
 - Karoserie: nárazníky, maska, zadní světla, značky, boční pruh, lemy podběhů, spáry dveří a kliky, zrcátka;
