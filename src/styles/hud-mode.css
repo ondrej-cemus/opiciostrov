@@ -40,3 +40,6 @@
 /* 4.8.3: deník – co, kam a proč */
 #saga .now{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:baseline;background:#082938cc;border:1px solid #ffc95e77;border-radius:14px;padding:10px 14px;margin:0 0 18px;text-align:left}
 #saga .now b{color:#ffdc67;font-weight:400}
+
+/* 4.8.5: volba v Nastavení – pás kompasu lze vypnout */
+#hud.noCompass #compass{display:none}
