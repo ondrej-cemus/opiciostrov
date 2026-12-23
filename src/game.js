@@ -1,5 +1,5 @@
 let backupURL=null;
-const GAME_VERSION="4.8.0";
+const GAME_VERSION="4.8.1";
 // Fixed coordinates keep the original village and its saved positions intact.
 const realms = [
   ["Opičí ostrov", 0, 0, 0x68b843, 0x39844a, "Domov, safari a Gorilí hora"],
@@ -139,6 +139,7 @@ import { hutParts, hutCrates, hutBench, hutColliders, propSpots } from "./huts.j
 import { bodyParts, wheelParts, axles, steerAngle, CAR_COLORS, WHEEL_R, TRACK } from "./vehicles.js";
 import { createWaterFx } from "./water-fx.js";
 import { createQuality, MODES, MODE_NAMES, LEVELS } from "./quality.js";
+import { LOOK_KEY, FIELDS, PALETTE, DEFAULT_LOOK, sanitizeLook, applyChoice, choiceCode, randomLook, furColor, skinColor, scarfColors, hatParts, glassesParts, earParts, packParts as backpackParts, partKeys } from "./look.js";
 import { createHudMode, createCombo, dangerArrow, promptHTML, placeLabel, HUD } from "./hud-mode.js";
 // 4.3.0: výškový opar se přidává do společné mlhy dřív, než se sestaví první materiál
 patchFog();
@@ -333,13 +334,17 @@ const land = group(),
   brown = 0x713919,
   cream = 0xffbd76,
   black = 0x23131a;
-function monkey(l = 0) {
+// 4.8.1: barvy kožichu podle stupně jsou vytažené ven, aby je uměl přebarvit vzhled opice
+const MONKEY_FUR = [
+  0x94421e, 0xaa5021, 0x84381a, 0x753120, 0x482828, 0x413742, 0x292739,
+  0x484755, 0x26202c, 0xe68b12,
+];
+const monkeySkin = (l) => (l >= 5 ? 0xbe8a70 : cream);
+// tag odliší sloučenou geometrii hráčovy opice ("h") od opic ve světě – přebarvení hráče je nesmí změnit
+function monkey(l = 0, tag = "") {
   let o = group(),
-    fur = [
-      0x94421e, 0xaa5021, 0x84381a, 0x753120, 0x482828, 0x413742, 0x292739,
-      0x484755, 0x26202c, 0xe68b12,
-    ][l],
-    skin = l >= 5 ? 0xbe8a70 : cream;
+    fur = MONKEY_FUR[l],
+    skin = monkeySkin(l);
   o.scale.setScalar(0.78 + l * 0.145);
   let body = group(o, 0, 0.81, 0),
     head = group(body, 0, 0.68, 0.04),
@@ -379,7 +384,7 @@ function monkey(l = 0) {
           j ? 0.061 : 0.096,
           0.076,
         );
-      if(j)packParts(lower,"shin"+l);
+      if(j)packParts(lower,"shin"+l+tag);
       limbs.push(a);
     }
   }
@@ -415,10 +420,10 @@ function monkey(l = 0) {
     stick(tail, fur, prev, q, 0.06);
     prev = q;
   }
-  packParts(head, "head" + l, [o.mouth]);
-  packParts(body, "body" + l);
-  packParts(tail, "tail" + l);
-  limbs.forEach((limb, i) => packParts(limb, "limb" + l + "-" + (i % 2)));
+  packParts(head, "head" + l + tag, [o.mouth]);
+  packParts(body, "body" + l + tag);
+  packParts(tail, "tail" + l + tag);
+  limbs.forEach((limb, i) => packParts(limb, "limb" + l + "-" + (i % 2) + tag));
   return Object.assign(o, { head, body, tail, limbs });
 }
 function animate(o, t, v = 0, mode = "", phase=t*(6+v)) {
@@ -865,10 +870,11 @@ const names = [
 for (let i = 0; i < 6; i++)
   pals.push(place(monkey(i % 3), trees[i].x + 2, trees[i].z));
 // 4.4.5: díly popsané v místních souřadnicích (src/vehicles.js) → sítě v zadané skupině
+const rimGeo = new T.TorusGeometry(1, 0.14, 6, 14); // 4.8.1: obroučky brýlí
 function buildParts(parent,parts){
   for(const q of parts){
     if(q.kind==="stick"){stick(parent,q.color,V(q.from[0],q.from[1],q.from[2]),V(q.to[0],q.to[1],q.to[2]),q.r);continue}
-    const o=mesh(parent,q.kind==="box"?cube:q.kind==="ball"?sphere:q.kind==="rod"?rod:smallRock,q.color,q.x,q.y,q.z,q.w,q.h,q.d);
+    const o=mesh(parent,q.kind==="box"?cube:q.kind==="ball"?sphere:q.kind==="rod"?rod:q.kind==="cone"?cone:q.kind==="ring"?rimGeo:smallRock,q.color,q.x,q.y,q.z,q.w,q.h,q.d);
     if(q.rotX)o.rotation.x=q.rotX;if(q.rotY)o.rotation.y=q.rotY;if(q.rotZ)o.rotation.z=q.rotZ;
   }
 }
@@ -1036,7 +1042,7 @@ for (let i = 0; i < 24; i++) {
   birds.push(o);
 }
 // Foreground for the title scene
-const hero = monkey(),
+const hero = monkey(0, "h"),
   stage = group();
 stage.add(hero);
 hero.scale.setScalar(1.72);
@@ -2466,9 +2472,10 @@ function scarf(o) {
   const collar = mesh(o.body, collarGeo, 0xe83321, 0, 0.313, 0);
   collar.rotation.x = PI / 2;
   collar.scale.x = o === hero ? 1 : 1 + 0.32 * (o.scale.x - 0.78);
-  poly(o.body, 0xffb636, 0.26, 0.312, -0.32, 0.106, 0.1, 0.11);
+  const knot = poly(o.body, 0xffb636, 0.26, 0.312, -0.32, 0.106, 0.1, 0.11);
+  o.scarfParts = [collar, knot]; // 4.8.1: vzhled opice umí šálu schovat a přebarvit
   for (let i = 0; i < 2; i++)
-    poly(
+    o.scarfParts[2 + i] = poly(
       o.body,
       i ? 0xf33825 : 0xd71816,
       0.34 + i * 0.074,
@@ -2477,7 +2484,9 @@ function scarf(o) {
       0.08,
       0.23,
       0.041,
-    ).rotation.z = i ? 0.69 : 0.29;
+    );
+  o.scarfParts[2].rotation.z = 0.29;
+  o.scarfParts[3].rotation.z = 0.69;
 }
 scarf(hero);
 for (let a of trees) {
@@ -3502,6 +3511,7 @@ const chronicle = (() => {
     if(player.diadem)player.head.remove(player.diadem);
     player.diadem=crowns[+(stars()===8)];
     player.head.add(player.diadem);
+    outfitVisibility();
   }
   function target() {
     if (p.crowned) return ids.find((i) => !p.stars[i - 1]) ?? 0;
@@ -5057,8 +5067,156 @@ function action(s, d = 0.4) {
   until = t + d;
 }
 const heroes=Array.from({length:levels.length},(_,i)=>{
- const actor=monkey(i);scarf(actor);scene.remove(actor);return actor;
+ const actor=monkey(i,"h");scarf(actor);scene.remove(actor);return actor;
 });
+// ---------- 4.8.1: vzhled opice (jen kosmetika; data a výpočty v src/look.js) ----------
+let outfit = sanitizeLook(readStored(LOOK_KEY));
+const tintFrom = [new T.Color(), new T.Color()], tintTo = [new T.Color(), new T.Color()];
+const lookMat = (c, g) => (mats[c] ??= new T.MeshLambertMaterial({ color: c, flatShading: g !== sphere }));
+// přebarví sloučenou geometrii hráčovy opice daného stupně; vychází vždy z původních barev
+function tintLevel(lv) {
+  tintFrom[0].set(MONKEY_FUR[lv]); tintFrom[1].set(monkeySkin(lv));
+  tintTo[0].set(furColor(MONKEY_FUR[lv], outfit.fur)); tintTo[1].set(skinColor(monkeySkin(lv), outfit.skin, lv >= 5));
+  for (const key of ["head" + lv, "body" + lv, "tail" + lv, "shin" + lv, "limb" + lv + "-0", "limb" + lv + "-1"]) {
+    const g = bakedModels.get(key + "h");
+    if (!g) continue;
+    const c = g.attributes.color, base = (g.userData.rgb0 ??= Float32Array.from(c.array));
+    for (let i = 0; i < c.count; i++) {
+      const r = base[i * 3], gr = base[i * 3 + 1], b = base[i * 3 + 2];
+      let to = null;
+      for (let k = 0; k < 2; k++) {
+        const f = tintFrom[k];
+        if (abs(f.r - r) + abs(f.g - gr) + abs(f.b - b) < 1e-4) to = tintTo[k];
+      }
+      c.setXYZ(i, to ? to.r : r, to ? to.g : gr, to ? to.b : b);
+    }
+    c.needsUpdate = true;
+  }
+}
+function tintScarf(actor) {
+  const parts = actor.scarfParts;
+  if (!parts) return;
+  const [collar, light, dark] = scarfColors(outfit.scarfColor), colors = [collar, 0xffb636, dark, light];
+  parts.forEach((m, i) => { m.visible = !!outfit.scarf; m.material = lookMat(colors[i], m.geometry); });
+}
+// doplňky: každý je jedna sloučená síť (jedno volání kreslení), stejná volba sdílí geometrii
+function dress(actor, lv, shadow) {
+  const keys = partKeys(outfit, lv), worn = (actor.outfit ??= {});
+  const make = {
+    hat: () => hatParts(outfit.hat, outfit.hatColor, lv > 7), glasses: () => glassesParts(outfit.glasses, outfit.glassesColor),
+    ear: () => earParts(outfit.ear, outfit.earColor), pack: () => backpackParts(outfit.pack, outfit.packColor, lv),
+  };
+  for (const k in keys) {
+    const old = worn[k];
+    if (old && old.userData.key === keys[k]) continue;
+    if (old) old.removeFromParent();
+    worn[k] = null;
+    if (!keys[k]) continue;
+    const g = new T.Group();
+    buildParts(g, make[k]());
+    const m = packParts(g, keys[k]);
+    m.userData.key = keys[k];
+    m.castShadow = shadow;
+    (k === "pack" ? actor.body : actor.head).add(m);
+    worn[k] = m;
+  }
+}
+// odměny ze Šatníku a koruna mají přednost: čepici schovají, maska schová i brýle
+function outfitVisibility() {
+  if (!player?.outfit) return;
+  const reward = !!player.headwear, crown = !!(player.diadem && player.diadem.visible);
+  if (player.outfit.hat) player.outfit.hat.visible = !reward && !crown;
+  if (player.outfit.glasses) player.outfit.glasses.visible = !(reward && p.side?.hat === 2);
+}
+const outfitView = { canvas: null, renderer: null, scene: null, cam: null, actor: null, actors: [], level: 0, failed: false };
+function applyOutfit() {
+  for (let i = 0; i < heroes.length; i++) { tintLevel(i); tintScarf(heroes[i]); dress(heroes[i], i, true); }
+  tintScarf(hero); dress(hero, 0, false);
+  for (let i = 0; i < outfitView.actors.length; i++) if (outfitView.actors[i]) { tintScarf(outfitView.actors[i]); dress(outfitView.actors[i], i, false); }
+  outfitVisibility();
+}
+applyOutfit();
+function outfitOpen() { return !!outfitView.canvas?.isConnected && !$("panel").hidden; }
+function outfitActor(lv) {
+  const v = outfitView;
+  if (!v.renderer && !v.failed) {
+    v.canvas = document.createElement("canvas");
+    v.canvas.id = "outfitView";
+    v.canvas.setAttribute("aria-hidden", "true");
+    try {
+      v.renderer = new T.WebGLRenderer({ canvas: v.canvas, antialias: true, alpha: true });
+      v.renderer.setPixelRatio(min(devicePixelRatio || 1, 2));
+      v.renderer.setSize(220, 250, false);
+      v.scene = new T.Scene();
+      const light = new T.DirectionalLight(0xffedc3, 2.1);
+      light.position.set(2.5, 4, 5);
+      v.scene.add(light, new T.HemisphereLight(0xdcf3ff, 0xffc6ac, 1.47));
+      v.cam = new T.PerspectiveCamera(30, 220 / 250, 0.1, 40);
+      v.cam.position.set(0, 1.45, 5.7);
+      v.cam.lookAt(0, 1.2, 0);
+    } catch {
+      v.failed = true; v.renderer = null; // bez druhého kontextu zůstane výběr funkční, jen bez náhledu
+    }
+  }
+  if (!v.renderer) return null;
+  if (v.actor) v.scene.remove(v.actor);
+  let a = v.actors[lv];
+  if (!a) {
+    a = v.actors[lv] = monkey(lv, "h");
+    scarf(a);
+    scene.remove(a);
+    a.scale.setScalar(1);
+    tintScarf(a); dress(a, lv, false);
+  }
+  v.level = lv; v.actor = a;
+  a.rotation.y = 0.5;
+  v.scene.add(a);
+  return a;
+}
+function outfitDraw(dt = 0) {
+  const v = outfitView;
+  if (!v.renderer || !v.actor) return;
+  v.actor.rotation.y += dt * 0.7;
+  v.renderer.render(v.scene, v.cam);
+}
+function outfitOptions() {
+  const lv = outfitView.level, hex = (c) => "#" + c.toString(16).padStart(6, "0");
+  let h = "";
+  FIELDS.forEach((f, fi) => {
+    if (f.needs && !outfit[f.needs]) return;
+    h += "<h3>" + f.title + '</h3><div class="' + (f.kind ? "swatches" : "styles") + '" role="group" aria-label="' + f.title + '">';
+    f.options.forEach((name, i) => {
+      const color = f.kind === "color" ? PALETTE[i][1] : f.kind === "fur" ? furColor(MONKEY_FUR[lv], i) : f.kind === "skin" ? skinColor(monkeySkin(lv), i, lv >= 5) : null;
+      h += '<button data-action="outfit:' + choiceCode(fi, i) + '" aria-pressed="' + (outfit[f.id] === i) + '"' +
+        (color === null ? ">" + name : ' class="swatch" data-c="' + hex(color) + '" aria-label="' + name + '" title="' + name + '">') + "</button>";
+    });
+    h += "</div>";
+  });
+  return h;
+}
+function outfitRefresh(problem = "") {
+  const box = $("outfitOptions");
+  if (!box) return;
+  box.innerHTML = outfitOptions();
+  for (const el of box.querySelectorAll("[data-c]")) el.style.setProperty("--c", el.dataset.c);
+  const covered = player && state !== "menu" && outfit.hat && (player.headwear ? "Čepici teď zakrývá odměna ze Šatníku (Výzvy a odměny)." : player.diadem?.visible ? "Čepici teď zakrývá koruna." : "");
+  $("outfitNote").textContent = problem || covered || (outfitView.failed ? "Náhled se nepodařilo spustit, volby ale fungují." : "");
+  outfitDraw();
+}
+function setOutfit(next) {
+  outfit = sanitizeLook(next);
+  const problem = writeStored(LOOK_KEY, JSON.stringify(outfit));
+  applyOutfit();
+  outfitRefresh(problem ? "Vzhled se nepodařilo uložit: " + problem : "");
+}
+function outfitPage() {
+  const lv = state === "play" || state === "pause" ? l : 0;
+  page("Vzhled opice", '<div id="outfit"><div id="outfitStage"></div><p id="outfitNote" role="status"></p><div class="outfitTools">' +
+    btn("Náhodně", "outfitRandom") + btn("Výchozí", "outfitReset") + '</div><div id="outfitOptions"></div></div>');
+  if (outfitActor(lv)) $("outfitStage").append(outfitView.canvas);
+  else outfitView.level = lv;
+  outfitRefresh();
+}
 function evolve() {
   let next = levels.filter((a) => p.b >= a).length - 1;
   if (next === l && player) return;
@@ -5511,6 +5669,7 @@ function page(title, body = "") {
       '<button class="library" data-action="library">Uložené hry a zálohy</button></div><hr><div class="pauseGrid">' +
       btn("Výzvy a odměny","extras")+
       btn("Režim focení","startPhoto")+
+      btn("Vzhled opice","outfit")+
       (free ? "" : btn("Deník výpravy", "chronicle.book")) +
       ["Souostroví", "Mapa", "Inventář", "Návod", "Nastavení","Hudba"]
         .map((a) =>
@@ -7177,6 +7336,7 @@ const side=(()=>{
   for(let i=1;i<wear.length;i++)wear[i].removeFromParent();
   if(player.diadem)player.diadem.visible=!s.hat;
   player.headwear=s.hat&&unlocked(s,s.hat)?wear[s.hat]:null;if(player.headwear){player.headwear.position.y=0;player.head.add(player.headwear)}
+  outfitVisibility();
  }
  function buildHat(i){
    const g=new T.Group();
@@ -7518,6 +7678,7 @@ function frame(now) {
   // 4.7.0: regulátor grafiky měří skutečný čas snímku; jen když hra běží (ne nabídka, pauza, film, fotorežim)
   graphics.frame((now - prev) / 1000, state === "play" && !cinema && !photo && !chronicle.visible());
   if (qualityDirty) applyQuality();
+  if (outfitView.actor && outfitOpen()) outfitDraw(clamp((now - prev) / 1000, 0, .12)); // 4.8.1: náhled vzhledu se otáčí
   let dt = clamp((now - prev) / 1000,0,.12);
   prev = now;
   frameTime = dt;
@@ -8388,6 +8549,8 @@ const actions=new Map(Object.entries({
  invert:()=>{invertY=!invertY;storeSetting("flip",+invertY);page("Nastavení")},
  soundSetting:()=>{mute();page("Nastavení")},
  diagnostics:()=>diagnostics.toggle(),
+ outfit:code=>{if(code===undefined)return outfitPage();const next=applyChoice(outfit,code);if(next)setOutfit(next)},
+ outfitRandom:()=>setOutfit(randomLook()),outfitReset:()=>setOutfit(DEFAULT_LOOK),
  graphics:i=>{const m=MODES[i];if(!m)return;graphics.setMode(m);writeStored("opiceGrafika",m);page("Nastavení")},
  haptics:()=>{haptics=!haptics;storeSetting("haptics",+haptics);buzz(28);page("Nastavení")}
 }));
