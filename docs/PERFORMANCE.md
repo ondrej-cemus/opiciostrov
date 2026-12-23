@@ -68,8 +68,8 @@ hra 4.2.7 běžela s hardwarovou akcelerací; FPS se tam nepodařilo změřit (p
 
 ## Detailní prostředí 4.4.0–4.4.1 (testy `teren.spec.js`, `vegetace.spec.js`)
 
-| Údaj (vesnice, pohled Za zády) | 4.3.0 | 4.4.0 terén | 4.4.1 vegetace | 4.4.2 kameny | 4.4.4 altány | Stav |
-|---|---|---|---|---|---|---|
-| Volání kreslení | 272 | 272 | 272 (+1, když padá listí) | 272 (+1) | 272 (+1) | OVĚŘENO |
-| Trojúhelníky | 373 410 | 373 410 | 413 090 | 421 230 | 425 918 | OVĚŘENO |
-| FPS na skutečné grafické kartě | – | – | – | – | neměřeno | NEOVĚŘENO |
+| Údaj (vesnice, pohled Za zády) | 4.3.0 | 4.4.0 terén | 4.4.1 vegetace | 4.4.2 kameny | 4.4.4 altány | 4.4.5 vozidla | Stav |
+|---|---|---|---|---|---|---|---|
+| Volání kreslení | 272 | 272 | 272 (+1, když padá listí) | 272 (+1) | 272 (+1) | 274 (+1) | OVĚŘENO |
+| Trojúhelníky | 373 410 | 373 410 | 413 090 | 421 230 | 425 918 | 435 590 | OVĚŘENO |
+| FPS na skutečné grafické kartě | – | – | – | – | – | neměřeno | NEOVĚŘENO |

@@ -28,6 +28,7 @@ const shots = [
   ["17-vyhled-z-hory", 0, 0, 0, 0, 20, "peakview"], ["18-pres-more", 0, 0, 0, 0, 20, "shore"], ["19-vyhled-laguna", 0, 0, 0, 4, 20, "spawn5"],
   ["20-kamen-doma", 0, 0, 0, 2, 20, "rock0"], ["21-kamen-sopka", 0, 0, 0, 2, 20, "rock1"], ["22-kamen-stity", 0, 0, 0, 2, 20, "rock2"], ["23-kamen-duny", 0, 0, 0, 2, 20, "rock7"], ["24-kamen-laguna", 0, 0, 0, 2, 20, "rock5"], ["25-kamen-houby", 0, 0, 0, 2, 20, "rock6"],
   ["26-altan-zvenku", 0, 0, 0, 0, 20, "hut0"], ["27-altan-uvnitr", -6, 22.6, 3.14, 2, 20], ["28-altan-zezadu", 0, 0, 0, 0, 20, "hutb0"], ["29-altan-laguna", 0, 0, 0, 0, 20, "hut5"],
+  ["30-auto", 0, 0, 0, 2, 20, "car1"], ["31-autobus", 0, 0, 0, 2, 20, "car0"], ["32-auto-zepredu", 0, 0, 0, 2, 20, "carf2"],
   ["14-vesnice-vecer", 0, 17, 0.4, 0, 250], ["15-vesnice-noc", 0, 17, 0.4, 0, 500], ["16-opice-zblizka", 0, 17, 2.2, 2, 20],
 ];
 for (const [name, x, z, dir, v, time, where] of shots) {
@@ -41,8 +42,9 @@ for (const [name, x, z, dir, v, time, where] of shots) {
     if(w==="shore"){x=0;for(z=-60;z>-110&&height(x,z)>1.4;z-=1);z+=3}
     if(w.startsWith("rock")){const id=+w.slice(4),c=realms[id],list=rocks.filter(q=>region(q.x,q.z).id===id&&hypot(q.x-c.spawn.x,q.z-c.spawn.z)>8&&!trees.some(t=>hypot(t.x-q.x,t.z-q.z)<5)).sort((a,b)=>hypot(a.x-c.spawn.x,a.z-c.spawn.z)-hypot(b.x-c.spawn.x,b.z-c.spawn.z));const q=list[0];x=q.x-1.4;z=q.z-2.4;window.__lookAt=[q.x+1.6,q.z-.9]}
     if(w.startsWith("hut")){const back=w[3]==="b",q=huts.filter(q=>region(q.x,q.z).id===+w.slice(back?4:3))[0];x=q.x+(back?-6:5.5);z=q.z+(back?-8.5:8);window.__lookAt=[q.x,q.z]}
+    if(w.startsWith("car")){const f=w[3]==="f",c=cars[+w.slice(f?4:3)].o,r=c.rotation.y,side=f?[sin(r)*6+cos(r)*3.4,cos(r)*6-sin(r)*3.4]:[cos(r)*6.2-sin(r)*3,-sin(r)*6.2-cos(r)*3];x=c.position.x+side[0];z=c.position.z+side[1];window.__lookAt=[c.position.x+sin(r)*2.6,c.position.z+cos(r)*2.6]}
     if(w.startsWith("spawn")){const a=realms[+w.slice(5)];x=a.spawn.x;z=a.spawn.z}
-    P.set(x,height(x,z),z);ground=true;vy=0;mode="";ride=null;p.time=${time};yaw=(w.startsWith("rock")||w.startsWith("hut")?Math.atan2(window.__lookAt[0]-x,window.__lookAt[1]-z)+PI:${dir})+(w==="peakview"?Math.atan2(-x,-z)+PI:w==="shore"?0:0)+(w.startsWith("spawn")?Math.atan2(realms[+w.slice(5)].x-x,realms[+w.slice(5)].z-z)+PI:0);
+    P.set(x,height(x,z),z);ground=true;vy=0;mode="";ride=null;p.time=${time};yaw=(w.startsWith("rock")||w.startsWith("hut")||w.startsWith("car")?Math.atan2(window.__lookAt[0]-x,window.__lookAt[1]-z)+PI:${dir})+(w==="peakview"?Math.atan2(-x,-z)+PI:w==="shore"?0:0)+(w.startsWith("spawn")?Math.atan2(realms[+w.slice(5)].x-x,realms[+w.slice(5)].z-z)+PI:0);
     player.rotation.y=PI+yaw;view=${v};first=false;pitch=views[${v}][2];zoom=1;nearby();camera(true);
     for(let i=0;i<4;i++)tick(prev+16)}`);
   await page.screenshot({ path: `${out}/${name}.jpg`, type: "jpeg", quality: 82 });

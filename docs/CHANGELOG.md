@@ -1,6 +1,21 @@
 # Změny
 
-## 4.4.4 – detailní prostředí 4/6: domky a altány (vývoj)
+## 4.4.5 – detailní prostředí 5/6: vozidla (vývoj)
+- Nový modul `src/vehicles.js`. Autobus a 4 auta; kolizní rozměry vozidel (půlšířka 1,15 m, střecha 2 m) beze změny,
+  na střechu se dá dál vyskočit a svézt.
+- Karoserie: nárazníky, maska, zadní světla, značky, boční pruh, lemy podběhů, spáry dveří a kliky, zrcátka;
+  auta mají zahrádku (nižší než 8 cm), autobus schůdek a ceduli linky na čele střechy. Každé auto má jinou barvu.
+- Okna jsou otevřená a je vidět dovnitř: palubní deska, volant, sedadla, řidič v čepici; v autobusu pět řad sedadel,
+  madlo a čtyři cestující ve slamácích (stejný styl jako turisté ve vesnici).
+- Kola: pneumatika, disk a paprsky. Točí se přesně podle ujeté dráhy (poměr 1,00), stojící vozidlo jimi netočí.
+  Přední kola se natáčejí do zatáčky (6–13° podle vozidla a místa na okruhu).
+- Kontakt s terénem: každé kolo stojí na zemi pod sebou (odchylka 0 m), karoserie se podle kol mírně naklání
+  (nejvýš 4°) a při brzdění předkloní.
+- Výkon: všech 20 kol kreslí jedna instancovaná síť – volání kreslení ve vesnici 272 → 274 (kola + jejich stín),
+  trojúhelníky 425 918 → 435 590 (+2,3 %). Rozpočet volání ve starších testech (kameny, altány) zvýšen z 272 na 274.
+- Kompromis: kola průhledného vozidla (když zakryje kameru) se skryjí, místo aby zprůhledněla.
+
+## 4.4.4 – detailní prostředí 4/6: domky a altány
 - Nový modul `src/huts.js`. Všech 10 altánů (4 ve vesnici, 6 na Perlové laguně); původní zdi (1 625) a plošiny (323)
   beze změny, otisk rozložení světa sedí.
 - Konstrukce: trámy po obvodu, vzpěry, krokve k vrcholu, spoje na hlavách a patách sloupů, prkna podlahy, čelní lišty.
