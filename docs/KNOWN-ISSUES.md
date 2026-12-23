@@ -96,3 +96,11 @@ Priorita: P0 = nejvyšší. Cílová verze podle ROADMAP.md.
 | P2 | Značka cíle může ležet pod prvky HUD při horním okraji; horních 19 % obrazu se proto nezobrazuje | známý kompromis |
 | P3 | Věty „Proč“ jsou obecné podle stavu výpravy, ne psané zvlášť pro každý ostrov | PLÁNOVÁNO |
 | P3 | Vzhled posouzen jen ze softwarově kreslených snímků | NEOVĚŘENO na telefonu |
+
+## Po 4.8.4
+
+| Priorita | Problém | Stav |
+|---|---|---|
+| P3 | Popisy předmětů v `src/inventory.js` jsou psané ručně podle kódu hry; při změně chování předmětu je nutné upravit i popis (test hlídá jen banán) | RIZIKO |
+| P3 | Obrazovka se dál jmenuje „Inventář“, tlačítko v HUD „Batoh“ | známá nejednotnost |
+| P3 | Štítek „nejnovější“ se řídí časem zařízení při uložení; po posunu hodin může označit jinou pozici | známý kompromis |
