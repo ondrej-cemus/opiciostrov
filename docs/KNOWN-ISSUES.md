@@ -47,3 +47,13 @@ Priorita: P0 = nejvyšší. Cílová verze podle ROADMAP.md.
 | P1 | Do krajních hrotů krystalů a čedičových věží šlo vejít | OPRAVENO 4.4.3 (OVĚŘENO testem: 0 průchodů z 81; širší běh 0 z 269) |
 | P3 | 29 krajních hrotů je bez kolize, protože stojí u předmětu, brány, přistání nebo plošiny | známý kompromis |
 | P3 | Ostatní vícedílné ozdoby ostrovů (houby, stromy háje, kaktusy) mají dál jednu kolizi uprostřed – neprověřeno, zda do nich jde vejít | NEOVĚŘENO |
+
+## Po 4.7.0
+
+| Priorita | Problém | Stav |
+|---|---|---|
+| P1 | Úrovně grafiky a výchozí volba režimu Automaticky nejsou ověřené na žádné skutečné grafické kartě | NEOVĚŘENO |
+| P2 | Regulátor míří na 60 FPS. Na displeji s 50 Hz nikdy „nepřidá“ (nedosáhne 95 % cíle), na 30 Hz bude trvale ubírat | RIZIKO |
+| P2 | Změna rozlišení stínové mapy a přepočet podrostu při přepnutí úrovně může způsobit krátké zaseknutí | NEOVĚŘENO |
+| P3 | Přepínač kvality byl mrtvý kód (proměnná `quality` napevno 3) | OPRAVENO 4.7.0 |
+| P3 | Na Ultra se postavy kreslí do 62 m, ale simulují se jen do 52 m – vzdálenější stojí | známý kompromis |

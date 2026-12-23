@@ -1,0 +1,133 @@
+// 4.7.0: úrovně grafiky a automatický regulátor – čisté výpočty na simulovaných průbězích FPS.
+import { test, expect } from "@playwright/test";
+import { LEVELS, ORDER, STEPS, FIRST_RESOLUTION_STEP, params, startLevel, createGovernor, createQuality, GOVERNOR } from "../../src/quality.js";
+
+test("úrovně jsou seřazené od nejlehčí po nejnáročnější a Vysoká odpovídá dosavadnímu vzhledu", () => {
+  for (const k of ["dprCap", "pixels", "shadowSize", "range", "plants", "particles", "actors"])
+    for (let i = 1; i < ORDER.length; i++) expect(LEVELS[ORDER[i]][k], k + " " + ORDER[i]).toBeGreaterThanOrEqual(LEVELS[ORDER[i - 1]][k]);
+  for (let i = 1; i < ORDER.length; i++) expect(LEVELS[ORDER[i]].shadowEvery).toBeLessThanOrEqual(LEVELS[ORDER[i - 1]].shadowEvery);
+  // do 4.6 hra běžela s těmito hodnotami napevno
+  expect(params("high")).toMatchObject({ dprCap: 1.6, pixels: 6_200_000, shadowSize: 1024, shadowEvery: 2, range: 166, fine: 0.34, plants: 1, particles: 1, actors: 52, resolution: 1 });
+});
+
+test("pořadí ubírání: dekorace → efekty → částice → vegetace → stíny → až nakonec rozlišení", () => {
+  expect(STEPS.map((s) => s.key)).toEqual(["dekorace", "dekorace", "efekty", "castice", "vegetace", "vegetace", "stiny", "stiny", "rozliseni", "rozliseni"]);
+  for (const level of ORDER) {
+    for (let n = 0; n <= FIRST_RESOLUTION_STEP; n++) expect(params(level, n).resolution, level + " krok " + n + ": rozlišení se ještě nemění").toBe(1);
+    expect(params(level, STEPS.length).resolution).toBeLessThan(0.75);
+    expect(params(level, STEPS.length).resolution, "rozlišení neklesne pod 70 %").toBeGreaterThan(0.7);
+    // každý krok něco ubere a nic nepřidá
+    for (let n = 1; n <= STEPS.length; n++) {
+      const a = params(level, n - 1), b = params(level, n);
+      for (const k of ["range", "fine", "plants", "particles", "shadowSize", "resolution", "actors"]) expect(b[k], level + " " + k + " krok " + n).toBeLessThanOrEqual(a[k]);
+      expect(b.shadowEvery).toBeGreaterThanOrEqual(a.shadowEvery);
+    }
+    expect(params(level, STEPS.length).range, "dohled zůstane použitelný").toBeGreaterThanOrEqual(70);
+  }
+});
+
+test("výchozí úroveň podle zařízení", () => {
+  expect(startLevel({ gpu: "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)), SwiftShader driver)" })).toBe("low");
+  expect(startLevel({ gpu: "Microsoft Basic Render Driver" })).toBe("low");
+  expect(startLevel({ gpu: "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001636) Direct3D11 vs_5_0 ps_5_0, D3D11)" })).toBe("medium");
+  expect(startLevel({ gpu: "ANGLE (Intel, Intel(R) UHD Graphics 620 Direct3D11 vs_5_0 ps_5_0, D3D11)" })).toBe("medium");
+  expect(startLevel({ gpu: "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Direct3D11 vs_5_0 ps_5_0, D3D11)" })).toBe("high");
+  expect(startLevel({ gpu: "ANGLE (AMD, AMD Radeon RX 6600 Direct3D11 vs_5_0 ps_5_0, D3D11)" })).toBe("high");
+  expect(startLevel({ gpu: "Apple M2" })).toBe("high");
+  expect(startLevel({ gpu: "Adreno (TM) 740", mobile: true, memory: 8, cores: 8 })).toBe("medium");
+  expect(startLevel({ gpu: "Mali-G52", mobile: true, memory: 3, cores: 8 })).toBe("low");
+  expect(startLevel({ gpu: "" })).toBe("medium");
+  // režim Automaticky nikdy nezačíná na Ultra
+  for (const gpu of ["NVIDIA GeForce RTX 4090", "", "Intel", "SwiftShader"]) expect(startLevel({ gpu })).not.toBe("ultra");
+});
+
+// průběh = pole [fps, počet oken]; vrací historii tlaku a úrovně po každém okně
+function run(g, trace) {
+  const log = [];
+  for (const [fps, n] of trace) for (let i = 0; i < n; i++) { g.feed(fps); log.push([g.state.level, g.state.pressure]); }
+  return log;
+}
+
+test("krátký zásek nic neubere; trvalý pokles ubírá v pořadí a rozlišení až nakonec", () => {
+  const g = createGovernor("high");
+  // jedno špatné okno (1,5 s) mezi dobrými
+  run(g, [[60, 4], [35, 1], [60, 4]]);
+  expect([g.state.level, g.state.pressure], "po jednom špatném okně").toEqual(["high", 0]);
+  // trvale 44 FPS (73 % cíle): každá dvě okna jeden krok
+  const log = run(g, [[44, 16]]);
+  expect(log.map((x) => x[1])).toEqual([0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8]);
+  expect(g.params().resolution, "po 24 s poklesu je rozlišení stále plné").toBe(1);
+  expect(g.params().cosmetics).toBe(false);
+  run(g, [[44, 4]]);
+  expect(g.params().resolution).toBeLessThan(1);
+});
+
+test("velmi nízké FPS ubírá po dvou krocích a po vyčerpání kroků sníží úroveň", () => {
+  const g = createGovernor("high");
+  const log = run(g, [[25, 12]]);
+  expect(log[0], "první okno ještě čeká").toEqual(["high", 0]);
+  expect(log[1]).toEqual(["high", 2]);
+  expect(log[3]).toEqual(["high", 4]);
+  // 10 kroků vyčerpáno po 10 oknech → o úroveň níž, rozlišení se vrátí na plné
+  expect(log.at(-1)[0]).toBe("medium");
+  expect(params(log.at(-1)[0], log.at(-1)[1]).resolution).toBe(1);
+  const low = createGovernor("low");
+  run(low, [[10, 40]]);
+  expect([low.state.level, low.state.pressure], "pod Nízkou už není kam").toEqual(["low", STEPS.length]);
+});
+
+test("po zotavení se kvalita vrací postupně a rozlišení jako první – obraz nezůstane rozmazaný", () => {
+  const g = createGovernor("medium");
+  run(g, [[40, 20]]);
+  const worst = g.state.pressure;
+  expect(g.state.level).toBe("medium");
+  expect(worst).toBe(STEPS.length);
+  const log = run(g, [[60, 60]]);
+  // rozlišení je zpět na 100 % do 4 dobrých oken (6 s)
+  expect(params("medium", log[3][1]).resolution, "rozlišení po 6 s").toBe(1);
+  // každý návrat je nejvýš o jeden krok
+  for (let i = 1; i < log.length; i++) expect(log[i - 1][1] - log[i][1]).toBeLessThanOrEqual(1);
+  expect(log[39], "po 60 s klidu je vše zpět").toEqual(["medium", 0]);
+  // a po dalším klidu regulátor zkusí vyšší úroveň
+  expect(log.at(-1)[0]).toBe("high");
+});
+
+test("regulátor nekmitá: když návrat kroku způsobí pokles, další pokus čeká déle", () => {
+  const g = createGovernor("high");
+  run(g, [[44, 6]]); // tlak 3
+  expect(g.state.pressure).toBe(3);
+  // model zařízení: s tlakem ≥ 3 jede 60 FPS, s menším 44 FPS
+  let changes = 0, last = g.state.pressure;
+  const restores = [];
+  for (let i = 0; i < 200; i++) {
+    g.feed(g.state.pressure >= 3 ? 60 : 44);
+    if (g.state.pressure !== last) { changes++; if (g.state.pressure < last) restores.push(i); last = g.state.pressure; }
+  }
+  const gaps = restores.slice(1).map((v, i) => v - restores[i]);
+  console.log("kmitání:", JSON.stringify({ zmen: changes, pokusyONavrat: restores.length, rozestupyOken: gaps }));
+  expect(restores.length, "za 5 minut jen pár pokusů o návrat").toBeLessThanOrEqual(8);
+  for (let i = 1; i < gaps.length; i++) expect(gaps[i], "rozestupy pokusů se prodlužují nebo drží").toBeGreaterThanOrEqual(gaps[i - 1]);
+  expect(gaps.at(-1) * GOVERNOR.window, "poslední pokusy jsou aspoň 30 s od sebe").toBeGreaterThanOrEqual(30);
+});
+
+test("při dlouhodobé rezervě zkusí vyšší úroveň; ruční režim se sám nemění", () => {
+  const g = createGovernor("medium");
+  run(g, [[60, GOVERNOR.promoteAfter]]);
+  expect(g.state.level).toBe("high");
+  // vyšší úroveň zařízení neutáhne → regulátor ubere a hned znovu ji nezkouší
+  run(g, [[40, 30]]);
+  const seen = [];
+  const q = createQuality({ mode: "low", device: { gpu: "NVIDIA GeForce RTX 4090" }, onChange: (p) => seen.push(p.level) });
+  for (let i = 0; i < 2000; i++) q.frame(1 / 20, true); // 20 FPS po 100 s
+  for (let i = 0; i < 6000; i++) q.frame(1 / 60, true);
+  expect(seen, "ruční Nízká zůstává Nízká").toEqual(["low"]);
+  expect(q.params).toMatchObject({ level: "low", pressure: 0, resolution: 1, mode: "low" });
+  q.setMode("auto");
+  expect(q.params).toMatchObject({ level: "high", mode: "auto" });
+  // v nabídce, při pauze a u dlouhého snímku (načítání) se neměří
+  for (let i = 0; i < 2000; i++) q.frame(1 / 15, false);
+  q.frame(3, true);
+  expect(q.params.pressure).toBe(0);
+  for (let i = 0; i < 200; i++) q.frame(1 / 25, true); // 8 s při 25 FPS
+  expect(q.params.pressure).toBeGreaterThan(0);
+});

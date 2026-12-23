@@ -1,5 +1,5 @@
 let backupURL=null;
-const GAME_VERSION="4.4.6";
+const GAME_VERSION="4.7.0";
 // Fixed coordinates keep the original village and its saved positions intact.
 const realms = [
   ["Opičí ostrov", 0, 0, 0x68b843, 0x39844a, "Domov, safari a Gorilí hora"],
@@ -138,6 +138,7 @@ import { rockLook, rockExtras } from "./rocks.js";
 import { hutParts, hutCrates, hutBench, hutColliders, propSpots } from "./huts.js";
 import { bodyParts, wheelParts, axles, steerAngle, CAR_COLORS, WHEEL_R, TRACK } from "./vehicles.js";
 import { createWaterFx } from "./water-fx.js";
+import { createQuality, MODES, MODE_NAMES, LEVELS } from "./quality.js";
 // 4.3.0: výškový opar se přidává do společné mlhy dřív, než se sestaví první materiál
 patchFog();
 const
@@ -169,10 +170,22 @@ const scene = new T.Scene(),
   renderer = new T.WebGLRenderer({ antialias: hardwareAA() });
 renderer.domElement.id = "world";
 // 4.2.4: diagnostika F3 (FPS, P95/P99, kroky fyziky, draw calls, GPU…).
+// 4.7.0: úroveň grafiky (Automaticky / Nízká–Ultra). qp = právě platné parametry; hra z nich jen čte.
+let qp = null, qualityDirty = true;
+const graphics = createQuality({
+  // adresa …/?grafika=low|medium|high|ultra|auto má přednost před uloženou volbou (ladění a měření)
+  mode: (() => { const forced = new URLSearchParams(location.search).get("grafika"); if (MODES.includes(forced)) return forced; try { return localStorage.getItem("opiceGrafika") || "auto"; } catch { return "auto"; } })(),
+  device: (() => {
+    let gpu = "";
+    try { const gl = renderer.getContext(), ext = gl.getExtension("WEBGL_debug_renderer_info"); gpu = String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)); } catch {}
+    return { gpu, mobile: /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent)), memory: navigator.deviceMemory || 0, cores: navigator.hardwareConcurrency || 0 };
+  })(),
+  onChange: (p) => { qp = p; qualityDirty = true; },
+});
 const diagnostics = createDiagnostics(renderer, () => ({
   version: GAME_VERSION,
-  quality,
-  adaptiveLimit,
+  quality: graphics.describe(),
+  adaptiveLimit: qp.dprCap * qp.resolution,
   activeNpc: actors.reduce((n, a) => n + (a.o.visible ? 1 : 0), 0),
 }));
 document.body.prepend(renderer.domElement);
@@ -1574,17 +1587,17 @@ function atmosphere(eye) {
     .normalize();
   sun.position.copy(eye).addScaledVector(dir, 90);
   sun.target.position.copy(eye);
-  if(++shadowTick%2===0)sun.shadow.needsUpdate=true;
+  if(++shadowTick%qp.shadowEvery===0)sun.shadow.needsUpdate=true;
   sun.intensity = 2.24 - 0.57 * evening;
   sun.color.setHex(0xffefcf).lerp(peach, evening);
   fill.intensity = 1.53 - 0.36 * evening;
-  let range = [0, 76, 113, 166][quality];
+  let range = qp.range;
   scene.fog.density = 1.04 / range;
   for (let m of clusters) {
     let b = m.boundingSphere;
     m.visible =
       dist(b.center, eye) <
-      (m.userData.fine ? range * 0.34 : range * 0.82) + b.radius;
+      (m.userData.fine ? range * qp.fine : range * 0.82) + b.radius;
   }
   for (let m of outerTerrain) m.visible = dist(m.position, eye) < range + 95;
   originalFloor.visible = dist(eye, { x: 0, z: 0 }) < range + 96;
@@ -1732,6 +1745,12 @@ function settings() {
       (invertY ? "✓ " : "") + "Obrátit svislou osu",
       "invert",
     ) +
+    "<h3>Grafika</h3>" +
+    btn((graphics.mode === "auto" ? "✓ " : "") + "Automaticky (doporučeno)", "graphics:0") +
+    "<p class=\"hint\">Hra sama hlídá plynulost. Teď: " + graphics.describe() + ".</p>" +
+    "<details" + (graphics.mode === "auto" ? "" : " open") + "><summary>Pokročilé – ruční úroveň</summary>" +
+    MODES.slice(1).map((m, i) => btn((graphics.mode === m ? "✓ " : "") + MODE_NAMES[m], "graphics:" + (i + 1))).join("") +
+    "</details>" +
     "<hr>"
   );
 }
@@ -3057,7 +3076,7 @@ function oceanMaterial(){
  coast.needsUpdate=true;
  return new T.ShaderMaterial({
   transparent:true,depthWrite:false,
-  uniforms:{...skyUniforms,clock:breeze,coast:{value:coast},fogAmount:{value:0},sunTint:{value:sun.color}},
+  uniforms:{...skyUniforms,clock:breeze,coast:{value:coast},fogAmount:{value:0},sunTint:{value:sun.color},detail:{value:1}},
   vertexShader:`
     varying vec3 seaPoint;
     uniform float clock;
@@ -3070,7 +3089,7 @@ function oceanMaterial(){
   fragmentShader:`
    varying vec3 seaPoint;
    uniform sampler2D coast;
-   uniform float clock, fogAmount;
+   uniform float clock, fogAmount, detail;
    uniform vec3 zenith, horizon, sunDir, sunTint;
    ${hazeGLSL}
    void main(){
@@ -3098,10 +3117,14 @@ function oceanMaterial(){
     float edge=depth+.052*a+.023*c+.05*sin(2.*t+b);
     float wash=(1.-smoothstep(.024,.225,edge))+.72*(1.-smoothstep(.012,.065,abs(edge-.44)))*smoothstep(-.7,.35,b);
     float breaker=abs(edge-.63-.19*sin(1.62*t+.84*a)-.074*c);
-    float froth=(1.-smoothstep(.012,.115,breaker))*smoothstep(-.85,.56,b+.45*c);
-    float foam=clamp(wash+.73*froth,0.,1.);
-    float caustic=1.-smoothstep(.02,.19,abs(sin(q.x*4.+t*.72+a)+cos(q.y*3.8-t*.66+b)));
-    rgb+=vec3(.16,.29,.215)*caustic*(1.-smoothstep(.36,2.1,depth))*(1.-smoothstep(180.,2200.,distance2));
+    float foam=clamp(wash,0.,1.);
+    // 4.7.0: příbojová pěna a kaustiky jen při plné kvalitě vody
+    if(detail>.5){
+     float froth=(1.-smoothstep(.012,.115,breaker))*smoothstep(-.85,.56,b+.45*c);
+     foam=clamp(wash+.73*froth,0.,1.);
+     float caustic=1.-smoothstep(.02,.19,abs(sin(q.x*4.+t*.72+a)+cos(q.y*3.8-t*.66+b)));
+     rgb+=vec3(.16,.29,.215)*caustic*(1.-smoothstep(.36,2.1,depth))*(1.-smoothstep(180.,2200.,distance2));
+    }
     rgb=mix(rgb,vec3(.91,1.,1.),foam);
     float fog=1.-exp(-distance2*fogAmount*fogAmount);
     fog=1.-(1.-fog)*(1.-hazeAt(sqrt(distance2),seaPoint.y,fogAmount));
@@ -3162,14 +3185,14 @@ const fx=(()=>{
   f.size=(.7+r()*.6)*[.086,.092,.14,.12,.048][type];
   f.tint=[r()<.4?0xfff8b2:0xffbf22,r()<.6?0xd4ffff:0x5de9ff,0xecc087,r()<.55?0x9bc33b:0x53962c,0xfffc78][type];
  }
- function toss(type,n,q,y=0){for(let i=0;i<n;i++)spawn(type,q.x,q.y+y,q.z)}
+ function toss(type,n,q,y=0){n=max(1,Math.round(n*qp.particles));for(let i=0;i<n;i++)spawn(type,q.x,q.y+y,q.z)}
  function clear(){for(const f of flakes)f.life=0;wet=false;batch.count=step=bug=nextLeaf=0}
  function update(dt){
   batch.visible=state==="play";
   if(!batch.visible)return;
   const isWet=surf||P.y<0;
   // 4.4.6: při vstupu do vody víc kapek a kruh na hladině
-  if(isWet&&!wet){toss(1,34,P,.16);waterFx().ripple(P.x,P.z,1.2);waterFx().ripple(P.x,P.z,.6)}
+  if(isWet&&!wet){toss(1,34,P,.16);if(qp.cosmetics){waterFx().ripple(P.x,P.z,1.2);waterFx().ripple(P.x,P.z,.6)}}
   wet=isWet;
   const moving=moveX*moveX+moveZ*moveZ>.34;
   if(moving&&t>step){
@@ -3178,7 +3201,7 @@ const fx=(()=>{
     step=t+.084;
   }
   if(t>nextLeaf){
-   nextLeaf=t+(quality===1?.7:.34);
+   nextLeaf=t+(qp.particles<.6?.7:.34);
    let nearest=null,d=27;
    for(const a of palms){const n=dist(a,P);if(n<d){nearest=a;d=n}}
    if(nearest)spawn(3,nearest.x+randomFx()*3-1.5,nearest.y+nearest.h,nearest.z);
@@ -4713,13 +4736,11 @@ let state = "menu",
   dash = 0,
   drift = V(),
   checkpoint = 0;
-let resizeRetry=0,adaptiveLimit=2,lastW=0,lastH=0,raf=null,hiddenTab=document.hidden;
+let resizeRetry=0,lastW=0,lastH=0,raf=null,hiddenTab=document.hidden;
 function size(reset=false){
  const w=max(1,innerWidth),h=max(1,innerHeight);
- if(reset)adaptiveLimit=2;
- // Keep the 4.0 quality ceilings. Also bound total pixels on 4K monitors.
- const ceiling=[0,.65,1,1.6][quality];
- const ratio=min(devicePixelRatio||1,2,ceiling,adaptiveLimit,Math.sqrt([0,1800000,3600000,6200000][quality]/(w*h)));
+ // 4.7.0: strop poměru pixelů a celkový počet pixelů určuje úroveň grafiky; regulátor rozlišení ubírá až nakonec
+ const ratio=min(devicePixelRatio||1,2,qp.dprCap,Math.sqrt(qp.pixels/(w*h)))*qp.resolution;
  if(reset||lastW!==w||lastH!==h||abs(renderer.getPixelRatio()-ratio)>.001){
    lastW=w;lastH=h;cam.aspect=w/h;
    cam.updateProjectionMatrix();
@@ -6558,7 +6579,7 @@ function actorAhead(c){
   const o=c.o;
   for(const list of [people,animals])for(const a of list){
     const q=a.o.position;
-    if(!a.o.visible||abs(o.position.x-q.x)>8||abs(o.position.z-q.z)>8)continue;
+    if(!(a.sim??a.o.visible)||abs(o.position.x-q.x)>8||abs(o.position.z-q.z)>8)continue;
     const l=vehicleCoords(o,q,carProbe);
     if(l.y<CAR_ROOF&&l.y>-2&&abs(l.x)<CAR_HALF_WIDTH+.75&&l.z>c.d/2-.3&&l.z<c.d/2+3)return true;
   }
@@ -6706,7 +6727,7 @@ function ai(dt, active) {
   const world = obstacles();
   world.begin();
   for (const a of people) world.insert(a.o.position, TOURIST_RADIUS);
-  for (const a of animals) if (a.o.visible) world.insert(a.o.position, a.radius ?? 0.5);
+  for (const a of animals) if (a.sim ?? a.o.visible) world.insert(a.o.position, a.radius ?? 0.5);
   people.forEach((a, i) => {
     let o = a.o,
       q = o.position,
@@ -7425,10 +7446,36 @@ function restoreSmoothing(){
     if(o.rotation.y===smoothShown[j+3])o.rotation.y=smoothCur[j+3];
   }
 }
+// 4.7.0: promítne parametry úrovně grafiky do hry. Volá se jen při změně (ne každý snímek).
+let qualityApplied = 0;
+function applyQuality() {
+  qualityDirty = false;
+  qualityApplied++;
+  size();
+  if (sun.shadow.mapSize.x !== qp.shadowSize) {
+    sun.shadow.mapSize.set(qp.shadowSize, qp.shadowSize);
+    sun.shadow.map?.dispose();
+    sun.shadow.map = null;
+    sun.shadow.needsUpdate = true;
+  }
+  water.material.uniforms.detail.value = qp.water;
+  // hustota podrostu: z každé dávky drobného listí se kreslí jen část instancí (koruny stromů zůstávají)
+  for (const m of clusters)
+    if (m.userData.fine && m.material === foliageMaterial) {
+      m.userData.full ??= m.count;
+      m.count = max(1, Math.ceil(m.userData.full * qp.plants));
+    }
+  look().contact.visible = qp.cosmetics;
+  wheelMesh.castShadow = qp.cosmetics;
+  if (!qp.cosmetics) waterFxSystem?.clear();
+}
 function frame(now) {
   if(hiddenTab)return;
   if(contextLost){prev=now;nextFrame();return}
   diagnostics.frameStart(now - prev);
+  // 4.7.0: regulátor grafiky měří skutečný čas snímku; jen když hra běží (ne nabídka, pauza, film, fotorežim)
+  graphics.frame((now - prev) / 1000, state === "play" && !cinema && !photo && !chronicle.visible());
+  if (qualityDirty) applyQuality();
   let dt = clamp((now - prev) / 1000,0,.12);
   prev = now;
   frameTime = dt;
@@ -7445,10 +7492,7 @@ function frame(now) {
     sample += dt;
     frames++;
     if (sample > 2.4) {
-      const fps=frames/sample;
-      if(fps<30 && renderer.getPixelRatio()>.72){
-        adaptiveLimit=min(1.5,max(.7,renderer.getPixelRatio()*.86));size();
-      }else if(fps>51&&adaptiveLimit<1.6){adaptiveLimit=min(1.6,adaptiveLimit+.08);size()}
+      // 4.7.0: dřívější ubírání rozlišení nahradil regulátor grafiky (graphics.frame níže)
       frames = sample = 0;
     }
     let steps=0;const aiStart=performance.now();
@@ -7515,7 +7559,9 @@ function frame(now) {
     for (let a of actors) {
       const q = a.o.position,
         d = dist(q, eye);
-      a.o.visible = (!a.dead||a.dead>27.4) && d < (a.d ? 68 : quality * 10 + 22);
+      a.o.visible = (!a.dead||a.dead>27.4) && d < (a.d ? 68 : qp.actors);
+      // 4.7.0: simulace postav má pevný dosah (52 m jako dřív) a nezávisí na úrovni grafiky
+      a.sim = (!a.dead||a.dead>27.4) && d < (a.d ? 68 : 52);
       a.shadow.visible = a.o.visible && d < 26;
       if (a.shadow.visible) moveShadow(a.shadow, q);
     }
@@ -7530,9 +7576,9 @@ function frame(now) {
     atmosphere(eye);
     chronicle.world();lightCycle();fx.update(dt);
     {const q=state==="play"?P:eye;look().apply(q.x,q.z,dt,water.material.uniforms.fogAmount);
-     const w=look().moodAt(q.x,q.z);fallingLeaves().update(q.x,q.y,q.z,t,dt,w.jungle,w.blossom,skyUniforms.night.value,renderer.domElement.height);
+     const w=look().moodAt(q.x,q.z);fallingLeaves().update(q.x,q.y,q.z,t,dt,qp.cosmetics?w.jungle:0,qp.cosmetics?w.blossom:0,skyUniforms.night.value,renderer.domElement.height);
      // v nabídce hráč ještě neexistuje – efekt jen doznívá
-     if(state==="play")waterFx().update(dt,P.x,P.z,surf?2:P.y<0&&height(P.x,P.z)<-.2?1:0,skyUniforms.night.value);else waterFx().update(dt,0,0,0,skyUniforms.night.value)}
+     if(state==="play"&&qp.cosmetics)waterFx().update(dt,P.x,P.z,surf?2:P.y<0&&height(P.x,P.z)<-.2?1:0,skyUniforms.night.value);else waterFx().update(dt,0,0,0,skyUniforms.night.value)}
     details(eye);
     weather(eye);
     side.draw(eye);
@@ -8300,6 +8346,7 @@ const actions=new Map(Object.entries({
  invert:()=>{invertY=!invertY;storeSetting("flip",+invertY);page("Nastavení")},
  soundSetting:()=>{mute();page("Nastavení")},
  diagnostics:()=>diagnostics.toggle(),
+ graphics:i=>{const m=MODES[i];if(!m)return;graphics.setMode(m);writeStored("opiceGrafika",m);page("Nastavení")},
  haptics:()=>{haptics=!haptics;storeSetting("haptics",+haptics);buzz(28);page("Nastavení")}
 }));
 for(const key of ["leap","book","depart","exit","navigate","challenge","visit","ending","village","closeBook","hold","fight","lane"])
@@ -8360,7 +8407,7 @@ screenEl.addEventListener("webglcontextlost",e=>{
 screenEl.addEventListener("webglcontextrestored",()=>{
  // Three.js rebuilds its renderer and programs first. Keep game objects and
  // the original CPU buffers, including the coast texture and instance data.
- size(true);renderer.shadowMap.type=T.PCFSoftShadowMap;
+ size(true);renderer.shadowMap.type=T.PCFSoftShadowMap;qualityDirty=true;
  prev=performance.now();acc=0;
  renderer.render(scene,cam);
  contextLost=false;$("restore").hidden=true;

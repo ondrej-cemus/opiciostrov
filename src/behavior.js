@@ -233,7 +233,7 @@ export function createBehavior({ height, blocked, huts }) {
           let subject = null,
             sd = 30;
           for (const o of env.animals) {
-            if (!o.o.visible) continue;
+            if (!(o.sim ?? o.o.visible)) continue; // 4.7.0: dosah simulace, ne dohled grafiky
             const d = Math.hypot(o.o.position.x - q.x, o.o.position.z - q.z);
             if (d < sd) {
               sd = d;

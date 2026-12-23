@@ -73,3 +73,28 @@ hra 4.2.7 běžela s hardwarovou akcelerací; FPS se tam nepodařilo změřit (p
 | Volání kreslení | 272 | 272 | 272 (+1, když padá listí) | 272 (+1) | 272 (+1) | 274 (+1) | OVĚŘENO |
 | Trojúhelníky | 373 410 | 373 410 | 413 090 | 421 230 | 425 918 | 435 590 | OVĚŘENO |
 | FPS na skutečné grafické kartě | – | – | – | – | – | neměřeno | NEOVĚŘENO |
+
+## Úrovně grafiky 4.7.0 (testy `kvalita.spec.js`, `kvalita-hra.spec.js`)
+
+| Parametr | Nízká | Střední | Vysoká (dosavadní) | Ultra |
+|---|---|---|---|---|
+| Strop poměru pixelů (DPR) | 0,8 | 1 | 1,6 | 2 |
+| Nejvíc vykreslených pixelů | 1,3 mil. | 2,6 mil. | 6,2 mil. | 8,3 mil. |
+| Stínová mapa / obnova po snímcích | 512 / 4 | 1024 / 3 | 1024 / 2 | 2048 / 1 |
+| Dohled (mlha, vzdálené dekorace) | 96 m | 130 m | 166 m | 200 m |
+| Dohled drobných objektů (podíl) | 0,30 | 0,32 | 0,34 | 0,40 |
+| Hustota podrostu | 35 % | 70 % | 100 % | 100 % |
+| Částice | 40 % | 70 % | 100 % | 100 % |
+| Voda: příbojová pěna a kaustiky | ne | ano | ano | ano |
+| Padající listí, stopa za surfem, kontaktní stíny, stíny kol | ne | ano | ano | ano |
+| Dohled postav (vykreslení) | 34 m | 44 m | 52 m | 62 m |
+| Volání kreslení ve vesnici | 223 | 231 | 269 | 306 | 
+| Trojúhelníky ve vesnici | 288 637 | 342 319 | 426 544 | 452 341 |
+
+Volání kreslení a trojúhelníky jsou OVĚŘENO (softwarové kreslení, stejný záběr). Skutečné FPS jednotlivých úrovní
+na reálných grafických kartách a správnost výchozí volby v režimu Automaticky jsou **NEOVĚŘENO** – to ukáže až
+diagnostika (F3) z počítače a telefonu hráče.
+
+Regulátor (simulované průběhy FPS, OVĚŘENO): při trvalých 44 FPS z 60 ubírá jeden krok za 3 s, rozlišení se dotkne
+až po 24 s; po zotavení je plné rozlišení zpět do 6 s a vše do 60 s; při kmitání se rozestupy pokusů o návrat
+prodlužují z 15 s na 63 s.

@@ -3,7 +3,9 @@ import { expect } from "@playwright/test";
 
 // Otevře hru na vývojovém serveru s ručním krokováním snímků:
 // hra kreslí jen při zavolání window.tick(čas), takže testy jsou deterministické.
-export async function openGame(page, { init = "", manualFrames = true } = {}) {
+// grafika: úroveň vynucená adresou. Výchozí „high“ = vzhled, na který jsou psané starší testy
+// (v CI běží softwarové kreslení, kde by režim Automaticky zvolil Nízkou).
+export async function openGame(page, { init = "", manualFrames = true, grafika = "high" } = {}) {
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.addInitScript(
@@ -11,7 +13,7 @@ export async function openGame(page, { init = "", manualFrames = true } = {}) {
       'Element.prototype.requestPointerLock=()=>Promise.reject(Error("test"));' +
       init,
   );
-  await page.goto("/");
+  await page.goto(grafika ? "/?grafika=" + grafika : "/");
   await page.waitForFunction(() => typeof window.__inspect === "function", null, { polling: 100 });
   await expect(page.locator("#menu")).toBeVisible();
   const ev = (source, arg = null) => page.evaluate(([s, a]) => window.__inspect(s, a), [source, arg]);
