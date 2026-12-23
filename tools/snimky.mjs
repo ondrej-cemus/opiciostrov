@@ -7,8 +7,9 @@ import { mkdirSync } from "node:fs";
 const out = process.argv[2] || "snimky";
 mkdirSync(out, { recursive: true });
 const server = spawn("npx", ["vite", "--host", "127.0.0.1"], { env: { ...process.env, OPICE_TEST: "1" }, stdio: "ignore", detached: true });
-const url = "http://127.0.0.1:5199/";
-for (let i = 0; i < 60; i++) { try { if ((await fetch(url)).ok) break; } catch {} await new Promise((r) => setTimeout(r, 500)); }
+// úroveň grafiky snímků: GRAFIKA=low|medium|high|ultra (výchozí high, aby šly verze porovnávat)
+const base = "http://127.0.0.1:5199/", url = base + "?grafika=" + (process.env.GRAFIKA || "high");
+for (let i = 0; i < 60; i++) { try { if ((await fetch(base)).ok) break; } catch {} await new Promise((r) => setTimeout(r, 500)); }
 const browser = await chromium.launch({ channel: "chrome", args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 const page = await browser.newPage({ viewport: { width: 960, height: 540 } });
 await page.addInitScript("window.raf=requestAnimationFrame.bind(window);window.requestAnimationFrame=f=>window.tick=f;Element.prototype.requestPointerLock=()=>Promise.reject(Error('test'));");

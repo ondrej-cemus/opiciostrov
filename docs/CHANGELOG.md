@@ -1,6 +1,27 @@
 # Změny
 
-## 4.4.6 – detailní prostředí 6/6: voda (vývoj)
+## 4.7.0 – výkon a adaptivní grafika (vývoj)
+- Nový modul `src/quality.js`: čtyři úrovně grafiky (Nízká, Střední, Vysoká, Ultra) a režim **Automaticky** (výchozí).
+  Vysoká má přesně hodnoty, se kterými hra běžela dosud.
+- Automaticky: výchozí úroveň podle grafické karty (softwarové kreslení → Nízká, integrovaná a mobilní → Střední,
+  samostatná karta → Vysoká; nikdy nezačíná na Ultra). Regulátor pak hlídá FPS po oknech 1,5 s.
+- Pořadí ubírání při poklesu výkonu podle plánu: vzdálené dekorace → kosmetické efekty → částice → hustota vegetace →
+  vzdálené stíny → až nakonec rozlišení (nejvýš na 72 %). Jeden zásek nic neubere; ubírá se po dvou špatných oknech.
+- Návrat: po čtyřech dobrých oknech o jeden krok, rozlišení se vrací jako první a rychleji (do 6 s), takže obraz
+  nezůstane rozmazaný. Když návrat kroku způsobí nový pokles, další pokus čeká dvakrát déle (proti kmitání).
+  Při dlouhodobé rezervě regulátor zkusí vyšší úroveň.
+- Nahrazuje dřívější regulaci, která při poklesu pod 30 FPS ubírala **jen rozlišení** a přepínač kvality neměla
+  (proměnná `quality` byla napevno 3).
+- Nastavení → Grafika: „Automaticky (doporučeno)“ a pod „Pokročilé“ ruční úroveň. Volba se ukládá do nového klíče
+  `opiceGrafika`; uložené pozice a původní klíče se nemění. Adresa `?grafika=low|medium|high|ultra|auto` volbu přebije.
+- Diagnostika (F3) ukazuje režim, úroveň a co je právě ubráno.
+- Oprava nalezená testem: chování turistů záviselo na úrovni grafiky (simulace postav byla svázaná s dohledem
+  vykreslování). Simulace má teď pevný dosah 52 m jako dřív; test porovnává polohy hráče, vozidel, turistů a zvířat
+  na Nízké, Vysoké a Ultra po stejném vstupu – jsou shodné.
+- Testy běží s `?grafika=high`, aby se starší měření dala porovnávat; testy buildu běží v režimu Automaticky
+  (v CI softwarové kreslení → Nízká).
+
+## 4.4.6 – detailní prostředí 6/6: voda
 - Nový modul `src/water-fx.js`. Herní pravidla vody (plavání, surf, rychlosti) beze změny.
 - Stopa za surfem: pěnové V za prknem, rozšiřuje se a do 3,4 s dozní (v testu 45 m dlouhá). Plavec má kratší a slabší.
 - Vstup do vody: dva kruhy na hladině a víc kapek (21 → 34). Stojící plavec dělá občas kruh.
