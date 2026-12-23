@@ -1,0 +1,39 @@
+/* 4.8.7: dotykové ovládání – čtyři hlavní tlačítka (Akce, Sběr, Skok, Útok) jsou velká a nejblíž palci,
+   šest vedlejších menších nad nimi. Pořadí v HTML se nemění, jen rozmístění. */
+@media (pointer:coarse){
+ #hud #keys{grid-template-columns:repeat(6,1fr);width:clamp(190px,26vw,260px);gap:5px}
+ #hud #keys button[data-key]{grid-column:span 2;order:1;min-height:clamp(36px,5vh,46px);padding:3px 1px;line-height:1.1}
+ #hud #keys button[data-key=KeyE],#hud #keys button[data-key=KeyF]{grid-column:span 3;order:2}
+ #hud #keys button[data-key=Space],#hud #keys button[data-key=Use]{grid-column:span 3;order:3}
+ #hud #keys button[data-key=KeyE],#hud #keys button[data-key=KeyF],#hud #keys button[data-key=Space],#hud #keys button[data-key=Use]{min-height:clamp(46px,6.5vh,60px);font-size:clamp(14px,1.6vw,18px)}
+ #hud #keys button[data-key=KeyE],#hud #keys button[data-key=KeyF]{background:#0e6a60;border-color:#9ff3df}
+}
+/* telefon nastojato */
+@media (pointer:coarse) and (max-width:625px) and (min-height:511px){
+ #hud #keys{width:49vw;gap:4px}
+ #hud #keys button[data-key]{min-height:32px;font-size:12px}
+ #hud #keys button[data-key=KeyE],#hud #keys button[data-key=KeyF],#hud #keys button[data-key=Space],#hud #keys button[data-key=Use]{min-height:42px;font-size:14px}
+}
+@media (pointer:coarse) and (max-width:625px) and (min-height:600px){
+ #hud #keys button[data-key]{min-height:40px}
+ #hud #keys button[data-key=KeyE],#hud #keys button[data-key=KeyF],#hud #keys button[data-key=Space],#hud #keys button[data-key=Use]{min-height:52px;font-size:15px}
+ #hud #pad{width:min(33vw,124px);height:min(33vw,124px)}
+ #hud #touchBar button{min-height:38px;padding:6px 12px}
+}
+/* telefon naležato */
+@media (pointer:coarse) and (max-height:510px){
+ #hud #keys{width:min(36vw,236px);gap:3px}
+ #hud #keys button[data-key]{min-height:clamp(26px,8vh,34px);font-size:11px;padding:1px 0}
+ #hud #keys button[data-key=KeyE],#hud #keys button[data-key=KeyF],#hud #keys button[data-key=Space],#hud #keys button[data-key=Use]{min-height:clamp(36px,11vh,46px);font-size:13px}
+}
+/* nejnižší obrazovky naležato: šířka jako dřív, jinak by tlačítka zasáhla do hlášek uprostřed */
+@media (pointer:coarse) and (max-height:340px){
+ #hud #keys{width:min(31vw,198px)}
+ #hud #keys button[data-key]{min-height:24px}
+ #hud #keys button[data-key=KeyE],#hud #keys button[data-key=KeyF],#hud #keys button[data-key=Space],#hud #keys button[data-key=Use]{min-height:34px}
+}
+@media (pointer:coarse) and (max-height:510px) and (max-width:425px){
+ #hud #keys{width:46vw}
+ #hud #keys button[data-key]{min-height:28px}
+ #hud #keys button[data-key=KeyE],#hud #keys button[data-key=KeyF],#hud #keys button[data-key=Space],#hud #keys button[data-key=Use]{min-height:36px}
+}

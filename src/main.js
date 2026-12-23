@@ -9,4 +9,5 @@ import "./styles/diagnostics.css";
 import "./styles/hud-mode.css";
 import "./styles/outfit.css";
 import "./styles/inventory.css";
+import "./styles/touch.css";
 import "./game.js";
