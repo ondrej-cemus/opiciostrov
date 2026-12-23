@@ -67,3 +67,13 @@ Priorita: P0 = nejvyšší. Cílová verze podle ROADMAP.md.
 | P3 | Šipka nebezpečí ukazuje jen nejbližší útočící zvíře; lidé (lovci, hlídači) ji nespouštějí | známý kompromis |
 | P3 | Souboj nemá ukazatel zdraví protivníka nad jeho hlavou mimo dosavadní zobrazení – beze změny, patří do 4.5.0 | PLÁNOVÁNO |
 | P3 | Na dotyku zůstává v nabídce akce slovo „Akce“ místo klávesy; ikony tlačítek přijdou s krokem rozložení na mobilu | PLÁNOVÁNO |
+
+## Po 4.8.1
+
+| Priorita | Problém | Stav |
+|---|---|---|
+| P2 | Vzhled opice je posouzen jen ze softwarově kreslených snímků; na skutečné GPU a telefonu neviděn | NEOVĚŘENO |
+| P3 | Náhled používá druhý malý WebGL kontext, který po prvním otevření zůstává do zavření stránky; když ho zařízení nedovolí, volby fungují bez náhledu | známý kompromis |
+| P3 | Vzhled se neukládá do zálohy v souboru ani do uložené pozice – na jiném zařízení se nastaví znovu | známý kompromis |
+| P3 | Batůžek u stříbrohřbeté formy (stupeň 8) částečně zapadá do hrbu; cípy šály jsou pod batůžkem schované | známý kompromis |
+| P3 | V deníku, filmových scénách a portrétech (kreslené 2D obrázky) je opice dál ve výchozím vzhledu | NEOVĚŘENO – neprocházel jsem všechny scény |

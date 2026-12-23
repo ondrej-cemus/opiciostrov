@@ -58,3 +58,9 @@ HUD ukazuje jen to, co je v danou chvíli potřeba. Pravidla jsou v `src/hud-mod
 | Souboj | útočící zvíře do 16 m, zranění nebo zásah v posledních 6 s | zvýrazněné zdraví, série zásahů, šipka k útočníkovi mimo záběr |
 
 Souboj má přednost před interakcí (nabídka akce zůstává vidět). Ukazatele nemění žádné herní číslo.
+
+## Vzhled opice (4.8.1)
+
+Hráč si opici upraví v hlavní nabídce nebo v pauze (tlačítko „Vzhled opice“). Data a výpočty jsou v `src/look.js`.
+Pravidla: jen kosmetika (žádný vliv na hru), výchozí = původní opice, evoluce zůstává poznat (kožich tmavne i v jiné
+barvě), odměny ze Šatníku a koruna mají přednost před zvolenou čepicí. Vše je dostupné od začátku.

@@ -1,0 +1,13 @@
+/* 4.8.1: vzhled opice */
+#outfit{display:grid;gap:8px;text-align:center}
+#outfitStage{position:sticky;top:0;z-index:1;display:flex;justify-content:center;background:radial-gradient(circle at 50% 62%,#2f8f8a 0,#0b4650 68%);border:1px solid #ffffff33;border-radius:16px;min-height:60px}
+#outfitView{height:min(250px,34vh);width:auto;aspect-ratio:22/25;display:block}
+#outfitNote{margin:0;min-height:1.2em;font-size:.9em;color:#ffe069}
+#outfitNote:empty{display:none}
+#outfit h3{margin:10px 0 2px}
+#outfit .swatches,#outfit .styles,#outfit .outfitTools{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+#outfit button{margin:0}
+#outfit .swatch{width:44px;height:44px;min-width:44px;padding:0;border-radius:50%;background:var(--c);border:3px solid #ffffff55;box-shadow:0 2px 6px #00161c88}
+#outfit button[aria-pressed=true]{outline:3px solid #ffe069;outline-offset:2px}
+#outfit .swatch[aria-pressed=true]{border-color:#fff}
+#outfit .styles button[aria-pressed=true]{background:#ffe069;color:#39240b}

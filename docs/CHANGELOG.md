@@ -1,5 +1,19 @@
 # Změny
 
+## 4.8.1 – vzhled opice (vývoj)
+- Nová obrazovka **Vzhled opice** s otáčejícím se náhledem: z hlavní nabídky i z pauzy.
+- Volby: barva kožichu (9; evoluce dál tmavne), barva obličeje a břicha (5), šála (zap/vyp + 10 barev),
+  čepice (kšiltovka, slamák, kulich + barva), brýle (sluneční, kulaté + barva obrouček), ozdoba u ucha
+  (květina, mašle + barva), batůžek (+ barva). Tlačítka „Náhodně“ a „Výchozí“.
+- Výchozí vzhled je přesně dosavadní opice. Vše je dostupné hned, bez odemykání.
+- Jen kosmetika: kolize, rychlost, souboj ani obtížnost se nemění.
+- Ukládá se do nového klíče `opiceVzhled`; uložené pozice (v2) a původní klíče jsou beze změny. Vzhled platí pro
+  všechny uložené hry v prohlížeči a nepřenáší se zálohou do souboru.
+- Odměny ze Šatníku (Výzvy a odměny) a koruna mají přednost: zvolenou čepici schovají, Maska sopky i brýle.
+- Hráčova opice má vlastní sloučenou geometrii, takže přebarvení nezmění opice ve světě.
+- Každý doplněk je jedna sloučená síť = nejvýš +4 volání kreslení se všemi doplňky; s výchozím vzhledem +0.
+- Pořadí kroků etapy 4.6 se posouvá o jedno číslo (minimapa a kompas je 4.8.2).
+
 ## 4.8.0 – HUD podle situace (etapa plánu 4.6.0, krok 1; vývoj)
 - Číslo verze: etapa plánu se jmenuje 4.6.0, ale v provozu už je 4.7.1 (etapa 4.7.0 byla předsunuta). Aby číslo verze
   nešlo zpět, kroky etapy 4.6.0 vycházejí jako 4.8.x.
