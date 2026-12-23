@@ -1,5 +1,15 @@
 # Změny
 
+## 4.8.3 – deník úkolů a navigace (etapa plánu 4.6.0, krok 3; vývoj)
+- Nový modul `src/journal.js` (věta „proč“, text „kam“, poloha značky cíle v obraze).
+- Značka cíle přímo v obraze: žlutý kosočtverec se vzdáleností na místě, kde cíl leží. Zmizí, když je cíl za zády nebo
+  mimo obraz (směr pak ukazuje kompas), blíž než 7 m a mimo hru (pauza, film, focení). V souboji je průhlednější.
+- Deník výpravy má nahoře blok **Teď / Kam / Proč**: aktuální krok, vzdálenost a světová strana k cíli, jedna věta,
+  proč na kroku záleží.
+- Vedlejší výzva je v HUD pojmenovaná („Výzva · Perla“) místo obecného „Sleduj vybraný cíl“.
+- Mapy, které se neotáčejí (Místní mapa, Souostroví), mají značku severu; Místní mapa ukazuje i cíl navigace.
+- Příběh, úkoly ani obtížnost se nemění.
+
 ## 4.8.2 – minimapa a kompas (etapa plánu 4.6.0, krok 2; vývoj)
 - Nový modul `src/navigation.js` (azimuty, pás kompasu, sever na minimapě).
 - Pás kompasu nad navigací: světové strany S/V/J/Z se posouvají podle pohledu, žlutá značka ukazuje cíl; když je cíl
