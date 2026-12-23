@@ -1,5 +1,16 @@
 # Změny
 
+## 4.8.4 – batoh a uložené hry (etapa plánu 4.6.0, krok 4; vývoj)
+- Nový modul `src/inventory.js` (karty batohu, odehraný čas, stáří uložené hry).
+- Batoh (Tab) je přepracovaný na karty: klávesa, název, počet, co předmět dělá a kde ho vzít. Prázdný předmět je
+  ztlumený s poznámkou „Nemáš“. Výběr předmětu funguje stejně jako dřív.
+- Popisy předmětů odpovídají skutečnému chování hry (slupka = šelma uklouzne, kokos = omráčení na 3 vteřiny,
+  banán = +1 k evoluci a zdraví). Žádné herní číslo se nemění.
+- Pod batohem přehled: forma, stupeň, odehraný čas a úkoly ve vesnici s barevným stavem.
+- Uložené hry a zálohy: karta nově ukazuje formu opice, odehraný čas a stáří („před 3 dny“); nejnovější pozice má
+  štítek „nejnovější“.
+- Formát uložených pozic (v2) ani klíče se nemění. Přejmenování záloh existovalo už dřív a zůstává beze změny.
+
 ## 4.8.3 – deník úkolů a navigace (etapa plánu 4.6.0, krok 3; vývoj)
 - Nový modul `src/journal.js` (věta „proč“, text „kam“, poloha značky cíle v obraze).
 - Značka cíle přímo v obraze: žlutý kosočtverec se vzdáleností na místě, kde cíl leží. Zmizí, když je cíl za zády nebo

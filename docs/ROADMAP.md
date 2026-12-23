@@ -27,8 +27,8 @@ a regresní test ke každé opravě. Do `main` (= nasazení) jen na pokyn.
 | 4.8.0 | 4.6 krok 1 – HUD podle situace (průzkum / interakce / souboj), oprava popisků diagnostiky | nasazeno |
 | 4.8.1 | Vzhled opice: kožich, šála, čepice, brýle, ozdoba, batůžek; výběr před hrou i během ní (vloženo na přání 23. 12. 2026) | nasazeno |
 | 4.8.2 | 4.6 krok 2 – minimapa a kompas | nasazeno |
-| 4.8.3 | 4.6 krok 3 – deník úkolů a navigace | vývoj |
-| 4.8.4 | 4.6 krok 4 – inventář, ukládání a záloha | plán |
+| 4.8.3 | 4.6 krok 3 – deník úkolů a navigace | nasazeno |
+| 4.8.4 | 4.6 krok 4 – inventář, ukládání a záloha | vývoj |
 | 4.8.5 | 4.6 krok 5 – nastavení a foto režim | plán |
 | 4.8.6 | 4.6 krok 6 – interaktivní návod | plán |
 | 4.8.7 | 4.6 krok 7 – rozložení na mobilu | plán |

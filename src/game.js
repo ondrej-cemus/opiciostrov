@@ -1,5 +1,5 @@
 let backupURL=null;
-const GAME_VERSION="4.8.3";
+const GAME_VERSION="4.8.4";
 // Fixed coordinates keep the original village and its saved positions intact.
 const realms = [
   ["Opičí ostrov", 0, 0, 0x68b843, 0x39844a, "Domov, safari a Gorilí hora"],
@@ -142,6 +142,7 @@ import { createQuality, MODES, MODE_NAMES, LEVELS } from "./quality.js";
 import { LOOK_KEY, FIELDS, PALETTE, DEFAULT_LOOK, sanitizeLook, applyChoice, choiceCode, randomLook, furColor, skinColor, scarfColors, hatParts, glassesParts, earParts, packParts as backpackParts, partKeys } from "./look.js";
 import { bearingTo, heading, goalOffset, tapeMarks, goalOnTape, northOnRadar, cardinalIndex, CARDINAL_NAMES } from "./navigation.js";
 import { whyText, directionText, waypointSpot, WAYPOINT } from "./journal.js";
+import { bagCards, playTime, ageText, newestIndex, levelFor } from "./inventory.js";
 import { createHudMode, createCombo, dangerArrow, promptHTML, placeLabel, HUD } from "./hud-mode.js";
 // 4.3.0: výškový opar se přidává do společné mlhy dřív, než se sestaví první materiál
 patchFog();
@@ -5763,23 +5764,22 @@ function page(title, body = "") {
     body =
       '<canvas id="map" width="510" height="460"></canvas><p>Žlutý kosočtverec • pečeti   Žlutá tečka • úkoly   Červená • šelmy (s bílým okrajem útočí)   Modrá • turisté</p>';
   if (title === "Inventář")
+    // 4.8.4: batoh jako karty – co předmět dělá, kolik ho mám a kde ho vzít
     body =
-      gear
-        .map((a, i) =>
-          btn(a + (i ? " × " + p.bag[i] : ""), "selectSlot:" + i + ""),
-        )
+      '<div id="bag">' +
+      bagCards(p.bag, p.slot)
+        .map((c) =>
+          '<button class="item' + (c.empty ? " empty" : "") + '" data-action="selectSlot:' + c.index + '" aria-pressed="' + c.selected + '">' +
+          "<kbd>" + c.key + "</kbd><b>" + c.name + '</b><strong class="n">' + (c.count === null ? "" : "× " + c.count) + "</strong>" +
+          "<span>" + c.use + "</span><small>" + (c.empty ? "Nemáš. " : "") + c.source + "</small></button>")
         .join("") +
-      "<p>" +
-      forms[l] +
-      " • " +
-      Math.floor(p.time / 60) +
-      " min<br>" +
+      '</div><div id="bagSummary"><p><b>' + forms[l] + "</b> · stupeň " + (l + 1) + " z 10 · odehráno " + playTime(p.time) + "</p>" +
+      "<h3>Úkoly ve vesnici · " + p.q.filter((v) => v === 2).length + "/" + tasks.length + "</h3><ul>" +
       tasks
-        .map(
-          (a, i) => names[i] + " • " + (p.q[i] === 2 ? "✓" : p.q[i] ? a : "?"),
-        )
-        .join("<br>") +
-      "</p>";
+        .map((a, i) => '<li class="' + (p.q[i] === 2 ? "done" : p.q[i] ? "open" : "") + '">' + names[i] + " · " +
+          (p.q[i] === 2 ? "✓ hotovo" : p.q[i] ? a : "promluv si s postavou") + "</li>")
+        .join("") +
+      "</ul></div>";
   $("panel").scrollTop = 0;
   $("panel").innerHTML =
     "<h2>" +
@@ -8132,7 +8132,8 @@ function progressLine(data) {
         : "")
   );
 }
-function summaryLine(data) {
+function summaryLine(data, stamp = 0) {
+  const age = stamp ? ageText(data.savedAt, stamp) : "";
   const date = data.savedAt
     ? new Date(data.savedAt).toLocaleString("cs-CZ", {
         day: "numeric",
@@ -8151,7 +8152,9 @@ function summaryLine(data) {
     "　Skóre " +
     escapeText(data.score) +
     "</span><span>" +
-    escapeText(date) + (data.gameVersion?" · v"+escapeText(data.gameVersion):"") +
+    escapeText(forms[levelFor(Number(data.b) || 0, levels)] + (Number(data.time) > 0 ? " · odehráno " + playTime(data.time) : "")) +
+    "</span><span>" +
+    escapeText((age ? age + " · " : "") + date) + (data.gameVersion?" · v"+escapeText(data.gameVersion):"") +
     "</span>"
   );
 }
@@ -8190,8 +8193,11 @@ function closeLibrary() {
 function library(message = "") {
   const playing = state === "pause" && !free;
   let cards = "";
+  // 4.8.4: která pozice je nejnovější a jak je stará
+  const slots = saveKeys.map((key) => inspectSlot(key)), stamp = Date.now();
+  const newest = newestIndex(slots.map((a) => a.data?.savedAt));
   saveKeys.forEach((key, i) => {
-    const slot = inspectSlot(key);
+    const slot = slots[i];
     if (i === 4 && slot.raw == null) return;
     let actions = "";
     if (slot.data)
@@ -8208,8 +8214,9 @@ function library(message = "") {
       '"><div><b>' +
       escapeText(slot.data?.backupName&&i>0&&i<4?slot.data.backupName:saveLabels[i]) +
       "</b>" +
+      (slot.data && i === newest && slots.filter((a) => a.data).length > 1 ? '<em class="newest">nejnovější</em>' : "") +
       (slot.data
-        ? summaryLine(slot.data)
+        ? summaryLine(slot.data, stamp)
         : "<span>" +
           (slot.raw === null ? "Prázdné místo" : escapeText(slot.problem)) +
           "</span>") +
