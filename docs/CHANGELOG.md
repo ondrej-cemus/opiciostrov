@@ -1,5 +1,15 @@
 # Změny
 
+## 4.8.2 – minimapa a kompas (etapa plánu 4.6.0, krok 2; vývoj)
+- Nový modul `src/navigation.js` (azimuty, pás kompasu, sever na minimapě).
+- Pás kompasu nad navigací: světové strany S/V/J/Z se posouvají podle pohledu, žlutá značka ukazuje cíl; když je cíl
+  mimo pás, šipka na okraji říká, kam se otočit. Na nejnižších obrazovkách (výška do 375 px) se pás nezobrazuje.
+- Minimapa: písmeno „S“ na okraji ukazuje sever; značky se liší i tvarem (pečeť = kosočtverec, úkol = tečka s obrysem);
+  útočící šelma je větší a má bílý okraj. Legenda velké mapy je doplněná.
+- Oprava: šipka cíle na minimapě ignorovala cíl vedlejší výzvy a vedla k hlavnímu cíli, zatímco text navigace vedl
+  k výzvě. Text, šipka i kompas teď berou cíl z jednoho místa (`navGoal`).
+- Pás se překresluje jen při změně pohledu nebo cíle.
+
 ## 4.8.1 – vzhled opice (vývoj)
 - Nová obrazovka **Vzhled opice** s otáčejícím se náhledem: z hlavní nabídky i z pauzy.
 - Volby: barva kožichu (9; evoluce dál tmavne), barva obličeje a břicha (5), šála (zap/vyp + 10 barev),

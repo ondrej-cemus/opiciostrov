@@ -77,3 +77,13 @@ Priorita: P0 = nejvyšší. Cílová verze podle ROADMAP.md.
 | P3 | Vzhled se neukládá do zálohy v souboru ani do uložené pozice – na jiném zařízení se nastaví znovu | známý kompromis |
 | P3 | Batůžek u stříbrohřbeté formy (stupeň 8) částečně zapadá do hrbu; cípy šály jsou pod batůžkem schované | známý kompromis |
 | P3 | V deníku, filmových scénách a portrétech (kreslené 2D obrázky) je opice dál ve výchozím vzhledu | NEOVĚŘENO – neprocházel jsem všechny scény |
+
+## Po 4.8.2
+
+| Priorita | Problém | Stav |
+|---|---|---|
+| P1 | Šipka cíle na minimapě vedla při vedlejší výzvě k hlavnímu cíli | OPRAVENO 4.8.2 (OVĚŘENO testem) |
+| P2 | Pás kompasu a nové značky jsou posouzené jen ze softwarově kreslených snímků | NEOVĚŘENO na telefonu |
+| P3 | Na obrazovkách s výškou do 375 px (telefon naležato) pás kompasu není; sever je jen na minimapě | známý kompromis |
+| P3 | Minimapa se dál celá překresluje každý snímek HUD; cena není změřená | NEOVĚŘENO |
+| P3 | Velká mapa (Mapa souostroví) nemá sever ani měřítko | PLÁNOVÁNO (krok deník a navigace) |

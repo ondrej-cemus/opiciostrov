@@ -1,5 +1,5 @@
 let backupURL=null;
-const GAME_VERSION="4.8.1";
+const GAME_VERSION="4.8.2";
 // Fixed coordinates keep the original village and its saved positions intact.
 const realms = [
   ["Opičí ostrov", 0, 0, 0x68b843, 0x39844a, "Domov, safari a Gorilí hora"],
@@ -140,6 +140,7 @@ import { bodyParts, wheelParts, axles, steerAngle, CAR_COLORS, WHEEL_R, TRACK } 
 import { createWaterFx } from "./water-fx.js";
 import { createQuality, MODES, MODE_NAMES, LEVELS } from "./quality.js";
 import { LOOK_KEY, FIELDS, PALETTE, DEFAULT_LOOK, sanitizeLook, applyChoice, choiceCode, randomLook, furColor, skinColor, scarfColors, hatParts, glassesParts, earParts, packParts as backpackParts, partKeys } from "./look.js";
+import { heading, goalOffset, tapeMarks, goalOnTape, northOnRadar, cardinalIndex, CARDINAL_NAMES } from "./navigation.js";
 import { createHudMode, createCombo, dangerArrow, promptHTML, placeLabel, HUD } from "./hud-mode.js";
 // 4.3.0: výškový opar se přidává do společné mlhy dřív, než se sestaví první materiál
 patchFog();
@@ -2397,7 +2398,49 @@ function atlas(i = p.destination) {
     );
   });
 }
+// 4.8.2: jeden zdroj cíle pro text navigace, šipku na minimapě i pás kompasu
+function navGoal() {
+  const s = side.pointer();
+  return gate && !s ? gates[gate] : s || locate();
+}
+let tapeKey = "";
+function compassTape() {
+  const c = $("compass"), goal = navGoal(), head = heading(yaw);
+  const off = goal ? goalOffset(P.x, P.z, yaw, goal.x, goal.z) : null;
+  const key = head.toFixed(3) + "|" + (off === null ? "" : off.toFixed(3));
+  if (key === tapeKey) return;
+  tapeKey = key;
+  const g = c.getContext("2d"), w = c.width, h = c.height, half = w / 2 - 14;
+  g.clearRect(0, 0, w, h);
+  g.textAlign = "center"; g.textBaseline = "middle"; g.lineCap = "round";
+  for (const m of tapeMarks(head)) {
+    const x = w / 2 + m.x * half, fade = 1 - 0.55 * m.x * m.x;
+    g.globalAlpha = fade;
+    if (m.label) {
+      g.font = (m.major ? "bold 19px L" : "13px L");
+      g.fillStyle = m.label === "S" ? "#ff8a70" : m.major ? "#fff" : "#cfe9ea";
+      g.fillText(m.label, x, h / 2 + 1);
+    } else {
+      g.strokeStyle = "#ffffff99"; g.lineWidth = 2;
+      g.beginPath(); g.moveTo(x, h / 2 - 4); g.lineTo(x, h / 2 + 4); g.stroke();
+    }
+  }
+  g.globalAlpha = 1;
+  // střed = kam se dívám
+  g.fillStyle = "#fff";
+  g.beginPath(); g.moveTo(w / 2 - 5, 0); g.lineTo(w / 2 + 5, 0); g.lineTo(w / 2, 6); g.closePath(); g.fill();
+  if (off !== null) {
+    const q = goalOnTape(off), x = w / 2 + q.x * half;
+    g.fillStyle = "#ffdf4d"; g.strokeStyle = "#392210"; g.lineWidth = 3; g.lineJoin = "round";
+    g.beginPath();
+    if (q.edge) { g.moveTo(x + q.edge * 9, h / 2); g.lineTo(x - q.edge * 5, h / 2 - 9); g.lineTo(x - q.edge * 5, h / 2 + 9); }
+    else { g.moveTo(x, h - 13); g.lineTo(x + 7, h - 2); g.lineTo(x - 7, h - 2); }
+    g.closePath(); g.stroke(); g.fill();
+  }
+  c.title = "Díváš se na " + CARDINAL_NAMES[cardinalIndex(head)];
+}
 function compass() {
+  compassTape();
   if (gate&&!side.pointer()) {
     $("nav").textContent =
       "Slalom　" +
@@ -5685,7 +5728,7 @@ function page(title, body = "") {
   }
   if (title === "Mapa")
     body =
-      '<canvas id="map" width="510" height="460"></canvas><p>Žlutá • úkoly   Červená • šelmy   Modrá • turisté</p>';
+      '<canvas id="map" width="510" height="460"></canvas><p>Žlutý kosočtverec • pečeti   Žlutá tečka • úkoly   Červená • šelmy (s bílým okrajem útočí)   Modrá • turisté</p>';
   if (title === "Inventář")
     body =
       gear
@@ -7112,22 +7155,39 @@ function map(big = false) {
   for (let a of realms.slice(1)) {
     dot(a, 91, "#" + a.base.toString(16).padStart(6, "0"));
     if (a.id === 5) dot(a, 29, "#14798a");
-    for (let b of a.stones) if (!p.seals[b.index]) dot(b, 2.4, "#ffe228");
   }
   dot({ x: 0, z: 0 }, 78, "#508e47");
   dot({ x: 87, z: 22 }, 7, "#719749");
   dot({ x: -83, z: -17 }, 7, "#719749");
   for (let z = -40; z < 76; z++) dot({ x: river(z), z }, 3, "#14798a");
-  for (let a of animals) if (!a.dead) dot(a.o.position, 1.15, "#ff5539");
+  // 4.8.2: značky se liší i tvarem, ne jen barvou; útočící šelma je větší a má bílý obrys
+  g.lineJoin = "round";
+  for (let a of realms.slice(1))
+    for (let b of a.stones) if (!p.seals[b.index]) {
+      g.fillStyle = "#ffe228"; g.strokeStyle = "#392210"; g.lineWidth = 0.7;
+      g.beginPath(); g.moveTo(b.x, b.z - 3.3); g.lineTo(b.x + 2.5, b.z); g.lineTo(b.x, b.z + 3.3); g.lineTo(b.x - 2.5, b.z); g.closePath(); g.fill(); g.stroke();
+    }
   for (let a of people) dot(a.o.position, 0.86, "#72eaff");
-  for (let a of npcs) if (p.q[a.i] !== 2) dot(a, 1.65, "#ffe32c");
+  for (let a of animals) if (!a.dead) {
+    const angry = !free && a.hunting && !(a.fear > 0);
+    if (angry) dot(a.o.position, 2.1, "#fff");
+    dot(a.o.position, angry ? 1.55 : 1, "#ff5539");
+  }
+  for (let a of npcs) if (p.q[a.i] !== 2) { dot(a, 2.05, "#392210"); dot(a, 1.5, "#ffe32c"); }
   dot(P, 1.75, "white");
   g.translate(P.x, P.z);
   g.rotate(-yaw);
   g.fillStyle = "white";
   g.fillRect(-0.44, -4, 0.88, 4);
   g.restore();
-  if(!big)bearing(g,w,h,s);
+  if(!big){
+    bearing(g,w,h,s);
+    // sever na okraji otočné minimapy
+    const n=northOnRadar(yaw),r=w/2-13;
+    g.font="bold 17px L";g.textAlign="center";g.textBaseline="middle";g.lineWidth=4;g.lineJoin="round";
+    g.strokeStyle="#09303e";g.fillStyle="#ff8a70";
+    g.strokeText("S",w/2+n.x*r,h/2+n.y*r+1);g.fillText("S",w/2+n.x*r,h/2+n.y*r+1);
+  }
   if (big) {
     g.font = "16px L";
     g.textAlign = "center";
@@ -8662,7 +8722,7 @@ function soundControls(){
  (navigator.vibrate&&matchMedia("(pointer:coarse)").matches?btn("Vibrace • "+(haptics?"zapnuté":"vypnuté"),"haptics"):"");
 }
 function bearing(g,w,h,s){
- const goal=gate?gates[gate]:locate();
+ const goal=navGoal(); // 4.8.2: stejný cíl jako text navigace (dřív šipka ignorovala cíl vedlejší výzvy)
  if(!goal)return;
  const angle=yaw-Math.atan2(P.x-goal.x,P.z-goal.z),d=dist(P,goal);
  g.save();g.translate(w/2,h/2);g.rotate(angle);g.translate(0,-clamp(d*s,17,w/2-17));
