@@ -6,4 +6,5 @@ import "./styles/combat.css";
 import "./styles/film.css";
 import "./styles/quests.css";
 import "./styles/diagnostics.css";
+import "./styles/hud-mode.css";
 import "./game.js";

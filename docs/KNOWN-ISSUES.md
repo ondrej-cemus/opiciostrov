@@ -57,3 +57,13 @@ Priorita: P0 = nejvyšší. Cílová verze podle ROADMAP.md.
 | P2 | Změna rozlišení stínové mapy a přepočet podrostu při přepnutí úrovně může způsobit krátké zaseknutí | NEOVĚŘENO |
 | P3 | Přepínač kvality byl mrtvý kód (proměnná `quality` napevno 3) | OPRAVENO 4.7.0 |
 | P3 | Na Ultra se postavy kreslí do 62 m, ale simulují se jen do 52 m – vzdálenější stojí | známý kompromis |
+
+## Po 4.8.0
+
+| Priorita | Problém | Stav |
+|---|---|---|
+| P2 | Popisek místa v diagnostice říkal „u vody“ ve vesnici a „nabídka“ v pauze | OPRAVENO 4.8.0 (OVĚŘENO testem) |
+| P2 | HUD podle situace je posouzen jen ze softwarově kreslených snímků; čitelnost na telefonu na slunci neviděna | NEOVĚŘENO |
+| P3 | Šipka nebezpečí ukazuje jen nejbližší útočící zvíře; lidé (lovci, hlídači) ji nespouštějí | známý kompromis |
+| P3 | Souboj nemá ukazatel zdraví protivníka nad jeho hlavou mimo dosavadní zobrazení – beze změny, patří do 4.5.0 | PLÁNOVÁNO |
+| P3 | Na dotyku zůstává v nabídce akce slovo „Akce“ místo klávesy; ikony tlačítek přijdou s krokem rozložení na mobilu | PLÁNOVÁNO |

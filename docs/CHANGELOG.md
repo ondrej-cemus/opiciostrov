@@ -1,5 +1,19 @@
 # Změny
 
+## 4.8.0 – HUD podle situace (etapa plánu 4.6.0, krok 1; vývoj)
+- Číslo verze: etapa plánu se jmenuje 4.6.0, ale v provozu už je 4.7.1 (etapa 4.7.0 byla předsunuta). Aby číslo verze
+  nešlo zpět, kroky etapy 4.6.0 vycházejí jako 4.8.x.
+- Nový modul `src/hud-mode.js`: HUD má tři režimy – průzkum, interakce, souboj.
+- Průzkum: když je plné zdraví i výdrž a nic se neděje, ukazatele zdraví/výdrže po 4 s zmizí a výbava ztlumí.
+  Při zranění, zásahu, útočícím zvířeti do 16 m nebo neplném zdraví/výdrži jsou hned zpět.
+- Interakce: nabídka akce se kreslí jako klávesa + stručný popis („E šplhat“); na dotyku se rozsvítí tlačítko Akce.
+  Texty nabídek se nemění, mění se jen jejich podoba; čtečky obrazovky dostanou původní text.
+- Souboj: vlastní zdraví je zvýrazněné, počítadlo série zásahů (od 2 zásahů, okno 2,5 s; jen ukazatel, poškození
+  nemění), šipka ke zvířeti, které útočí mimo záběr.
+- Obtížnost beze změny: žádné herní číslo (zdraví, poškození, rychlosti, dosahy) se nezměnilo.
+- Oprava popisků diagnostiky z 4.7.1: „u vody“ jen při zemi pod 1,1 m (dřív i ve vesnici), v pauze „pauza · místo“
+  místo „nabídka“.
+
 ## 4.7.1 – regulátor hlídá cukání, lehčí voda (vývoj)
 - První měření ze skutečné grafické karty (telefon, Mali-G615 MC2, režim Automaticky → Střední, 433 × 814 px):
   ve vesnici 60 FPS, P99 16,8 ms (111 volání, 262 545 trojúhelníků); u vody 56,1 FPS, P95 33,3 ms, 1 % low 29,9 FPS

@@ -1,5 +1,5 @@
 let backupURL=null;
-const GAME_VERSION="4.7.1";
+const GAME_VERSION="4.8.0";
 // Fixed coordinates keep the original village and its saved positions intact.
 const realms = [
   ["Opičí ostrov", 0, 0, 0x68b843, 0x39844a, "Domov, safari a Gorilí hora"],
@@ -139,6 +139,7 @@ import { hutParts, hutCrates, hutBench, hutColliders, propSpots } from "./huts.j
 import { bodyParts, wheelParts, axles, steerAngle, CAR_COLORS, WHEEL_R, TRACK } from "./vehicles.js";
 import { createWaterFx } from "./water-fx.js";
 import { createQuality, MODES, MODE_NAMES, LEVELS } from "./quality.js";
+import { createHudMode, createCombo, dangerArrow, promptHTML, placeLabel, HUD } from "./hud-mode.js";
 // 4.3.0: výškový opar se přidává do společné mlhy dřív, než se sestaví první materiál
 patchFog();
 const
@@ -186,7 +187,7 @@ const diagnostics = createDiagnostics(renderer, () => ({
   version: GAME_VERSION,
   quality: graphics.describe(),
   // 4.7.1: kde hráč je – aby šlo měření z různých míst porovnat
-  place: state === "play" ? region(P.x, P.z).name + " · " + (surf ? "surf" : P.y < 0 && height(P.x, P.z) < -0.2 ? "ve vodě" : height(P.x, P.z) < 2.2 ? "u vody" : "souš") + " · X " + Math.round(P.x) + " Z " + Math.round(P.z) : "nabídka",
+  place: state === "menu" || !player ? "nabídka" : placeLabel({ state, region: region(P.x, P.z).name, surf, y: P.y, ground: height(P.x, P.z), x: P.x, z: P.z }),
   slowShare: graphics.governor.state.slow ?? 0,
   adaptiveLimit: qp.dprCap * qp.resolution,
   activeNpc: actors.reduce((n, a) => n + (a.o.visible ? 1 : 0), 0),
@@ -3541,7 +3542,7 @@ const chronicle = (() => {
       !mode &&
       dist(npcs[0], P) >= 3
     )
-      $("hint").textContent =
+      hintBox.textContent =
         (lastGamepad.length
           ? "X"
           : matchMedia("(pointer:coarse)").matches
@@ -5371,6 +5372,7 @@ function freshPlayer() {
 }
 function start(i, intro = false) {
   resetSmoothing();
+  hudMode.reset();fightCombo.reset();lastHurtAt=lastHitAt=-99;
   waterFxSystem?.clear();
   const slot = i === 2 ? null : inspectSlot();
   if(i===0&&slot.raw!=null)return newAdventure();
@@ -5769,7 +5771,7 @@ const combat=(()=>{
    arc.material.color.setHex(k?0x9deffd:big?0xff822c:0xffea8a);
  }
  function hit(a,old){
-   a.flash=t+.26;focus(a);
+   a.flash=t+.26;focus(a);lastHitAt=t;fightCombo.hit(t);
    spark.position.copy(a.o.position);spark.position.y+=a.k===7?1.83:1.04;impactAt=t;
    spark.material.color.setHex(a.hp?0xffef99:0xffbb39);
    const v=labels[cursor++%labels.length];v.q.copy(a.o.position);v.q.y+=a.k===7?2.45:1.9;v.start=t;
@@ -5785,7 +5787,7 @@ const combat=(()=>{
    winEl.animate([{opacity:0,transform:"translate(-50%,18px) scale(.8)"},{opacity:1,transform:"translate(-50%,0) scale(1)"}],240);
  }
  function hurt(a){
-   if(!immortal&&!free){incoming.animate([{opacity:.95},{opacity:0}],380);if(enemy!==a){focus(a);foe.lastChild.firstChild.style.width="0"}}
+   if(!immortal&&!free){lastHurtAt=t;incoming.animate([{opacity:.95},{opacity:0}],380);if(enemy!==a){focus(a);foe.lastChild.firstChild.style.width="0"}}
  }
  function frame(){
    hud.hidden=state!=="play";arc.visible=spark.visible=false;
@@ -6151,6 +6153,7 @@ for (let [s, c] of Object.entries({
 })) {
   let b = document.createElement("button");
   b.textContent = s;
+  b.dataset.key = c; // 4.8.0: HUD umí zvýraznit tlačítko dostupné akce
   b.onpointerdown = (e) => {
     b.setPointerCapture(e.pointerId);
     press(c);
@@ -6979,6 +6982,38 @@ function map(big = false) {
   }
 }
 const hudContent = new Map();
+// 4.6.0: HUD podle situace (průzkum / souboj / interakce). Text nabídky akce se skládá do hintBox
+// a do stránky se vykreslí jednou na konci hud() jako klávesa + popis.
+let hintRaw = "", hintShown = null, lastHurtAt = -99, lastHitAt = -99;
+const hintBox = { get textContent() { return hintRaw; }, set textContent(v) { hintRaw = v || ""; } };
+const hudMode = createHudMode(), fightCombo = createCombo();
+function hudSituation() {
+  const el = $("hud"), hint = $("hint");
+  if (hintRaw !== hintShown) {
+    hintShown = hintRaw;
+    hint.innerHTML = promptHTML(hintRaw);
+    hint.setAttribute("aria-label", hintRaw);
+  }
+  // nejbližší útočící zvíře v dosahu (ve volném průzkumu zvířata neútočí)
+  let foe = null, best = HUD.dangerRange;
+  if (!free) for (const a of animals) {
+    if (!a.hunting || a.dead || a.fear > 0 || !a.o.visible) continue;
+    const d = dist(a.o.position, P);
+    if (d < best) { best = d; foe = a; }
+  }
+  const m = hudMode.update({ time: t, threat: !!foe, hurtAt: lastHurtAt, hitAt: lastHitAt, prompt: hintRaw,
+    full: free || immortal || (p.hp >= health[l] - 0.5 && p.st >= 99), busy: !!mode || surf });
+  if (el.dataset.mode !== m.mode) el.dataset.mode = m.mode;
+  el.classList.toggle("calm", m.calm);
+  const n = fightCombo.shown(t);
+  updateBox("fightCombo", n ? "<b>" + n + "×</b> série" : "");
+  const arrow = $("danger");
+  if (foe && m.mode === "combat") {
+    const q = foe.o.position, a = dangerArrow(P.x, P.z, Math.atan2(P.x - cam.position.x, P.z - cam.position.z), q.x, q.z);
+    arrow.hidden = !a.show;
+    if (a.show) arrow.style.transform = "rotate(" + a.angle.toFixed(3) + "rad)";
+  } else arrow.hidden = true;
+}
 function updateBox(id, html) {
   if (hudContent.get(id) === html) return;
   $(id).innerHTML = html;
@@ -6988,7 +7023,7 @@ function hud() {
   compass();
   map();
   let n = npcs.find((a) => dist(a, P) < 3);
-  $("hint").textContent =
+  hintBox.textContent =
     P.distanceTo(chest.position) < 2.7 && !p.treasure
       ? "E • otevřít poklad"
       : !mode &&
@@ -7012,13 +7047,13 @@ function hud() {
                   : "";
   side.hint();
   if (
-    $("hint").textContent &&
+    hintBox.textContent &&
     (matchMedia("(pointer:coarse)").matches || lastGamepad.length)
   ) {
     const touchMode = matchMedia("(pointer:coarse)").matches;
     const action = touchMode ? "Akce" : "X",
       jump = touchMode ? "Skok" : "A";
-    $("hint").textContent = mode
+    hintBox.textContent = mode
       ? (mode === "vine"
           ? ""
           : (touchMode ? "Kruh" : "Levá páčka") + " ↑ ↓ • lézt　") +
@@ -7026,7 +7061,7 @@ function hud() {
         " • pustit　" +
         jump +
         " • odraz"
-      : $("hint")
+      : hintBox
           .textContent.replace(/^E •/, action + " •")
           .replace(
             "G • grimasa",
@@ -7094,6 +7129,7 @@ function hud() {
           : "　R ") +
       (special > t ? Math.ceil(special - t) : l >= 5 ? "Dupnutí" : "Úskok"),
   );
+  hudSituation();
 }
 
 // The adventure state is stored inside the v2 snapshot. World objects are allocated once.
@@ -7393,7 +7429,7 @@ const side=(()=>{
  }
  function hint(){
    const s=p.side,what=nearbyAction(false);
-   if(what)$("hint").textContent="E • "+what;
+   if(what)hintBox.textContent="E • "+what;
    if(s.track>=0)$("route").textContent="Stezka · "+s.left.toFixed(1)+" s";
    else if(s.mail===1)$("route").textContent="Dopis · "+Math.ceil(s.seconds)+" s";
    else if(s.goal>=2&&s.goal<7)$("route").textContent="Poklady · "+s.dug.filter(Boolean).length+"/5";
