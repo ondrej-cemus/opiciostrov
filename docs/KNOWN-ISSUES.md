@@ -104,3 +104,13 @@ Priorita: P0 = nejvyšší. Cílová verze podle ROADMAP.md.
 | P3 | Popisy předmětů v `src/inventory.js` jsou psané ručně podle kódu hry; při změně chování předmětu je nutné upravit i popis (test hlídá jen banán) | RIZIKO |
 | P3 | Obrazovka se dál jmenuje „Inventář“, tlačítko v HUD „Batoh“ | známá nejednotnost |
 | P3 | Štítek „nejnovější“ se řídí časem zařízení při uložení; po posunu hodin může označit jinou pozici | známý kompromis |
+
+## Po 4.8.5
+
+| Priorita | Problém | Stav |
+|---|---|---|
+| P2 | Přepnutí pohledu v Nastavení se nezaškrtlo | OPRAVENO 4.8.5 (OVĚŘENO testem) |
+| P2 | V režimu focení nešla na dotyku měnit výška kamery ani posouvat záběr | OPRAVENO 4.8.5 (OVĚŘENO testem; na skutečném telefonu NEOVĚŘENO) |
+| P3 | Režim focení nemá stažení dvěma prsty pro přiblížení; slouží k tomu tlačítka | PLÁNOVÁNO |
+| P3 | Režim focení neumí změnit denní dobu ani pózu opice | PLÁNOVÁNO |
+| P3 | Lišta nástrojů focení zabírá spodní střed obrazu; dá se skrýt (H / Skrýt lištu) | známý kompromis |

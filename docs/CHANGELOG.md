@@ -1,5 +1,17 @@
 # Změny
 
+## 4.8.5 – nastavení a režim focení (etapa plánu 4.6.0, krok 5; vývoj)
+- Nový modul `src/photo.js` (ohnisko, posun kamery tažením).
+- Nastavení je rozdělené do čtyř skupin (Hra, Kamera, Zvuk, Grafika) s rychlou navigací nahoře. Posuvníky kamery
+  ukazují hodnotu. Po změně volby stránka zůstane tam, kde hráč byl (dřív skočila nahoru).
+- Nové volby „Co ukazuje obrazovka“: značka cíle v obraze, pás kompasu, skrývání ukazatelů v klidu. Výchozí stav
+  je zapnuto; ukládají se do klíčů `hudWaypoint`, `hudCompass`, `hudCalm`.
+- Nové tlačítko „Výchozí vzdálenost a zorné pole“ (dřív jen klávesa Home).
+- Oprava: přepnutí pohledu v Nastavení se hned zaškrtne (dřív zůstalo zaškrtnutí na starém pohledu do znovuotevření).
+- Režim focení: ohnisko 20–90°, tažení přepínatelné mezi otáčením a posunem, výška tlačítky (dřív jen Q/E, na
+  dotyku nešla), skrytí opice, mřížka třetin (jen na obrazovce, do snímku se neukládá), nápověda podle zařízení.
+- Po odchodu z focení je opice vždy vidět a herní kamera má své zorné pole.
+
 ## 4.8.4 – batoh a uložené hry (etapa plánu 4.6.0, krok 4; vývoj)
 - Nový modul `src/inventory.js` (karty batohu, odehraný čas, stáří uložené hry).
 - Batoh (Tab) je přepracovaný na karty: klávesa, název, počet, co předmět dělá a kde ho vzít. Prázdný předmět je

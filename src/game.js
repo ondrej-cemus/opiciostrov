@@ -1,5 +1,5 @@
 let backupURL=null;
-const GAME_VERSION="4.8.4";
+const GAME_VERSION="4.8.5";
 // Fixed coordinates keep the original village and its saved positions intact.
 const realms = [
   ["Opičí ostrov", 0, 0, 0x68b843, 0x39844a, "Domov, safari a Gorilí hora"],
@@ -143,6 +143,7 @@ import { LOOK_KEY, FIELDS, PALETTE, DEFAULT_LOOK, sanitizeLook, applyChoice, cho
 import { bearingTo, heading, goalOffset, tapeMarks, goalOnTape, northOnRadar, cardinalIndex, CARDINAL_NAMES } from "./navigation.js";
 import { whyText, directionText, waypointSpot, WAYPOINT } from "./journal.js";
 import { bagCards, playTime, ageText, newestIndex, levelFor } from "./inventory.js";
+import { PHOTO, stepFov, panDelta } from "./photo.js";
 import { createHudMode, createCombo, dangerArrow, promptHTML, placeLabel, HUD } from "./hud-mode.js";
 // 4.3.0: výškový opar se přidává do společné mlhy dřív, než se sestaví první materiál
 patchFog();
@@ -1734,38 +1735,62 @@ function chooseView(i) {
     msg(views[i][0], 1);
   } else page("Nastavení");
 }
-function settings() {
+// 4.8.5: nastavení je rozdělené do čtyř skupin s rychlou navigací; volby HUD jsou nové
+const hudOpts = { waypoint: readStored("hudWaypoint") !== "0", compass: readStored("hudCompass") !== "0", calm: readStored("hudCalm") !== "0" };
+const HUD_OPTIONS = [
+  ["waypoint", "hudWaypoint", "Značka cíle v obraze", "Žlutý kosočtverec se vzdáleností na místě cíle."],
+  ["compass", "hudCompass", "Pás kompasu", "Světové strany a směr k cíli nahoře uprostřed."],
+  ["calm", "hudCalm", "Skrývat ukazatele v klidu", "Zdraví a výdrž zmizí, když jsou plné a nic se neděje."],
+];
+function applyHudOptions() {
+  $("hud").classList.toggle("noCompass", !hudOpts.compass);
+}
+applyHudOptions();
+function hudSettings() {
+  return "<h4>Co ukazuje obrazovka</h4>" + HUD_OPTIONS.map(([k, , name, note], i) =>
+    btn(name + " • " + (hudOpts[k] ? "zapnuto" : "vypnuto"), "hudOption:" + i) + "<p>" + note + "</p>").join("");
+}
+const fovText = (v) => Math.round(v) + "°", timesText = (v) => Number(v).toFixed(2).replace(".", ",") + "×";
+function cameraSettings() {
+  const slider = (name, key, min, max, step, value, text) =>
+    '<label class="mixer"><span>' + name + '</span><input aria-label="' + name + '" type="range" min="' + min + '" max="' + max + '" step="' + step + '" value="' + value +
+    '" data-setting="' + key + '"><output id="' + key + 'Number">' + text(value) + "</output></label>";
   return (
-    "<h3>Zvuk a odezva</h3>"+soundControls()+"<h3>Kamera</h3>" +
-    views
-      .map(([name], i) =>
-        btn((i === view ? "✓ " : "") + name, "chooseView:" + i),
-      )
-      .join("") +
-    '<label>Citlivost <input type="range" min=".25" max="2.5" step=".05" value="' +
-    sensitivity +
-    '" data-setting="lookSpeed"></label>' +
-    '<label>Vzdálenost <input type="range" min=".4" max="2.4" step=".05" value="' +
-    zoom +
-    '" data-setting="zoomFactor"></label>' +
-    '<label>Zorné pole – Vlastní oči <input type="range" min="35" max="95" step="1" value="' +
-    firstFov +
-    '" data-setting="firstFov"></label>' +
-    '<label>Zorné pole – míření <input type="range" min="20" max="60" step="1" value="' +
-    aimFov +
-    '" data-setting="aimFov"></label>' +
-    btn(
-      (invertY ? "✓ " : "") + "Obrátit svislou osu",
-      "invert",
-    ) +
-    "<h3>Grafika</h3>" +
+    views.map(([name], i) => btn((i === view ? "✓ " : "") + name, "chooseView:" + i)).join("") +
+    slider("Citlivost", "lookSpeed", ".25", "2.5", ".05", sensitivity, timesText) +
+    slider("Vzdálenost", "zoomFactor", ".4", "2.4", ".05", zoom, timesText) +
+    slider("Zorné pole – Vlastní oči", "firstFov", "35", "95", "1", firstFov, fovText) +
+    slider("Zorné pole – míření", "aimFov", "20", "60", "1", aimFov, fovText) +
+    btn((invertY ? "✓ " : "") + "Obrátit svislou osu", "invert") +
+    btn("Výchozí vzdálenost a zorné pole", "resetZoomSetting")
+  );
+}
+function graphicsSettings() {
+  return (
     btn((graphics.mode === "auto" ? "✓ " : "") + "Automaticky (doporučeno)", "graphics:0") +
     "<p class=\"hint\">Hra sama hlídá plynulost. Teď: " + graphics.describe() + ".</p>" +
     "<details" + (graphics.mode === "auto" ? "" : " open") + "><summary>Pokročilé – ruční úroveň</summary>" +
     MODES.slice(1).map((m, i) => btn((graphics.mode === m ? "✓ " : "") + MODE_NAMES[m], "graphics:" + (i + 1))).join("") +
-    "</details>" +
-    "<hr>"
+    "</details>"
   );
+}
+const SETTING_GROUPS = ["Hra", "Kamera", "Zvuk", "Grafika"];
+function settingsBody() {
+  const group = (i, html) => '<section class="setGroup" id="set' + i + '"><h3>' + SETTING_GROUPS[i] + "</h3>" + html + "</section>";
+  return (
+    '<div role="status" id="settingWarning">' + escapeText(settingWarning) + "</div>" +
+    '<nav class="setNav" aria-label="Části nastavení">' + SETTING_GROUPS.map((n, i) => btn(n, "settingsJump:" + i)).join("") + "</nav>" +
+    group(0, lifeSetting() + hudSettings()) +
+    group(1, cameraSettings()) +
+    group(2, soundControls() + btn(silent ? "Zapnout zvuk" : "Vypnout zvuk", "soundSetting")) +
+    group(3, graphicsSettings() + btn("Diagnostika výkonu (F3)", "diagnostics"))
+  );
+}
+// překreslí Nastavení po změně volby a nechá hráče tam, kde byl (dřív stránka skočila nahoru)
+function refreshSettings() {
+  const top = $("panel").scrollTop;
+  page("Nastavení");
+  $("panel").scrollTop = top;
 }
 function intersectsWall(w, q, padding = 0) {
   if(w.hut){
@@ -1981,9 +2006,22 @@ const photoTarget=V(),photoDir=V();
 function startPhoto(){
  if(state!=="pause"||photo)return;
  const panel=document.createElement("section");panel.id="studio";
- panel.innerHTML='<div><button id="leavePic">‹ Pauza</button><button id="togglePic">Skrýt lištu</button><button id="snapPic">Uložit snímek</button></div><div><button id="picMinus">−</button><span>Táhni pro otočení · WASD pohyb · Q/E výška</span><button id="picPlus">+</button></div>';
+ // 4.8.5: ohnisko, posun tažením, výška tlačítky (dotyk), skrytí opice a mřížka třetin
+ const touch=matchMedia("(pointer:coarse)").matches;
+ panel.innerHTML='<div><button id="leavePic">‹ Pauza</button><button id="togglePic">Skrýt lištu</button><button id="snapPic">Uložit snímek</button></div>'+
+  '<div class="picTools"><div><button id="picMinus" aria-label="Oddálit kameru">−</button><b>Vzdálenost</b><button id="picPlus" aria-label="Přiblížit kameru">+</button></div>'+
+  '<div><button id="picWide" aria-label="Širší záběr">−</button><b id="picFov"></b><button id="picTele" aria-label="Delší ohnisko">+</button></div>'+
+  '<div><button id="picDown" aria-label="Kamera níž">▼</button><b>Výška</b><button id="picUp" aria-label="Kamera výš">▲</button></div>'+
+  '<div><button id="picDrag" aria-pressed="false"></button><button id="picMonkey" aria-pressed="false"></button><button id="picGrid" aria-pressed="false">Mřížka</button></div>'+
+  '<span>'+(touch?"Táhni prstem · tlačítky měň vzdálenost, ohnisko a výšku":"Táhni myší · kolečko vzdálenost · WASD pohyb · Q/E výška · P snímek · H lišta")+'</span></div>';
  document.body.append(panel);
- photo={panel,down:null,keys:{},yaw,pitch:clamp(pitch,-.7,1.42),zoom:clamp(camLength,3,18)};
+ photo={panel,down:null,keys:{},yaw,pitch:clamp(pitch,-.7,1.42),zoom:clamp(camLength,3,18),fov:PHOTO.fovDefault,pan:false,hide:false};
+ const labels=()=>{
+  $("picFov").textContent="Ohnisko "+photo.fov+"°";
+  $("picDrag").textContent="Tažení: "+(photo.pan?"posouvá":"otáčí");$("picDrag").setAttribute("aria-pressed",photo.pan);
+  $("picMonkey").textContent="Opice: "+(photo.hide?"skrytá":"vidět");$("picMonkey").setAttribute("aria-pressed",photo.hide);
+  $("picGrid").setAttribute("aria-pressed",panel.classList.contains("grid"));
+ };
  photoTarget.copy(P);photoTarget.y+=1.2*bodySize;
  $("panel").hidden=true;$("hud").hidden=true;player.visible=true;arcOff();
  panel.onpointerdown=e=>{
@@ -1992,8 +2030,13 @@ function startPhoto(){
  };
  panel.onpointermove=e=>{
    const d=photo?.down;if(!d||d.id!==e.pointerId)return;
+   if(photo.pan){
+    const m=panDelta(photo.yaw,photo.pitch,e.clientX-d.x,e.clientY-d.y,photo.zoom);
+    photoTarget.x+=m.x;photoTarget.z+=m.z;photoTarget.y=clamp(photoTarget.y+m.y,.3,95);
+   }else{
    photo.yaw-=(e.clientX-d.x)*.006;
    photo.pitch=clamp(photo.pitch+(e.clientY-d.y)*.006,-1.1,1.5);
+   }
    d.x=e.clientX;d.y=e.clientY;
  };
  panel.onlostpointercapture=()=>{if(photo)photo.down=null};
@@ -2003,11 +2046,22 @@ function startPhoto(){
  $("togglePic").onclick=()=>panel.classList.toggle("clean");
  $("picPlus").onclick=()=>photoZoom(-1);$("picMinus").onclick=()=>photoZoom(1);
  $("snapPic").onclick=takePicture;
+ $("picWide").onclick=()=>{photo.fov=stepFov(photo.fov,1);labels()};
+ $("picTele").onclick=()=>{photo.fov=stepFov(photo.fov,-1);labels()};
+ $("picDrag").onclick=()=>{photo.pan=!photo.pan;labels()};
+ $("picMonkey").onclick=()=>{photo.hide=!photo.hide;player.visible=!photo.hide;labels()};
+ $("picGrid").onclick=()=>{panel.classList.toggle("grid");labels()};
+ for(const [id,code] of [["picUp","KeyE"],["picDown","KeyQ"]]){
+  const b=$(id);
+  b.onpointerdown=e=>{photo.keys[code]=1;try{b.setPointerCapture(e.pointerId)}catch{}};
+  b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>{if(photo)photo.keys[code]=0};
+ }
+ labels();
 }
 function arcOff(){combat.frame()}
 function leavePhoto(){
  if(!photo)return;
- photo.panel.remove();photo=null;resetInput();camera(true);drawCrowd();renderer.render(scene,cam);page("Pauza");
+ photo.panel.remove();photo=null;player.visible=true;resetInput();camera(true);drawCrowd();renderer.render(scene,cam);page("Pauza");
 }
 function photoZoom(n){photo.zoom=clamp(photo.zoom*Math.exp(n*.14),.65,60)}
 function photoKey(e){
@@ -2029,7 +2083,7 @@ function photoFrame(dt){
  photoDir.set(sin(a.yaw)*cos(a.pitch),sin(a.pitch),cos(a.yaw)*cos(a.pitch));
  cam.position.copy(photoTarget).addScaledVector(photoDir,a.zoom);
  cam.position.y=max(cam.position.y,.33,cameraFloor(cam.position.x,cam.position.z)+.4);
- cam.lookAt(photoTarget);cam.fov=52;cam.updateProjectionMatrix();protectNearPlane();drawCrowd();renderer.render(scene,cam);
+ cam.lookAt(photoTarget);cam.fov=a.fov;cam.updateProjectionMatrix();protectNearPlane();drawCrowd();renderer.render(scene,cam);
 }
 function takePicture(){
  photoFrame(0);
@@ -2410,7 +2464,7 @@ function navGoal() {
 const wayPoint = new T.Vector3();
 let wayText = "";
 function waypointMark() {
-  const el = $("waypoint"), goal = state === "play" && !cinema && !photo ? navGoal() : null;
+  const el = $("waypoint"), goal = hudOpts.waypoint && state === "play" && !cinema && !photo ? navGoal() : null;
   let spot = null, d = 0;
   if (goal) {
     d = dist(P, goal);
@@ -5355,7 +5409,7 @@ function toggleLife() {
     p.hp = health[l];
     save();
   }
-  page("Nastavení");
+  refreshSettings();
 }
 function saveStatus() {
   if (free) return "Volný průzkum se neukládá.";
@@ -5715,17 +5769,7 @@ function page(title, body = "") {
     return;
   }
   if (title === "Nastavení")
-    body =
-      '<div role="status" id="settingWarning">' +
-      escapeText(settingWarning) +
-      "</div>" +
-      lifeSetting() +
-      settings() +
-      btn(
-        silent ? "Zapnout zvuk" : "Vypnout zvuk",
-        "soundSetting",
-      ) +
-      btn("Diagnostika výkonu (F3)", "diagnostics");
+    body = settingsBody();
   if (title === "Rekordy") {
     const bestTime = storedNumber("surfTime", null, 0, 15);
     body =
@@ -6349,6 +6393,7 @@ function zoomCamera(steps){
     zoom=clamp(from*f,.4,2.4);storeSetting("zoomFactor",zoom)
   }
   zoomNote();
+  if ($("set1") && !$("panel").hidden) refreshSettings(); // 4.8.5: zaškrtnutí pohledu se v Nastavení hned překreslí
 }
 function resetZoom(){
   zoom=1;firstFov=76;aimFov=43;
@@ -7277,7 +7322,7 @@ function hudSituation() {
   const m = hudMode.update({ time: t, threat: !!foe, hurtAt: lastHurtAt, hitAt: lastHitAt, prompt: hintRaw,
     full: free || immortal || (p.hp >= health[l] - 0.5 && p.st >= 99), busy: !!mode || surf });
   if (el.dataset.mode !== m.mode) el.dataset.mode = m.mode;
-  el.classList.toggle("calm", m.calm);
+  el.classList.toggle("calm", m.calm && hudOpts.calm);
   const n = fightCombo.shown(t);
   updateBox("fightCombo", n ? "<b>" + n + "×</b> série" : "");
   const arrow = $("danger");
@@ -8668,13 +8713,16 @@ const actions=new Map(Object.entries({
  selectSlot:i=>{p.slot=i;play()},
  destination:i=>{side.travelReset();p.side.goal=-1;p.destination=i;play()},
  upgrade:()=>{p.xp-=50;play();finish(2)},
- invert:()=>{invertY=!invertY;storeSetting("flip",+invertY);page("Nastavení")},
- soundSetting:()=>{mute();page("Nastavení")},
+ invert:()=>{invertY=!invertY;storeSetting("flip",+invertY);refreshSettings()},
+ soundSetting:()=>{mute();refreshSettings()},
+ settingsJump:i=>$("set"+i)?.scrollIntoView({block:"start",behavior:reduceMotion.matches?"auto":"smooth"}),
+ resetZoomSetting:()=>{resetZoom();refreshSettings()},
+ hudOption:i=>{const o=HUD_OPTIONS[i];if(!o)return;hudOpts[o[0]]=!hudOpts[o[0]];storeSetting(o[1],hudOpts[o[0]]?"1":"0");applyHudOptions();refreshSettings()},
  diagnostics:()=>diagnostics.toggle(),
  outfit:code=>{if(code===undefined)return outfitPage();const next=applyChoice(outfit,code);if(next)setOutfit(next)},
  outfitRandom:()=>setOutfit(randomLook()),outfitReset:()=>setOutfit(DEFAULT_LOOK),
- graphics:i=>{const m=MODES[i];if(!m)return;graphics.setMode(m);writeStored("opiceGrafika",m);page("Nastavení")},
- haptics:()=>{haptics=!haptics;storeSetting("haptics",+haptics);buzz(28);page("Nastavení")}
+ graphics:i=>{const m=MODES[i];if(!m)return;graphics.setMode(m);writeStored("opiceGrafika",m);refreshSettings()},
+ haptics:()=>{haptics=!haptics;storeSetting("haptics",+haptics);buzz(28);refreshSettings()}
 }));
 for(const key of ["leap","book","depart","exit","navigate","challenge","visit","ending","village","closeBook","hold","fight","lane"])
  actions.set("chronicle."+key,chronicle[key]);
@@ -8701,6 +8749,7 @@ document.addEventListener("input",e=>{
   case "ambience":volume=val;$("volumeNumber").textContent=Math.round(volume*100)+" %";mixSea();break;
   default:return;
  }
+ {const out=$(el.dataset.setting+"Number");if(out&&["lookSpeed","zoomFactor"].includes(el.dataset.setting))out.textContent=timesText(val);else if(out&&["firstFov","aimFov"].includes(el.dataset.setting))out.textContent=fovText(val)}
  storeSetting(el.dataset.setting,val);
 },true);
 function focusPanel(title){
