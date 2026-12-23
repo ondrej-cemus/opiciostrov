@@ -87,3 +87,12 @@ Priorita: P0 = nejvyšší. Cílová verze podle ROADMAP.md.
 | P3 | Na obrazovkách s výškou do 375 px (telefon naležato) pás kompasu není; sever je jen na minimapě | známý kompromis |
 | P3 | Minimapa se dál celá překresluje každý snímek HUD; cena není změřená | NEOVĚŘENO |
 | P3 | Velká mapa (Mapa souostroví) nemá sever ani měřítko | PLÁNOVÁNO (krok deník a navigace) |
+
+## Po 4.8.3
+
+| Priorita | Problém | Stav |
+|---|---|---|
+| P2 | Značka cíle v obraze není schovaná za terénem ani stavbami – ukazuje směr i přes kopec | známý kompromis (záměr: hráč má vědět kam) |
+| P2 | Značka cíle může ležet pod prvky HUD při horním okraji; horních 19 % obrazu se proto nezobrazuje | známý kompromis |
+| P3 | Věty „Proč“ jsou obecné podle stavu výpravy, ne psané zvlášť pro každý ostrov | PLÁNOVÁNO |
+| P3 | Vzhled posouzen jen ze softwarově kreslených snímků | NEOVĚŘENO na telefonu |

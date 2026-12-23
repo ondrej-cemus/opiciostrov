@@ -1,5 +1,5 @@
 let backupURL=null;
-const GAME_VERSION="4.8.2";
+const GAME_VERSION="4.8.3";
 // Fixed coordinates keep the original village and its saved positions intact.
 const realms = [
   ["Opičí ostrov", 0, 0, 0x68b843, 0x39844a, "Domov, safari a Gorilí hora"],
@@ -140,7 +140,8 @@ import { bodyParts, wheelParts, axles, steerAngle, CAR_COLORS, WHEEL_R, TRACK } 
 import { createWaterFx } from "./water-fx.js";
 import { createQuality, MODES, MODE_NAMES, LEVELS } from "./quality.js";
 import { LOOK_KEY, FIELDS, PALETTE, DEFAULT_LOOK, sanitizeLook, applyChoice, choiceCode, randomLook, furColor, skinColor, scarfColors, hatParts, glassesParts, earParts, packParts as backpackParts, partKeys } from "./look.js";
-import { heading, goalOffset, tapeMarks, goalOnTape, northOnRadar, cardinalIndex, CARDINAL_NAMES } from "./navigation.js";
+import { bearingTo, heading, goalOffset, tapeMarks, goalOnTape, northOnRadar, cardinalIndex, CARDINAL_NAMES } from "./navigation.js";
+import { whyText, directionText, waypointSpot, WAYPOINT } from "./journal.js";
 import { createHudMode, createCombo, dangerArrow, promptHTML, placeLabel, HUD } from "./hud-mode.js";
 // 4.3.0: výškový opar se přidává do společné mlhy dřív, než se sestaví první materiál
 patchFog();
@@ -2388,6 +2389,7 @@ function atlas(i = p.destination) {
     }
     g.restore();
   }
+  northMark(g, 572, 30);
   c.addEventListener("click",(e) => {
     let b = c.getBoundingClientRect();
     atlas(
@@ -2402,6 +2404,24 @@ function atlas(i = p.destination) {
 function navGoal() {
   const s = side.pointer();
   return gate && !s ? gates[gate] : s || locate();
+}
+// 4.8.3: značka cíle přímo v obraze (kosočtverec se vzdáleností); volá se každý snímek po nastavení kamery
+const wayPoint = new T.Vector3();
+let wayText = "";
+function waypointMark() {
+  const el = $("waypoint"), goal = state === "play" && !cinema && !photo ? navGoal() : null;
+  let spot = null, d = 0;
+  if (goal) {
+    d = dist(P, goal);
+    wayPoint.set(goal.x, (goal.y ?? height(goal.x, goal.z)) + WAYPOINT.lift, goal.z).project(cam);
+    spot = waypointSpot(wayPoint, d);
+  }
+  if (el.hidden !== !spot) el.hidden = !spot;
+  if (!spot) return;
+  el.style.left = spot.left.toFixed(2) + "%";
+  el.style.top = spot.top.toFixed(2) + "%";
+  const text = Math.round(d) + " m";
+  if (text !== wayText) el.lastElementChild.textContent = wayText = text;
 }
 let tapeKey = "";
 function compassTape() {
@@ -3581,7 +3601,7 @@ const chronicle = (() => {
     const o = $("objective");
     o.hidden = free;
     if (free) return;
-    const name = side.pointer()?(p.side.track>=0?"Opičí stezka · projdi brány":"Sleduj vybraný cíl"):goal(target()),
+    const name = side.pointer()?(p.side.track>=0?"Opičí stezka · projdi brány":"Výzva · "+(side.pointer().name||"sleduj šipku")):goal(target()),
       hint = matchMedia("(pointer:coarse)").matches ? "Deník" : "B · Deník";
     const text = name + "　" + hint;
     if (o.dataset.text !== text) {
@@ -3712,9 +3732,18 @@ const chronicle = (() => {
     faceGoal();
     msg("Sleduj šipku · " + locate().name, 3);
   }
+  // 4.8.3: co dělat, kam jít a proč – jedním pohledem nahoře v deníku
+  function now() {
+    const i = target(), s = side.pointer(), q = navGoal();
+    const what = s ? (p.side.track >= 0 ? "Opičí stezka · projdi brány" : "Výzva · " + (s.name || "sleduj šipku")) : goal(i);
+    const where = q ? directionText(dist(P, q), bearingTo(P.x, P.z, q.x, q.z)) + (q.name ? " · " + q.name : "") : "";
+    const why = whyText({ crowned: p.crowned, stars: stars(), allies: allies(), isFinal: !i, ready: !!i && ready(i), seals: i ? count(i) : 0, sideActive: !!s });
+    return { what, where, why };
+  }
   function book(i = target()) {
     if (free) return;
     battle = null;
+    const step = now();
     const wins = allies(),
       isStar = p.crowned,
       finished = i ? p.guardians[i - 1] : p.crowned;
@@ -3858,6 +3887,9 @@ const chronicle = (() => {
         "/8 strážců</span>" +
         (p.crowned ? "<span>★ " + stars() + "/8 hvězd</span>" : "") +
         "</div>" +
+        '<div class="now" role="status"><b>Teď</b><span>' + step.what + "</span>" +
+        (step.where ? "<b>Kam</b><span>" + step.where + "</span>" : "") +
+        "<b>Proč</b><span>" + step.why + "</span></div>" +
         '<div class="spread"><div class="pick">' +
         list +
         '</div><div class="entry"><div class="face" style="--shine:' +
@@ -4718,6 +4750,7 @@ const chronicle = (() => {
     depart,
     navigate,
     book,
+    now,
     closeBook,
     challenge,
     visit,
@@ -7127,6 +7160,16 @@ const zones = [
   ["Pláž", 53, 46],
   ["Řeka", -29, 3],
 ];
+// 4.8.3: značka severu pro mapy, které se neotáčejí (sever je nahoře)
+function northMark(g, x, y) {
+  g.save();
+  g.translate(x, y);
+  g.fillStyle = "#ff8a70"; g.strokeStyle = "#09303e"; g.lineWidth = 3; g.lineJoin = "round";
+  g.beginPath(); g.moveTo(0, -17); g.lineTo(7, -5); g.lineTo(-7, -5); g.closePath(); g.stroke(); g.fill();
+  g.font = "bold 17px L"; g.textAlign = "center"; g.textBaseline = "middle";
+  g.strokeText("S", 0, 7); g.fillText("S", 0, 7);
+  g.restore();
+}
 function map(big = false) {
   let c = $(big ? "map" : "radar"),
     g = c.getContext("2d"),
@@ -7189,6 +7232,17 @@ function map(big = false) {
     g.strokeText("S",w/2+n.x*r,h/2+n.y*r+1);g.fillText("S",w/2+n.x*r,h/2+n.y*r+1);
   }
   if (big) {
+    // 4.8.3: cíl navigace a sever i na velké místní mapě
+    const q = navGoal();
+    if (q) {
+      const x = w / 2 + (q.x - area.x) * s, y = h / 2 + (q.z - area.z) * s;
+      if (x > 8 && x < w - 8 && y > 8 && y < h - 8) {
+        g.strokeStyle = "#392210"; g.lineWidth = 4; g.fillStyle = "#ffdf4d";
+        g.beginPath(); g.arc(x, y, 11, 0, PI * 2); g.stroke();
+        g.strokeStyle = "#ffdf4d"; g.lineWidth = 2.5; g.beginPath(); g.arc(x, y, 11, 0, PI * 2); g.stroke();
+      }
+    }
+    northMark(g, w - 26, 30);
     g.font = "16px L";
     g.textAlign = "center";
     g.fillStyle = "white";
@@ -7792,6 +7846,7 @@ function frame(now) {
       hero.head.rotation.y = -0.12 + sin(t) * 0.12;
     } else {
       camera(false);
+      waypointMark();
       if (!cinema&&t > ui) {
         hud();
         ui = t + 0.1;

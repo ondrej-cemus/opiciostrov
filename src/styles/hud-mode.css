@@ -30,3 +30,13 @@
 @media (max-height:510px),(max-width:625px) and (orientation:landscape){#hud #compass{width:min(100%,220px)}}
 /* na nejnižších obrazovkách na pás není místo – sever zůstává na okraji minimapy */
 @media (max-height:375px),(max-width:480px) and (max-height:510px){#hud #compass{display:none}}
+
+/* 4.8.3: značka cíle v obraze */
+#hud #waypoint{position:absolute;width:0;height:0;pointer-events:none;transition:opacity .3s}
+#hud #waypoint[hidden]{display:none}
+#hud #waypoint i{position:absolute;left:-9px;top:-9px;width:18px;height:18px;background:#ffdf4d;border:3px solid #392210;transform:rotate(45deg);box-shadow:0 0 0 2px #fff8,0 3px 8px #0008}
+#hud #waypoint b{position:absolute;left:50%;top:15px;transform:translateX(-50%);white-space:nowrap;font-weight:400;font-size:var(--ui,13px);color:#fff;background:#042f38d9;border-radius:9px;padding:1px 7px}
+#hud[data-mode=combat] #waypoint{opacity:.5}
+/* 4.8.3: deník – co, kam a proč */
+#saga .now{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:baseline;background:#082938cc;border:1px solid #ffc95e77;border-radius:14px;padding:10px 14px;margin:0 0 18px;text-align:left}
+#saga .now b{color:#ffdc67;font-weight:400}
