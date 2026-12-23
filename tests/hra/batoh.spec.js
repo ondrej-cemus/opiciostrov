@@ -62,7 +62,8 @@ test("ve hře: karty uložených her ukazují stáří, formu a nejnovější po
   await ev("()=>{p.b=60;p.time=3900;evolve();pause();library()}");
   await page.click('[data-action="storeBackup:1"]');
   if (await page.locator("#accept").count()) await page.click("#accept");
-  await page.locator("#save1").waitFor();
+  // karta #save1 existuje i pro prázdné místo – čekám až na skutečně uloženou zálohu
+  await expect.poll(() => ev("()=>!!inspectSlot(saveKeys[1]).data"), { timeout: 10000 }).toBe(true);
   // záloze ručně posunu čas uložení o 3 dny zpět (jen v datech testu), aby se lišila od automatické pozice
   const aged = await ev(`()=>{const d=inspectSlot(saveKeys[1]).data;if(!d)return false;return !writeStored(saveKeys[1],checkedSave({...d,savedAt:Date.now()-3*86400000}))}`);
   expect(aged).toBe(true);
