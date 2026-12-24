@@ -1,5 +1,5 @@
 let backupURL=null;
-const GAME_VERSION="4.8.6";
+const GAME_VERSION="4.8.7";
 // Fixed coordinates keep the original village and its saved positions intact.
 const realms = [
   ["Opičí ostrov", 0, 0, 0x68b843, 0x39844a, "Domov, safari a Gorilí hora"],

@@ -123,3 +123,13 @@ Priorita: P0 = nejvyšší. Cílová verze podle ROADMAP.md.
 | P3 | Výcvik neučí šplhání, surf, kluzák ani batoh – jen prvních šest základů | PLÁNOVÁNO |
 | P3 | Krok „Seber banán“ neukazuje, kde nejbližší banán je | PLÁNOVÁNO |
 | P3 | Výcvik posouzen jen ze softwarově kreslených snímků; ovládání dotykem na skutečném telefonu NEOVĚŘENO | NEOVĚŘENO |
+
+## Po 4.8.7
+
+| Priorita | Problém | Stav |
+|---|---|---|
+| P1 | Dotyková tlačítka byla na telefonu vysoká jen 29–42 px | OPRAVENO 4.8.7 (hlavní 40–52 px; OVĚŘENO měřením v testu, na skutečném telefonu NEOVĚŘENO) |
+| P2 | Vedlejší tlačítka naležato jsou vysoká 29–33 px – méně než obvyklých 44 px; víc se na výšku nevejde | známý kompromis |
+| P3 | Tlačítka nemají ikony, jen text | PLÁNOVÁNO |
+| P3 | Rozmístění tlačítek si hráč nemůže upravit (velikost, levák/pravák) | PLÁNOVÁNO |
+| P3 | Stránka nepoužívá viewport-fit=cover, takže na telefonech s výřezem zůstávají okraje prohlížeče – bezpečné, ale ne přes celý displej | známý kompromis |

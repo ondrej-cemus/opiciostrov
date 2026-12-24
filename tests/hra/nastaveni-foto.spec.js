@@ -56,8 +56,9 @@ test("nastavení: čtyři skupiny, hodnoty u posuvníků, volby HUD se projeví 
     p.hp=health[l];p.st=100;for(let i=0;i<360;i++)tick(prev+16);
     return {waypoint:$("waypoint").hidden,compass:getComputedStyle($("compass")).display,calm:$("hud").classList.contains("calm"),stored:[localStorage.getItem("hudWaypoint"),localStorage.getItem("hudCompass"),localStorage.getItem("hudCalm")]}}`);
   expect(off).toEqual({ waypoint: true, compass: "none", calm: false, stored: ["0", "0", "0"] });
-  await page.reload();
-  await page.waitForFunction(() => typeof window.__inspect === "function", null, { polling: 100 });
+  // nové načtení: čekám na hru samotnou (ne na událost load, která je na pomalém CI stroji nespolehlivá)
+  await page.reload({ waitUntil: "domcontentloaded", timeout: 120000 });
+  await page.waitForFunction(() => typeof window.__inspect === "function", null, { polling: 100, timeout: 120000 });
   const again = await page.evaluate(() => window.__inspect("()=>({...hudOpts,noCompass:$('hud').classList.contains('noCompass')})"));
   expect(again).toEqual({ waypoint: false, compass: false, calm: false, noCompass: true });
   noErrors(errors);

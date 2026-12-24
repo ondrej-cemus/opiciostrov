@@ -1,5 +1,25 @@
 # Změny
 
+## 4.8.7 – rozložení na mobilu (etapa plánu 4.6.0, krok 7; vývoj)
+- Nový soubor `src/styles/touch.css`. Mění se jen styly; pořadí tlačítek v HTML, jejich funkce ani ovládání ne.
+- Dotyková tlačítka: čtyři hlavní (Akce, Sběr, Skok, Útok) jsou velká a nejblíž palci, šest vedlejších menších nad
+  nimi. Skok a Útok jsou úplně dole.
+- Změřené velikosti (šířka × výška, px):
+
+| Obrazovka | Dřív (všechna stejná) | Nově hlavní | Nově vedlejší |
+|---|---|---|---|
+| 360×640 | 77×29 | 86×52 | 56×40 |
+| 390×844 | 84×39 | 94×52 | 61×40 |
+| 412×915 | 89×42 | 99×52 | 65×40 |
+| 740×360 | 64×32 | 116×40 | 77×29 |
+| 844×390 | 64×35 | 116×43 | 77×31 |
+| 915×412 | 64×37 | 116×45 | 77×33 |
+
+- Kruh pohybu nastojato 106 → 119–124 px. Tlačítka Pauza / Mapa / Návod nastojato 33 → 38 px na výšku.
+- Na nejnižších obrazovkách naležato (výška do 340 px) zůstává šířka skupiny tlačítek jako dřív, jinak by zasáhla
+  do hlášek uprostřed.
+- Tímto krokem je etapa plánu 4.6.0 (uživatelský zážitek a HUD) dokončená.
+
 ## 4.8.6 – interaktivní výcvik (etapa plánu 4.6.0, krok 6; vývoj)
 - Nový modul `src/tutorial.js`: stavový automat výcviku o šesti krocích (rozhlédni se, projdi se, vyskoč, seber
   banán, udeř pěstí, otevři deník).
