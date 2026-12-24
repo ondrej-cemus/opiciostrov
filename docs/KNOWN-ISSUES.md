@@ -171,6 +171,8 @@ Priorita: P0 = nejvyšší. Cílová verze podle ROADMAP.md.
 | P1 | 5.1.0: cena zpracování obrazu (`?obraz=1–3`) na skutečné grafické kartě a telefonu není změřená; v testech jen softwarové kreslení | NEOVĚŘENO – potřebuje člověka |
 | P2 | 5.1.0: režim focení kreslí bez zpracování obrazu; pod surfem je na vodě tmavší kruh od zastínění koutů; jeden soubor je o 134 kB větší | známé meze studie |
 | P1 | 5.2.0: obtížnost soubojů se strážci (více sluncí, druhá fáze) nikdo nehrál; čísla jsou návrh. Zvlášť hvězdné zkoušky bez chyby s podpisem | NEOVĚŘENO – potřebuje člověka, nejlépe i dítě |
+| P1 | 5.3.0: ceny staveb a síla výhod jsou odhad, nikdo je nehrál. Hráč s dohranou hrou koupí vše naráz | NEOVĚŘENO – potřebuje člověka |
+| P2 | 5.3.0: staveniště je asi 55 m od místa startu, mimo náves; jinde na ostrově není volné místo pro čtyři parcely | známá mez |
 | P2 | Telefon u vody: zadrhávání změřené ve 4.7.0, po odlehčení vody ve 4.7.1 nezměřeno | NEOVĚŘENO |
 | P2 | Obtížnost souboje po 4.9.1 při skutečném hraní | NEOVĚŘENO |
 | P2 | `game.js` má ≈ 9 100 řádků a stovky sdílených proměnných | technický dluh |

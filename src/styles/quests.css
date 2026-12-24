@@ -1,1 +1,6 @@
 #extra{text-align:left;line-height:1.4}#extra h3{margin:1em 0 .4em;color:#ffe072;font-size:1.18em}#extra article{padding:.68em .9em;display:flex;align-items:center;justify-content:space-between;gap:.45em;background:#205253;border-radius:16px;margin:.45em 0}#extra article span{display:block;color:#ceeee5;font-size:.86em}#extra em{font-size:1.4em;color:#ffe175}#extra button{font-size:.92em;min-width:0;width:auto;flex-shrink:0;padding:.6em 1em;margin:.18em}#extra>p{margin:.5em 0} @media(max-width:500px){#extra article{flex-wrap:wrap}}
+
+/* 5.3.0: Vesnice */
+#extra.town .purse{background:#0c2b3acc;border:1px solid #ffe07255;border-radius:12px;padding:.5em .8em}
+#extra.town article span{display:block;font-size:.9em;opacity:.92}
+#extra.town em.no{opacity:.45;font-style:normal}

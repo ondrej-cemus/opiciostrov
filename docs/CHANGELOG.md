@@ -1,5 +1,34 @@
 # Změny
 
+## 5.3.0 – Vesnice roste (vývoj)
+Banány dosud sloužily jen k evoluci a nikdy se neutrácely; materiál byl jen střelivo. Teď je za co stavět.
+Pravidla a ceny jsou v novém čistém modulu `src/town.js`.
+
+**Doplněno**
+- Rozpočet = nasbírané banány − utracené. Banány se neodečítají, evoluce se dál řídí nasbíranými.
+  Starší uložené pozice tak mají rozpočet hned.
+- Stavitel Bambus na louce jihovýchodně od vesnice, stránka „Vesnice“ (Pauza → Vesnice, nebo E u stavitele či stavby).
+- Čtyři stavby, sedm stupňů, dohromady 750 banánů:
+  - Dílna (40 + 10 kamínků, 120 + 25 kamínků): rána pěstí +15 % / +30 %, ze země o 1 / 2 kamínky víc.
+  - Kuchyně (40 + 2 kokosy, 120 + 5 kokosů): zdraví +10 % / +20 %, banán léčí 4 / 5 místo 3.
+  - Rozhledna (80 + 15 kamínků + 3 kokosy): mapa a minimapa ukazují nevykopané poklady.
+  - Pelíšek průvodce (100 + 4 kokosy, 250 + 8 kokosů): papoušek Pírko létá s hráčem a útočící šelmu klovne a
+    omráčí (jednou za 12 s na 0,8 s; 2. stupeň jednou za 7 s na 1,2 s).
+- Každá parcela je ve světě vidět: staveniště, pak stavba. Všechny stavby jsou jeden sloučený model (jedno volání).
+- Navigace ke staviteli, značka stavitele na mapě, jednorázové upozornění, až je na první stavbu.
+
+**Změněno**
+- Nejvyšší zdraví v uložené pozici smí být 1 800 (dřív 1 500) kvůli kuchyni.
+
+**Beze změny**
+- `walls`, `loot`, `platforms`, `relics`, `trees`, `animals`. Parcely jsou stálé překážky v doplňkovém seznamu
+  (na každé vždy něco stojí), původní seznam překážek se nemění.
+
+**Proti návrhu**
+- Přístav vypuštěn: rychlé cestování na ostrovy s nalezenými pečetěmi už ve hře je (Souostroví → Cestovat).
+- Krejčovna vypuštěna: vzhled opice je volný a ukládá se k zařízení, ne k pozici.
+- Průvodce je součástí této verze (původně 5.3.1).
+
 ## 5.2.0 – strážci: podpis a druhá fáze (vývoj)
 Souboj se strážcem je minihra ve třech drahách. Dosud se strážci lišili jen málo; teď má každý vlastní pravidlo,
 které se objeví od druhé fáze (od poloviny potřebných sluncí). Pravidla jsou v novém čistém modulu `src/duel.js`.
