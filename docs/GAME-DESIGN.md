@@ -110,3 +110,9 @@ i mimo souboj. Ceny a výhody jsou jen v `src/town.js`.
 Zásady: stavba nikdy nevezme nic, co hráč už má (evoluce, pečeti); výhody se sčítají s dary strážců; průvodce
 pomáhá, ale nebojuje za hráče (jen krátké omráčení útočící šelmy). Parcely leží mimo cesty, okruh aut, sbírané
 věci a revíry šelem; test to hlídá.
+
+## Výzvy (od 5.4.0)
+
+Smysl: důvod vracet se na ostrovy a ke hře další den. Medaile i denní výzva platí banány, tedy rozpočtem vesnice.
+Nové tratě jsou záměrně jednoduché (běh a surf): nikdo je ručně neprošel, proto je schůdnost i čas ověřen robotem
+v testu. Těžší svět je dobrovolný a jen po dohrání; mění čísla souboje, ne chování šelem.
