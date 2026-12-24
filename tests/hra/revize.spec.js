@@ -102,14 +102,15 @@ test("batoh se jmenuje stejně v HUD i na obrazovce; náhled vzhledu mrká", asy
 // stránku (lokálně se to neprojevilo, příčina NEZJIŠTĚNA). Vlastní prohlížeč se na konci zavře a ostatní testy neovlivní.
 test("dlouhý běh: 10 minut hry bez růstu počtu objektů, geometrií, shaderů a prvků stránky", async ({ playwright }) => {
   test.setTimeout(300_000);
-  const browser = await playwright.chromium.launch({ channel: "chrome", args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+  const browser = await playwright.chromium.launch({ channel: "chrome", args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--js-flags=--expose-gc"] });
   const page = await browser.newPage({ baseURL: "http://127.0.0.1:5199/", viewport: { width: 800, height: 500 } });
   const { ev, errors } = await openGame(page);
   await ev("()=>{localStorage.clear();localStorage.setItem('opiceVycvik','1');start(0);for(let i=0;i<4;i++)tick(prev+16)}");
   const r = await ev(`()=>{
     immortal=true;const draw=renderer.render.bind(renderer);
-    const count=()=>{renderer.render=draw;tick(prev+33);tick(prev+33);let objects=0;scene.traverse(()=>objects++);
-      const m=renderer.info.memory,out={objects,geometries:m.geometries,textures:m.textures,programs:renderer.info.programs.length,dom:document.querySelectorAll("*").length,shots:shots.length,baked:bakedModels.size,heap:performance.memory?Math.round(performance.memory.usedJSHeapSize/1048576):null};
+    // 5.1.0: halda se čte až po úklidu paměti – měří se, co hra opravdu drží, ne kdy zrovna proběhl úklid
+    const count=()=>{renderer.render=draw;tick(prev+33);tick(prev+33);if(globalThis.gc){gc();gc()}let objects=0;scene.traverse(()=>objects++);
+      const m=renderer.info.memory,out={objects,geometries:m.geometries,textures:m.textures,programs:renderer.info.programs.length,dom:document.querySelectorAll("*").length,shots:shots.length,baked:bakedModels.size,heap:performance.memory?Math.round(performance.memory.usedJSHeapSize/1048576):null,gc:!!globalThis.gc};
       renderer.render=()=>{};return out};
     P.set(4,height(4,30),30);vy=0;ground=true;nearby();
     // zahřátí: první minuta vytvoří vše, co se tvoří líně (efekty, doplňky, náhledy)
@@ -133,7 +134,8 @@ test("dlouhý běh: 10 minut hry bez růstu počtu objektů, geometrií, shader�
   // geometrie doplňků vzhledu se ukládají podle volby (nejvýš 170 kombinací), jinak nic nepřibývá
   expect(r.end.geometries - r.start.geometries, "geometrie: jen nové doplňky vzhledu").toBeLessThanOrEqual(r.end.baked - r.start.baked + 2);
   expect(r.end.shots, "vystřelené předměty se uklízejí").toBeLessThan(13);
-  if (r.start.heap !== null) expect(r.end.heap - r.mid.heap, "halda JS za druhých 5 minut (MB)").toBeLessThan(25);
+  expect(r.end.gc, "úklid paměti je v testu k dispozici").toBe(true);
+  if (r.start.heap !== null) expect(r.end.heap - r.mid.heap, "halda JS po úklidu za druhých 5 minut (MB)").toBeLessThan(8);
   noErrors(errors);
   const closing = Date.now();
   await Promise.race([browser.close(), new Promise((done) => setTimeout(done, 60000))]);

@@ -26,7 +26,7 @@ test("diagnostika ve hře ukazuje skutečný stav opice: za zády, vlastní oči
   const parts = normal.match(/díly (\d+)\/(\d+)/);
   expect(+parts[1]).toBeGreaterThan(5);
   expect(parts[1]).toBe(parts[2]);
-  expect(await ev(`()=>diagnostics.text().split("\\n")[0]`)).toBe("Opičí ostrov 5.0.1 – diagnostika");
+  expect(await ev(`()=>diagnostics.text().split("\\n")[0]`)).toBe("Opičí ostrov " + (await ev(`()=>GAME_VERSION`)) + " – diagnostika");
   // vlastní oči: opice je schovaná záměrně a řádek to říká
   await ev(`()=>{chooseView(1);for(let i=0;i<60;i++)tick(prev+16)}`);
   const eyes = await line();

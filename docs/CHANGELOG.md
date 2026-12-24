@@ -1,5 +1,23 @@
 # Změny
 
+## 5.1.0 – studie grafiky: novější Three.js a zpracování obrazu (vývoj)
+Studie, ne hotová grafika: výchozí vzhled hry se nemění. Nový obraz se zapíná jen adresou `…/?obraz=1|2|3`.
+
+**Změněno**
+- Three.js 0.160 → 0.188. Obraz je na čtyřech porovnávaných scénách shodný s 5.0.1. `PCFSoftShadowMap` v nové
+  verzi zanikl (měkké stíny jsou součástí `PCFShadowMap`).
+
+**Doplněno**
+- `src/postfx.js`: úroveň 1 = barvy (sytost, kontrast, teplejší světla, ztmavené rohy), 2 = + záře světlých míst,
+  3 = + zastínění koutů z hloubky (poloviční rozlišení, rozmazání podle hloubky). Při chybě se vypne samo.
+- Diagnostika ukazuje úroveň obrazu, je-li zapnutá. Ladění hodnot adresou `&ladeni={…}`.
+- Test `obraz.spec.js`. Test dlouhého běhu čte haldu až po vynuceném úklidu paměti a má přísnější mez (8 MB místo 25).
+
+**Zjištěno**
+- Tónování (ACES, AgX, Neutral) obraz zhoršilo: scéna je malovaná pro obraz bez tónování, světlé pastelové plochy
+  zešednou a vzdálené ostrovy splynou s mlhou. Zůstává vypnuté.
+- Hotové zastínění koutů (GTAO/SSAO) v Three.js 0.188 pro WebGL chybí, proto vlastní jednoduché.
+
 ## 5.0.1 – diagnostika zmizelé opice (vývoj)
 Hlášení z telefonu (5.0.0, Mali-G615, Mrazivé štíty): na obrazovce je stín opice, opice ne. Chybu se v testech
 **nepodařilo zopakovat**, příčina není známá. Hra samotná se proto nemění.
