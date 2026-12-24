@@ -31,6 +31,11 @@ a regresní test ke každé opravě. Do `main` (= nasazení) jen na pokyn.
 | 4.8.4 | 4.6 krok 4 – inventář, ukládání a záloha | nasazeno |
 | 4.8.5 | 4.6 krok 5 – nastavení a foto režim | nasazeno |
 | 4.8.6 | 4.6 krok 6 – interaktivní návod | nasazeno |
-| 4.8.7 | 4.6 krok 7 – rozložení na mobilu (poslední krok etapy 4.6) | vývoj |
-| 4.5.0 | Animace, emoce, souboje | odloženo |
+| 4.8.7 | 4.6 krok 7 – rozložení na mobilu (poslední krok etapy 4.6) | nasazeno |
+| 4.5.0 | Animace, emoce a souboje – etapa rozdělená na kroky; vychází jako 4.9.x | rozpracováno |
+| 4.9.0 | 4.5 krok 1 – živá opice: mrkání, pohled, dýchání, přenášení váhy, ocas, šála | vývoj |
+| 4.9.1 | 4.5 krok 2 – emoce: úlek, radost z vítězství, výraz obličeje | plán |
+| 4.9.2 | 4.5 krok 3 – souboj: příprava útoku, stopy úderů, kontaktní efekty, reakce nepřítele | plán |
+| 4.9.3 | 4.5 krok 4 – souboj: zdraví protivníka, kritický zásah, omráčení, efekty série | plán |
+| 4.9.4 | 4.5 krok 5 – vítězství, animovaná odměna, rozdílné reakce podle druhu zvířete | plán |
 | 5.0 | Živý svět – integrace a revize | plán |

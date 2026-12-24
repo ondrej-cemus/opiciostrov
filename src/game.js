@@ -1,5 +1,5 @@
 let backupURL=null;
-const GAME_VERSION="4.8.7";
+const GAME_VERSION="4.9.0";
 // Fixed coordinates keep the original village and its saved positions intact.
 const realms = [
   ["Opičí ostrov", 0, 0, 0x68b843, 0x39844a, "Domov, safari a Gorilí hora"],
@@ -145,6 +145,7 @@ import { whyText, directionText, waypointSpot, WAYPOINT } from "./journal.js";
 import { bagCards, playTime, ageText, newestIndex, levelFor } from "./inventory.js";
 import { PHOTO, stepFov, panDelta } from "./photo.js";
 import { createTutorial, stepText, TUTORIAL_KEY } from "./tutorial.js";
+import { ALIVE, blink, pickFocus, lookAngles, idleGlance, eyeOffset, weightShift, breathRate, breathScale, nextEffort, spring, tailTargets, scarfFlutter } from "./alive.js";
 import { createHudMode, createCombo, dangerArrow, promptHTML, placeLabel, HUD } from "./hud-mode.js";
 // 4.3.0: výškový opar se přidává do společné mlhy dřív, než se sestaví první materiál
 patchFog();
@@ -358,12 +359,17 @@ function monkey(l = 0, tag = "") {
   ball(body, l === 7 ? 0xcad3dc : skin, 0, -0.045, 0.18, 0.32, 0.41, 0.209);
   if (l === 7) ball(body, 0xc0c4cf, 0, 0.13, -0.24, 0.57, 0.42, 0.3);
   ball(head, fur, 0, 0.03, 0, 0.66, 0.63, 0.57);
+  // 4.9.0: hráčova opice (tag) má oči a ústa v jedné instancované síti (jedno volání kreslení, stejně jako dřív samotná
+  // ústa), aby mohla mrkat a pohybovat očima; opice ve světě mají oči sloučené s hlavou jako dosud
+  const eyes = tag ? { position: new T.Vector3(0, 0.083, 0), scale: new T.Vector3(1, 1, 1) } : null;
   for (let s of [-1, 1]) {
     ball(head, fur, s * 0.63, 0.02, 0, 0.29, 0.31, 0.16);
     ball(head, 0xf79165, s * 0.65, 0.02, 0.08, 0.2, 0.214, 0.105);
     ball(head, skin, s * 0.206, 0.045, 0.36, 0.33, 0.365, 0.202);
-    ball(head, black, s * 0.226, 0.083, 0.54, 0.106, 0.145, 0.064);
-    ball(head, 0xffffff, s * 0.226 - 0.024, 0.14, 0.597, 0.034, 0.044, 0.02);
+    if (!eyes) {
+      ball(head, black, s * 0.226, 0.083, 0.54, 0.106, 0.145, 0.064);
+      ball(head, 0xffffff, s * 0.226 - 0.024, 0.14, 0.597, 0.034, 0.044, 0.02);
+    }
     ball(head, fur, s * 0.242, 0.302, 0.486, 0.105, 0.032, 0.05).rotation.z =
       s * 0.21;
     ball(head, 0xf98862, s * 0.367, -0.089, 0.523, 0.091, 0.044, 0.023);
@@ -396,7 +402,13 @@ function monkey(l = 0, tag = "") {
   ball(head, skin, 0, -0.171, 0.481, 0.364, 0.24, 0.186);
   for (let s of [-1, 1])
     ball(head, brown, s * 0.05, -0.08, 0.656, 0.024, 0.021, 0.013);
-  o.mouth = ball(head, black, 0, -0.21, 0.651, 0.151, 0.078, 0.018);
+  if (eyes) {
+    o.mouth = { scale: new T.Vector3(0.151, 0.078, 0.018) }; // animate() dál nastavuje scale.y, kreslí je faceUpdate()
+    o.face = new T.InstancedMesh(sphere, faceMaterial, 5);
+    for (let i = 0; i < 5; i++) o.face.setColorAt(i, faceColor.set(i === 1 || i === 3 ? 0xffffff : black));
+    o.face.frustumCulled = false;
+    head.add(o.face);
+  } else o.mouth = ball(head, black, 0, -0.21, 0.651, 0.151, 0.078, 0.018);
   ball(head, 0xff7472, 0, -0.244, 0.667, 0.083, 0.032, 0.009);
   for (let i = -1; i <= 1; i++)
     mesh(
@@ -425,11 +437,27 @@ function monkey(l = 0, tag = "") {
     stick(tail, fur, prev, q, 0.06);
     prev = q;
   }
-  packParts(head, "head" + l + tag, [o.mouth]);
-  packParts(body, "body" + l + tag);
+  packParts(head, "head" + l + tag, [o.mouth, o.face]);
+  const chest = packParts(body, "body" + l + tag);
   packParts(tail, "tail" + l + tag);
   limbs.forEach((limb, i) => packParts(limb, "limb" + l + "-" + (i % 2) + tag));
-  return Object.assign(o, { head, body, tail, limbs });
+  Object.assign(o, { head, body, tail, limbs, eyes, chest });
+  faceUpdate(o);
+  return o;
+}
+// 4.9.0: oči (2× černá, 2× odlesk) a ústa hráčovy opice; oči se posouvají (pohled) a mačkají na výšku (mrknutí)
+const faceMaterial = new T.MeshLambertMaterial({ color: 0xffffff }), faceColor = new T.Color(), faceMatrix = new T.Matrix4(), faceP = new T.Vector3(), faceS = new T.Vector3(), faceQ = new T.Quaternion();
+function faceUpdate(o) {
+  const f = o.face;
+  if (!f) return;
+  const e = o.eyes, open = e.scale.y;
+  for (let i = 0; i < 2; i++) {
+    const s = i ? 1 : -1;
+    f.setMatrixAt(i * 2, faceMatrix.compose(faceP.set(s * 0.226 + e.position.x, e.position.y, 0.54), faceQ, faceS.set(0.106, 0.145 * open, 0.064)));
+    f.setMatrixAt(i * 2 + 1, faceMatrix.compose(faceP.set(s * 0.226 - 0.024 + e.position.x, e.position.y + 0.057 * open, 0.597), faceQ, faceS.set(0.034, 0.044 * open, 0.02)));
+  }
+  f.setMatrixAt(4, faceMatrix.compose(faceP.set(0, -0.21, 0.651), faceQ, faceS.copy(o.mouth.scale)));
+  f.instanceMatrix.needsUpdate = true;
 }
 function animate(o, t, v = 0, mode = "", phase=t*(6+v)) {
   let f = phase,
@@ -442,6 +470,7 @@ function animate(o, t, v = 0, mode = "", phase=t*(6+v)) {
   o.head.rotation.z = 0.05 * sin(t * 3);
   o.tail.rotation.z = sin(t * 4) * 0.52;
   o.mouth.scale.y = mode === "roar" ? 0.16 : 0.067 + 0.018 * sin(t * 5);
+  if (o.face) faceUpdate(o);
   o.limbs.forEach((arm, i) => {
     arm.rotation.x = a * (i === 0 || i === 3 ? 1 : -1) * min(1.2, v * 0.14);
     arm.rotation.z = i % 2 ? 0 : (i ? -1 : 1) * -0.18;
@@ -3369,7 +3398,47 @@ const fx=(()=>{
  return {update,toss,clear};
 })();
 function burst(q,n=14){fx.toss(0,n,q,.86)}
-const pose={stride:0,speed:0,facing:0,turn:0,land:0,limbs:new Float32Array(8)};
+const pose={stride:0,speed:0,facing:0,turn:0,land:0,limbs:new Float32Array(8),
+ // 4.9.0: živá opice
+ idle:0,effort:0,breath:0,lookYaw:0,lookPitch:0,eyeX:0,eyeY:0,turnRate:0,tailSide:{x:0,v:0},tailBack:{x:0,v:0},focus:null,focusAt:0};
+const focusList=[];
+// na co se opice dívá: útočící šelma > postava s úkolem > turista > banán poblíž
+function heroFocus(){
+ if(t<pose.focusAt)return pose.focus;
+ pose.focusAt=t+.25;focusList.length=0;
+ if(!free)for(const a of animals)if(!a.dead&&a.o.visible)focusList.push({x:a.o.position.x,y:a.o.position.y+.9*a.o.scale.y,z:a.o.position.z,priority:a.hunting&&!(a.fear>0)?4:2,range:a.hunting?16:9});
+ for(const a of npcs)focusList.push({x:a.x,y:height(a.x,a.z)+1.5,z:a.z,priority:3,range:7});
+ for(const a of people)if(a.o.visible)focusList.push({x:a.o.position.x,y:a.o.position.y+1.5,z:a.o.position.z,priority:1.5,range:6});
+ for(const a of lootNear(P))if(a.k!==1&&!a.wait)focusList.push({x:a.x,y:a.y,z:a.z,priority:1,range:4.5});
+ return pose.focus=pickFocus(P.x,P.z,focusList);
+}
+// oči, pohled, dýchání, váha, ocas a šála; volá se po základní animaci, mění jen vzhled
+function heroAlive(o,dt,quiet){
+ const r=pose,still=r.speed<.3&&ground&&!mode&&!quiet;
+ r.idle=still?r.idle+dt:0;
+ // mrkání a pohled
+ let yawT=0,pitchT=0,ex=0,ey=0;
+ const f=quiet?null:heroFocus(),look=f&&lookAngles(P.x,P.y+1.35*o.scale.y,P.z,o.rotation.y,f.x,f.y,f.z);
+ if(look){yawT=look.yaw*(r.speed>2?.55:1);pitchT=look.pitch;const e=eyeOffset(look.yaw,look.pitch);ex=e.x;ey=e.y}
+ else if(still){const e=idleGlance(t);ex=e.x;ey=e.y;yawT=.2*sin(t*1.1)+ex*6}
+ const kh=1-Math.exp(-dt*6),ke=1-Math.exp(-dt*16);
+ r.lookYaw+=(yawT-r.lookYaw)*kh;r.lookPitch+=(pitchT-r.lookPitch)*kh;
+ r.eyeX+=(ex-r.eyeX)*ke;r.eyeY+=(ey-r.eyeY)*ke;
+ if(!quiet){o.head.rotation.y=r.lookYaw;o.head.rotation.x+=r.lookPitch}
+ if(o.eyes){o.eyes.position.set(r.eyeX,.083+r.eyeY,0);o.eyes.scale.y=max(.08,blink(t));faceUpdate(o)}
+ // dýchání
+ r.effort=nextEffort(r.effort,r.speed,dt);r.breath+=dt*breathRate(r.effort);
+ if(o.chest){const b=breathScale(r.breath,r.effort);o.chest.scale.set(b.x,b.y,b.z);o.chest.updateMatrix()}
+ // přenášení váhy v klidu
+ const w=weightShift(t,r.idle);
+ o.body.position.x+=(w.x-o.body.position.x)*kh;o.body.rotation.z+=w.roll;
+ // ocas: zpoždění za zatáčením a během
+ const tt=tailTargets(r.turnRate,r.speed,ground?0:vy);
+ r.tailSide=spring(r.tailSide,tt.side,dt);r.tailBack=spring(r.tailBack,tt.back,dt,45,8);
+ o.tail.rotation.z=sin(t*4)*tt.wag+r.tailSide.x;o.tail.rotation.x=r.tailBack.x;
+ // šála
+ if(o.scarfParts)for(let i=0;i<2;i++){const m=o.scarfParts[2+i],s=scarfFlutter(t,r.speed,i);m.rotation.z=(i?.69:.29)+s.wave;m.rotation.x=s.lift}
+}
 // Positions and phases are immutable. The vertex shader drives the lights.
 const weather=(()=>{
  const seed=[],spark=[];
@@ -3414,6 +3483,7 @@ function heroMotion(dt,speed){
  r.stride+=dt*(5+.96*r.speed);
  const delta=o.rotation.y-r.facing;
  r.facing=o.rotation.y;
+ r.turnRate=dt>0?Math.atan2(sin(delta),cos(delta))/dt:0;
  r.turn+=(clamp(Math.atan2(sin(delta),cos(delta))*3.5,-.35,.35)-r.turn)*k;
  r.land*=Math.exp(-dt*13);
  const prevY=b.position.y,prevX=b.rotation.x,head=o.head.rotation.y;
@@ -3437,6 +3507,7 @@ function heroMotion(dt,speed){
  b.rotation.z+=(-r.turn+(surf?.11*crawl:0)-b.rotation.z)*k;
  o.head.rotation.y=head+(o.head.rotation.y-head)*k;
  o.head.rotation.x+=((swimming?-.58:0)-o.head.rotation.x)*k;
+ heroAlive(o,dt,swimming||glide||duck>0||(t<until&&act==="wave"));
  if(t<until&&act==="wave")o.head.rotation.z=.27;
  crouchPose(o);
 }
@@ -5711,7 +5782,7 @@ function start(i, intro = false) {
     a.yielding = false;
   }
   for(const a of shots){scene.remove(a.o);a.gone=true}
-  shots.length=0;fx.clear();pose.land=pose.speed=pose.turn=0;
+  shots.length=0;fx.clear();pose.land=pose.speed=pose.turn=0;pose.idle=pose.effort=pose.lookYaw=pose.lookPitch=pose.turnRate=0;pose.tailSide={x:0,v:0};pose.tailBack={x:0,v:0};pose.focus=null;pose.focusAt=0;
   l = -1;
   evolve();
   savedAt = p.savedAt || 0;
@@ -7921,6 +7992,7 @@ function frame(now) {
           cam.position.z - stage.position.z,
         ) + 0.21;
       animate(hero, t, 0, "wave");
+      if (hero.eyes) { hero.eyes.scale.y = max(.08, blink(t, 3)); faceUpdate(hero); }
       hero.head.rotation.y = -0.12 + sin(t) * 0.12;
     } else {
       camera(false);
