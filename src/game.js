@@ -1,5 +1,5 @@
 let backupURL=null;
-const GAME_VERSION="5.2.0";
+const GAME_VERSION="5.3.0";
 // Fixed coordinates keep the original village and its saved positions intact.
 const realms = [
   ["Opičí ostrov", 0, 0, 0x68b843, 0x39844a, "Domov, safari a Gorilí hora"],
@@ -127,6 +127,7 @@ function altitude(x, z) {
 
 import * as T from "three";
 import { createPostFx, clampPost } from "./postfx.js";
+import { BUILDINGS, BUILDER, freshTown, readTown, budget, levelOf, builtCount, totalLevels, nextLevel, missing, canBuild, build as buildTown, fistBoost, stoneBonus, healthBoost, bananaHeal, showsTreasures, guideOf, priceText, missingText, peckTarget, hoverSpot } from "./town.js";
 import { needFor, phaseOf, signFor, surgeFor, applySign, waveView, fadeHits, canEnter, SIGNS, SIGN_NAMES, SIGN_HINTS } from "./duel.js";
 import samplesUrl from "./assets/samples.mp3?url";
 import { offsets, notes } from "./music-notes.js";
@@ -2518,7 +2519,7 @@ function atlas(i = p.destination) {
 }
 // 4.8.2: jeden zdroj cíle pro text navigace, šipku na minimapě i pás kompasu
 function navGoal() {
-  const s = side.pointer();
+  const s = town.pointer() || side.pointer(); // 5.3.0: navigace ke staviteli má přednost, dokud ji hráč nezruší
   return gate && !s ? gates[gate] : s || locate();
 }
 // 4.8.3: značka cíle přímo v obraze (kosočtverec se vzdáleností); volá se každý snímek po nastavení kamery
@@ -3137,6 +3138,8 @@ for(const a of walls){
   indexItem(bins,a,'w',7+(a.rx||a.r),7+(a.rz||a.r));
   if(a.hut)indexItem(bins,a,'h',10,10);
 }
+// 5.3.0: parcely vesnice – na každé vždy něco stojí (staveniště nebo stavba), proto je překážka stálá
+for(const b of BUILDINGS)sideWalls.push({x:b.plot[0],z:b.plot[1],y:height(b.plot[0],b.plot[1])-1.5,h:5.5,r:1.75,town:b.id});
 // 4.4.3: krajní hroty krystalů a věží kolidují stejně jako ostatní překážky
 // Hrot nesmí zavřít sbíraný předmět, bránu, místo přistání ani plošinu, po které se chodí.
 const sideSkipped=[];
@@ -4966,6 +4969,7 @@ const chronicle = (() => {
 
 const levels = [0, 20, 50, 100, 200, 350, 500, 750, 1000, 2000],
   health = [100, 125, 150, 200, 250, 350, 500, 700, 1000, 1500],
+  maxHealth = () => Math.round(health[l] * healthBoost(p?.town)), // 5.3.0: kuchyně zvyšuje zdraví
   forms = [
     "Opičí mimino",
     "Malá opička",
@@ -5538,7 +5542,7 @@ function reward(n, x = 2) {
   p.b += n;
   p.xp += x;
   p.score += n * 5 + x;
-  p.hp = min(health[l], p.hp + n * 3);
+  p.hp = min(maxHealth(), p.hp + n * bananaHeal(p.town)); // 5.3.0: kuchyně
   tone(550, 0.23, 1100);
   action("eat");
   msg("+" + n + " 🍌   +" + x + " XP", 1.2);
@@ -5548,7 +5552,7 @@ function reward(n, x = 2) {
     evolve();
     player.rotation.y = facing;nearby();fitUnderRoof();
     mood.set("joy", t); // 4.9.1: radost z nové formy
-    p.hp = health[l];
+    p.hp = maxHealth();
     burst(P, 65);
     action("win", 2);
     msg("★ " + forms[l] + " ★", 3);
@@ -5578,7 +5582,7 @@ function toggleLife() {
   immortal = !immortal;
   storeSetting("immortal", immortal ? "1" : "0");
   if (state === "pause" && immortal) {
-    p.hp = health[l];
+    p.hp = maxHealth();
     save();
   }
   refreshSettings();
@@ -5861,6 +5865,7 @@ function start(i, intro = false) {
   p.destination ??= 5;
   chronicle.reset();
   side.reset();
+  town.reset();
   p.visited ??= [true];
   gate = 0;
   moveX = moveZ = grace = buffer = 0;
@@ -5885,7 +5890,7 @@ function start(i, intro = false) {
   l = -1;
   evolve();
   savedAt = p.savedAt || 0;
-  if (immortal || free) p.hp = health[l];
+  if (immortal || free) p.hp = maxHealth();
   yaw = p.yaw || 0;
   player.rotation.y = PI + yaw;
   pitch = views[view][2];
@@ -5964,6 +5969,7 @@ function page(title, body = "") {
       (free ? "" : btn("Uložit hru · U", "manualSave")) +
       '<button class="library" data-action="library">Uložené hry a zálohy</button></div><hr><div class="pauseGrid">' +
       btn("Výzvy a odměny","extras")+
+      btn("Vesnice","townOpen")+
       btn("Režim focení","startPhoto")+
       btn("Vzhled opice","outfit")+
       (free ? "" : btn("Deník výpravy", "chronicle.book")) +
@@ -6093,6 +6099,7 @@ function finish(i) {
 }
 function interact() {
   if(side.nearbyAction(true))return;
+  if(town.nearbyAction(true))return;
   if (chronicle.finalAction()) return;
   if (mode) {
     mode = "";
@@ -6378,7 +6385,7 @@ function use() {
   if (!k) {
     nearby();for (let a of animals)
       if (!a.dead && P.distanceTo(a.o.position) < 2.5 + l * 0.23 && !blockedHit(a.o.position))
-        damage(a, (ground ? 1 : 2) * (10 + l * 10));
+        damage(a, (ground ? 1 : 2) * (10 + l * 10) * fistBoost(p.town)); // 5.3.0: dílna
     return;
   }
   const shot=projectiles.find(a=>a.gone);
@@ -6697,8 +6704,9 @@ function collect(r) {
     ) {
       waiting.add(a);a.wait = a.k === 2 ? 90 : 23;buzz(14);
       if (a.k === 1) {
-        p.bag[1] += 3;
-        msg("+3 kamínky");
+        const got = 3 + stoneBonus(p.town); // 5.3.0: dílna
+        p.bag[1] += got;
+        msg("+" + got + (got > 4 ? " kamínků" : " kamínky"));
         tone(355);
       } else {
         p.bag[2]++;
@@ -6941,6 +6949,7 @@ function physics(dt) {
   collect(p.side.pearls===2?3.7:gift(7)?2.4:1.02);
   expeditionStep();
   side.step(dt);
+  town.step(dt);
   if (p.b >= 5) finish(0);
   if (p.q[3] === 1) {
     p.race -= dt;
@@ -6951,18 +6960,18 @@ function physics(dt) {
     }
   }
   if (p.kills - p.base >= 2) finish(4);
-  if (immortal || free) p.hp = health[l];
+  if (immortal || free) p.hp = maxHealth();
   if (p.hp <= 0) {
     gate = 0;
     vy = moveX = moveZ = 0;
     attach = ride = null;
     P.set(0, height(0, 17), 17);
-    p.hp = health[l];
+    p.hp = maxHealth();
     mode = "";
     p.score = max(0, p.score - 25);
     msg("Zpátky ve vesnici • −25 bodů");
   }
-  p.hp = min(health[l], p.hp + dt * (gift(3) ? 1.62 : 0.54));
+  p.hp = min(maxHealth(), p.hp + dt * (gift(3) ? 1.62 : 0.54));
   heroMotion(dt,hypot(dx,dz)*speed);
   if ((dx || dz) && t > checkpoint && (ground || mode)) {
     tone(P.y < 0 ? 390 : mode ? 175 : 95, 0.09, 43, "triangle", 0.026);
@@ -7483,6 +7492,7 @@ function map(big = false) {
     dot(a.o.position, angry ? 1.55 : 1, "#ff5539");
   }
   for (let a of npcs) if (p.q[a.i] !== 2) { dot(a, 2.05, "#392210"); dot(a, 1.5, "#ffe32c"); }
+  town.mapMarks(g, dot); // 5.3.0: stavitel a (s rozhlednou) nevykopané poklady
   dot(P, 1.75, "white");
   g.translate(P.x, P.z);
   g.rotate(-yaw);
@@ -7541,7 +7551,7 @@ function hudSituation() {
     if (d < best) { best = d; foe = a; }
   }
   const m = hudMode.update({ time: t, threat: !!foe, hurtAt: lastHurtAt, hitAt: lastHitAt, prompt: hintRaw,
-    full: free || immortal || (p.hp >= health[l] - 0.5 && p.st >= 99), busy: !!mode || surf });
+    full: free || immortal || (p.hp >= maxHealth() - 0.5 && p.st >= 99), busy: !!mode || surf });
   if (el.dataset.mode !== m.mode) el.dataset.mode = m.mode;
   el.classList.toggle("calm", m.calm && hudOpts.calm);
   const n = fightCombo.shown(t);
@@ -7611,6 +7621,7 @@ function hud() {
                   ? "Závod • " + Math.ceil(p.race) + " s"
                   : "";
   side.hint();
+  town.hint();
   if (
     hintBox.textContent &&
     (matchMedia("(pointer:coarse)").matches || lastGamepad.length)
@@ -7665,8 +7676,8 @@ function hud() {
     (free || immortal ? "♥ ∞ " : "♥ Zdraví ") +
       (free||immortal?("Nesmrtelnost"):Math.ceil(p.hp) +
       " / " +
-      health[l]) +
-      bar(p.hp / health[l], free || immortal ? "#64f8db" : "#ff6655") +
+      maxHealth()) +
+      bar(p.hp / maxHealth(), free || immortal ? "#64f8db" : "#ff6655") +
       "⚡ Výdrž" +
       bar(p.st / 100, "#62edbb") +
       "Evoluce • " +
@@ -8005,6 +8016,174 @@ const side=(()=>{
  return {open,flag,equip,reset,validate,mount,begin,job,mailButton,nearbyAction,step,draw,hint,pointer,jump,travelReset,routes,spots,shells,treasures};
 })();
 
+// 5.3.0: Vesnice roste. Pravidla a ceny jsou v src/town.js; tady je jen svět, stránka a průvodce.
+// Původní data světa se nemění: stavby jsou jeden sloučený model, stav je v p.town.
+const town=(()=>{
+ const ground=(x,z)=>height(x,z);
+ const root=group(scene,0,0,0);let model=null,shown="";
+ const builder={x:BUILDER.spot[0],z:BUILDER.spot[1],name:BUILDER.name};builder.y=ground(builder.x,builder.z);
+ builder.o=group(scene,builder.x,builder.y,builder.z);
+ builder.actor=monkey(2);builder.o.add(builder.actor);builder.actor.rotation.y=-1.3;
+ mesh(builder.actor.head,rod,0xffc21a,0,.56,0,.66,.2,.6);mesh(builder.actor.head,rod,0xffc21a,0,.5,.34,.74,.06,.5);
+ builder.mark=put(builder.o,new T.Mesh(newGem,new T.MeshBasicMaterial({color:0xffb52e})),0,2.9,0);builder.mark.scale.set(.22,.38,.22);
+ const plots=BUILDINGS.map(b=>({x:b.plot[0],z:b.plot[1],y:ground(b.plot[0],b.plot[1])}));
+ let goal=false,toastAt=0;
+ // díly staveb; vše jde přímo do jedné skupiny (kvůli sloučení do jednoho modelu)
+ const WOOD=0x9a6238,DARK=0x6b3f22,STRAW=0xe2b84f,STONE=0x8d8f94,RED=0xc4472e,LEAF=0x4f9a3d,CLOTH=0x2fa7b3;
+ function part(g,c,q,x,y,z,w,h,d,rx=0,ry=0,rz=0){const o=mesh(root,g,c,q.x+x,q.y+y,q.z+z,w,h,d);o.rotation.set(rx,ry,rz);return o}
+ function sitePile(q){ // staveniště: lešení, prkna, cedule
+  for(const [dx,dz] of [[-1.2,-1],[1.2,-1],[-1.2,1],[1.2,1]])part(rod,WOOD,q,dx,1.3,dz,.09,2.6,.09);
+  for(const dz of [-1,1])part(cube,DARK,q,0,2.1,dz,2.6,.1,.12);
+  for(const dx of [-1.2,1.2])part(cube,DARK,q,dx,1.2,0,.12,.1,2.1);
+  for(let i=0;i<4;i++)part(cube,i%2?WOOD:0xb37a48,q,.15*(i%2),.12+.14*i,.2,1.9-.2*i,.13,.5,0,.2*i,0);
+  part(rod,DARK,q,-1.5,.55,1.45,.06,1.1,.06);part(cube,0xffd75a,q,-1.5,1.05,1.45,.75,.45,.06);
+ }
+ function workshop(q,lv){
+  part(cube,WOOD,q,0,1,0,3,2,2.5);part(cube,DARK,q,0,.25,1.27,.9,1.5,.06);
+  for(const s of [-1,1])part(cube,RED,q,s*.82,2.45,0,1.9,.14,2.9,0,0,-s*.55);
+  part(cube,STONE,q,1.05,2.75,-.6,.42,1.1,.42);
+  part(cube,0x3d3f45,q,-1.95,.45,.9,.6,.3,.34);part(cube,0x3d3f45,q,-1.95,.2,.9,.3,.4,.24);
+  if(lv>1){part(cube,0xb37a48,q,2.1,.7,.2,1.3,1.4,1.9);part(cube,RED,q,2.1,1.5,.2,1.5,.12,2.1,0,0,-.18);
+   part(rod,DARK,q,-1.9,.45,-.8,.34,.9,.34);part(cube,0xffd75a,q,0,2.05,1.3,1.1,.34,.06);part(rod,0xff8a2a,q,1.05,3.38,-.6,.16,.16,.16)}
+ }
+ function kitchen(q,lv){
+  part(rod,0xe9d7ae,q,0,.9,0,1.5,1.8,1.5);part(cone,STRAW,q,0,2.5,0,2.05,1.5,2.05);part(cube,DARK,q,0,.7,1.5,.75,1.4,.08);
+  part(rod,0x2f3036,q,-2,.35,.7,.42,.5,.42);part(rod,0xffb14a,q,-2,.63,.7,.34,.05,.34);
+  for(const [dx,dz] of [[-2.35,.7],[-1.65,.45],[-1.9,1.05]])part(rod,DARK,q,dx,.5,dz,.04,1,.04,0,0,(dx+2)*.5);
+  if(lv>1){part(rod,0xe9d7ae,q,1.9,.6,-.5,.9,1.2,.9);part(cone,STRAW,q,1.9,1.65,-.5,1.3,1,1.3);
+   part(cube,WOOD,q,1.9,.55,1.1,1.3,.09,.7);for(const s of [-1,1])part(rod,DARK,q,1.9+s*.5,.27,1.1,.05,.55,.05);
+   for(let i=0;i<3;i++)part(sphere,0xffd332,q,1.6+.3*i,.68,1.1,.13,.09,.2)}
+ }
+ function tower(q){
+  for(const [dx,dz] of [[-1,-1],[1,-1],[-1,1],[1,1]])part(rod,WOOD,q,dx*.92,2.6,dz*.92,.11,5.2,.11,dz*.06,0,-dx*.06);
+  for(const y of [1.5,3.4])for(const dz of [-1,1])part(cube,DARK,q,0,y,dz*.98,2.1,.09,.09);
+  for(const y of [1.5,3.4])for(const dx of [-1,1])part(cube,DARK,q,dx*.98,y,0,.09,.09,2.1);
+  part(cube,WOOD,q,0,5.2,0,2.6,.16,2.6);
+  for(const [dx,dz] of [[-1,-1],[1,-1],[-1,1],[1,1]])part(rod,DARK,q,dx*1.2,6,dz*1.2,.06,1.5,.06);
+  for(const dz of [-1,1])part(cube,DARK,q,0,5.9,dz*1.24,2.5,.08,.08);for(const dx of [-1,1])part(cube,DARK,q,dx*1.24,5.9,0,.08,.08,2.5);
+  part(cone,RED,q,0,7.25,0,2.1,1.1,2.1);
+  for(const s of [-1,1])part(cube,DARK,q,s*.28,2.6,1.2,.06,5.2,.06);for(let i=0;i<10;i++)part(cube,WOOD,q,0,.5+.5*i,1.2,.6,.06,.06);
+  part(rod,DARK,q,0,8.2,0,.03,.9,.03);part(cube,CLOTH,q,.3,8.4,0,.6,.32,.03);
+ }
+ function nest(q,lv){
+  part(rod,DARK,q,0,.9,0,.5,1.8,.5);part(rod,0x8a5a32,q,0,1.9,0,.95,.3,.95);part(rod,STRAW,q,0,2.02,0,.74,.16,.74);
+  part(rod,WOOD,q,1.5,.9,.4,.06,1.8,.06);part(cube,WOOD,q,1.5,1.75,.4,.9,.07,.07);
+  for(let i=0;i<5;i++)part(cone,LEAF,q,cos(i*1.26)*1.05,1.75,sin(i*1.26)*1.05,.3,.6,.12,0,-i*1.26,1.1);
+  if(lv>1){for(const [dx,dz] of [[-.9,-.9],[.9,-.9],[-.9,.9],[.9,.9]])part(rod,WOOD,q,dx,1.6,dz,.05,3.2,.05);
+   part(cone,CLOTH,q,0,3.6,0,1.6,.9,1.6);for(let i=0;i<6;i++)part(cube,[RED,0xffd332,CLOTH][i%3],q,-1.1+.44*i,2.95,.95,.26,.3,.03,0,0,.08*(i%2?1:-1));
+   part(sphere,0xffd332,q,1.5,.25,.9,.2,.14,.3);part(sphere,0xffd332,q,1.75,.25,.75,.2,.14,.3)}
+ }
+ const makers=[workshop,kitchen,tower,nest];
+ function rebuild(){
+  const key=(p?.town?.built||BUILDINGS.map(()=>0)).join("");
+  if(key===shown&&model)return;
+  if(model)root.remove(model);
+  BUILDINGS.forEach((b,i)=>{const lv=+key[i];if(lv)makers[i](plots[i],lv);else sitePile(plots[i])});
+  model=packParts(root,"town"+key);model.castShadow=true;model.receiveShadow=true;shown=key;
+ }
+ // průvodce Pírko: tělo jeden model, dvě křídla zvlášť
+ const bird=group(scene,0,-50,0);bird.visible=false;
+ {const b=group(bird);ball(b,0x2bb673,0,0,0,.2,.2,.3);ball(b,0xffd332,0,-.02,.09,.16,.15,.2);ball(b,0x2bb673,0,.16,.22,.15,.15,.15);
+  mesh(b,cone,0xf0892b,0,.12,.38,.06,.16,.06).rotation.x=PI/2;mesh(b,cone,0xe83321,0,.02,-.36,.09,.34,.03).rotation.x=-PI/2;
+  for(const s of [-1,1])ball(b,0x16181d,s*.08,.2,.31,.03,.03,.03);packParts(b,"guideBird")}
+ const wings=[-1,1].map(s=>{const w=group(bird,s*.16,.06,0);mesh(w,cube,0x1f8fd6,s*.2,0,-.02,.4,.03,.24);return w});
+ let peckCool=0,peckUntil=0,peckAt=null,tipShown=false;const birdPos=V(),want=V();
+ function reset(){
+  p.town??=freshTown();goal=false;peckCool=3;peckUntil=0;peckAt=null;toastAt=0;rebuild();
+  bird.visible=false;birdPos.set(0,-999,0); // polohu si průvodce najde v prvním snímku (hráč tu ještě nemusí existovat)
+ }
+ function near(a,r=3){return dist(P,a)<r&&abs(P.y-a.y)<3.4}
+ function row(i){
+  const b=BUILDINGS[i],lv=p.town.built[i],next=nextLevel(p.town,i),miss=missing(p.town,i,p.b,p.bag);
+  let out='<article><div><b>'+b.name+' · '+(lv?lv+". stupeň":"staveniště")+'</b><span>';
+  if(lv)out+="✓ "+b.levels[lv-1].perk+(next?"<br>":"");
+  if(next)out+=(lv?"Další stupeň: ":"")+next.perk+"<br>Cena: "+priceText(next)+(canBuild(p.town,i,p.b,p.bag)?"":" · "+missingText(miss));
+  out+='</span></div>'+(next?canBuild(p.town,i,p.b,p.bag)?btn(lv?"Vylepšit":"Postavit","townBuild:"+i):'<em class="no">…</em>':'<em>✓</em>')+'</article>';
+  return out;
+ }
+ function open(){
+  const t=p.town;
+  let body='<section id="extra" class="town"><p>Banány, které jsi nasbíral, tu můžeš utratit za stavby. Evoluce o ně nepřijde: počítá se z nasbíraných, ne ze zbylých.</p>'+
+   '<p class="purse"><b>Rozpočet: '+budget(p.b,t)+' banánů</b> · kamínky '+p.bag[1]+' · kokosy '+p.bag[3]+' · postaveno '+builtCount(t)+" / "+totalLevels+'</p>';
+  for(let i=0;i<BUILDINGS.length;i++)body+=row(i);
+  body+=(near(builder,40)?"":btn(goal?"Zrušit navigaci ke staviteli":"Navigovat ke staviteli","townGo"))+'</section>';
+  page("Vesnice",body);
+ }
+ function buy(i){
+  const done=buildTown(p.town,i,p.b,p.bag);
+  if(!done)return;
+  p.town=done.town;p.bag=done.bag;rebuild();mount();
+  const b=BUILDINGS[i],lv=p.town.built[i];
+  tone(523,.3,1046,"triangle");burst(plots[i],40);
+  if(b.id==="kitchen")p.hp=min(maxHealth(),p.hp+maxHealth()*.1);
+  save();open();msg(b.name+" · "+(lv>1?"vylepšeno":"postaveno"),3);
+ }
+ function mount(){
+  const g=guideOf(p.town);bird.visible=!!g&&state==="play";
+ }
+ function go(){goal=!goal;play();hud();msg(goal?"Sleduj šipku · "+builder.name:"Navigace ke staviteli zrušena")}
+ function pointer(){return goal?builder:null}
+ function nearbyAction(act){
+  if(mode)return "";
+  if(near(builder)||plots.some(q=>near(q,3.4))){
+   if(act){goal=false;open()}
+   return near(builder)?builder.name:"Stavba";
+  }
+  return "";
+ }
+ function hint(){
+  const what=nearbyAction(false);
+  if(what)hintBox.textContent="E • "+what;
+ }
+ function step(dt){
+  if(goal&&near(builder,4))goal=false;
+  // jednou za hru připomene, že je za co stavět
+  if(!toastAt&&!builtCount(p.town)&&BUILDINGS.some((b,i)=>canBuild(p.town,i,p.b,p.bag))&&!cinema&&!tutorial.running){toastAt=t;msg("Stavitel Bambus ve vesnici má pro tebe práci · Pauza → Vesnice",5)}
+  const g=guideOf(p.town);
+  if(!g)return;
+  peckCool=max(0,peckCool-dt);
+  if(t<peckUntil)return;
+  const list=[];for(const a of animals)list.push({d:dist(P,a.o.position),hunting:!!a.hunting&&!free,dead:!!a.dead,stunned:(a.stun||0)>0});
+  const k=peckTarget(g,peckCool,list);
+  if(k<0)return;
+  const a=animals[k];peckAt=a;peckUntil=t+.45;peckCool=g.every;
+  a.stun=max(a.stun||0,g.stun);a.windup=0;burst(a.o.position,10);toneAt(a.o.position,1250,.12,1700,"square");
+  if(!tipShown){tipShown=true;msg("Pírko klovlo šelmu · je omráčená",2.5)}
+ }
+ function draw(eye){
+  const active=state==="play";
+  root.visible=active&&dist(plots[0],eye)<120;
+  builder.o.visible=active&&dist(builder,eye)<56;
+  if(builder.o.visible){
+   animate(builder.actor,t,0,dist(P,builder)<5?"wave":"");
+   const da=Math.atan2(P.x-builder.x,P.z-builder.z)-builder.actor.rotation.y;
+   if(dist(P,builder)<9)builder.actor.rotation.y+=Math.atan2(sin(da),cos(da))*(1-Math.exp(-7*frameTime));
+   builder.mark.position.y=2.9+.18*sin(4*t);builder.mark.rotation.y=t*2;
+   builder.mark.visible=BUILDINGS.some((b,i)=>canBuild(p.town,i,p.b,p.bag));
+  }
+  const g=active&&guideOf(p.town);
+  bird.visible=!!g&&!first;
+  if(!g)return;
+  const sc=player.scale.x;
+  if(t<peckUntil&&peckAt){want.copy(peckAt.o.position);want.y+=1.2}
+  else{const h=hoverSpot(t,sc);want.set(P.x+h.x,P.y+h.y,P.z+h.z)}
+  if(birdPos.distanceTo(want)>40)birdPos.copy(want);
+  birdPos.lerp(want,1-Math.exp(-(t<peckUntil?14:5)*frameTime));
+  bird.position.copy(birdPos);
+  const dx=want.x-birdPos.x,dz=want.z-birdPos.z;
+  if(dx*dx+dz*dz>.0004)bird.rotation.y=Math.atan2(dx,dz);
+  const flap=sin(t*22)*.75;wings[0].rotation.z=-flap;wings[1].rotation.z=flap;
+  bird.scale.setScalar(.9+.25*min(2,sc));
+ }
+ function mapMarks(g,dot){
+  dot(builder,2.05,"#392210");dot(builder,1.5,"#ffb52e");
+  if(showsTreasures(p.town))side.treasures.forEach((a,i)=>{if(p.side.dug[i])return;
+   g.fillStyle="#ffcf3a";g.strokeStyle="#392210";g.lineWidth=.7;g.beginPath();g.rect(a.x-2,a.z-2,4,4);g.fill();g.stroke();
+   g.beginPath();g.moveTo(a.x-2,a.z-.4);g.lineTo(a.x+2,a.z-.4);g.stroke()});
+ }
+ return {open,buy,go,reset,mount,nearbyAction,hint,step,draw,pointer,mapMarks,builder,plots,bird,get model(){return model},get goal(){return goal}};
+})();
+
 let sample = 0,
   frames = 0;
 let prev = performance.now(),
@@ -8194,6 +8373,7 @@ function frame(now) {
     details(eye);
     weather(eye);
     side.draw(eye);
+    town.draw(eye);
     renderSeq++;
     postFx.render(); // 5.1.0: při vypnutém zpracování obrazu kreslí přímo jako dřív
     restoreSmoothing();
@@ -8280,7 +8460,7 @@ function parseSave(raw) {
     xp: num("XP", data.xp),
     score: num("skóre", data.score),
     st: num("výdrž", data.st, 0, 100),
-    hp: num("zdraví", data.hp, 0, 1500),
+    hp: num("zdraví", data.hp, 0, 1800), // 5.3.0: kuchyně zvyšuje zdraví až o 20 %
     bag: list("bag", 5, 1e9),
     slot: num("předmět", data.slot, 0, 4, true),
     heat: num("hledanost", data.heat, 0, 5),
@@ -8297,6 +8477,7 @@ function parseSave(raw) {
   if(typeof data.backupName==="string")s.backupName=cleanName(data.backupName);
   chronicle.validate(data, s, bad, flags);
   side.validate(data,s,bad);
+  s.town = readTown(data.town, s.b, bad); // 5.3.0
   if (data.timers !== undefined) {
     if (!Array.isArray(data.timers) || data.timers.length > 10000)
       bad("časovače");
@@ -8956,6 +9137,7 @@ function openGuide() {
 // Fixed action table. No code is interpreted from markup or save files.
 const actions=new Map(Object.entries({
  extras:side.open,flag:side.flag,job:side.job,wear:side.equip,race:side.begin,
+ townOpen:()=>town.open(),townBuild:i=>town.buy(i),townGo:()=>town.go(),
  startPhoto,start,newAdventure,library,page,mute,atlas,openGuide,pause,play,home,travel,
  jukebox:()=>score.show(),song:i=>score.choose(i),switchSong:()=>score.toggle(),
  manualSave,chooseView,toggleLife,quest,exportCode,copyCode,previewCode,previousBackup,

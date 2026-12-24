@@ -100,3 +100,13 @@ jako dřív. Od poloviny potřebných sluncí začíná druhá fáze s podpisem 
 
 Zásady: co kde dopadne, je vždy pravdivé a rozhoduje se podle něj; podpis mění jen to, jak a kdy je to vidět
 (výjimka: hořící dráha a slábnutí mění pravidla). Každý podpis je ohlášen nápisem. Po zásahu hráče dráha nehoří.
+
+## Vesnice roste (od 5.3.0)
+
+Smysl: dát cíl sbírání po poslední evoluci a odměnit průzkum. Banány mají dvojí roli: nasbírané určují evoluci,
+nasbírané minus utracené jsou rozpočet. Materiál (kamínky, kokosy) je druhá složka ceny, aby mělo smysl ho sbírat
+i mimo souboj. Ceny a výhody jsou jen v `src/town.js`.
+
+Zásady: stavba nikdy nevezme nic, co hráč už má (evoluce, pečeti); výhody se sčítají s dary strážců; průvodce
+pomáhá, ale nebojuje za hráče (jen krátké omráčení útočící šelmy). Parcely leží mimo cesty, okruh aut, sbírané
+věci a revíry šelem; test to hlídá.
