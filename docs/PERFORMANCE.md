@@ -138,3 +138,14 @@ Jeden pohled z každého ostrova (úroveň Vysoká, 640×360):
 | Křišťálový hřbet | 97 | 114 427 |
 
 Vesnice je nejnáročnější místo hry; ostatní ostrovy kreslí zhruba třetinu až dvě třetiny.
+
+## 5.1.0 – studie grafiky
+
+| Co | 5.0.1 | 5.1.0 | Stav |
+|---|---|---|---|
+| Jeden soubor (`dist-single/index.html`) | 2 184 288 B | 2 318 649 B před doplněním testů a diagnostiky | OVĚŘENO |
+| Dlouhý běh 10 min, halda po úklidu paměti | neměřeno tímto způsobem | 53 → 54 → 54 MB | OVĚŘENO (softwarové kreslení) |
+| Cena úrovní obrazu 1–3 na skutečné GPU a telefonu | – | – | NEOVĚŘENO |
+
+Zpracování obrazu přidává průchody přes celou obrazovku: úroveň 1 dva, úroveň 2 navíc rozmazání záře v pěti
+zmenšených krocích, úroveň 3 navíc dva průchody zastínění. Softwarové kreslení v testech o ceně na GPU nic neříká.

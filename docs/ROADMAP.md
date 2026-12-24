@@ -37,5 +37,6 @@ a regresní test ke každé opravě. Do `main` (= nasazení) jen na pokyn.
 | 4.9.1 | 4.5 kroky 2–5 najednou – emoce, příprava útoku šelmy, kritický zásah, reakce podle druhu, odměna po štítcích | nasazeno |
 | 4.9.2 | Oprava: sklopená hlava a nasčítaný pohyb těla (chyba z 4.9.0) | nasazeno |
 | 5.0.0 | Živý svět – závěrečná revize 16 oblastí, dokumentace architektury a porovnání, doplnění minutí a prostorového zvuku | nasazeno |
-| 5.0.1 | Diagnostika zmizelé opice – řádek „Opice“ v diagnostice, hra beze změny | vývoj |
+| 5.0.1 | Diagnostika zmizelé opice – řádek „Opice“ v diagnostice, hra beze změny | nasazeno |
+| 5.1.0 | Studie grafiky – Three.js 0.188, zpracování obrazu za přepínačem `?obraz=`, výchozí vzhled beze změny | vývoj |
 | 5.0 | Živý svět – integrace a revize | plán |

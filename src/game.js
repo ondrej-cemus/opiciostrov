@@ -1,5 +1,5 @@
 let backupURL=null;
-const GAME_VERSION="5.0.1";
+const GAME_VERSION="5.1.0";
 // Fixed coordinates keep the original village and its saved positions intact.
 const realms = [
   ["Opičí ostrov", 0, 0, 0x68b843, 0x39844a, "Domov, safari a Gorilí hora"],
@@ -126,6 +126,7 @@ function altitude(x, z) {
 }
 
 import * as T from "three";
+import { createPostFx, clampPost } from "./postfx.js";
 import samplesUrl from "./assets/samples.mp3?url";
 import { offsets, notes } from "./music-notes.js";
 import { createDiagnostics } from "./diagnostics.js";
@@ -195,7 +196,7 @@ const graphics = createQuality({
 });
 const diagnostics = createDiagnostics(renderer, () => ({
   version: GAME_VERSION,
-  quality: graphics.describe(),
+  quality: graphics.describe() + (postFx.level || postFx.failed ? " · obraz: " + postFx.describe() : ""), // 5.1.0
   // 4.7.1: kde hráč je – aby šlo měření z různých míst porovnat
   place: state === "menu" || !player ? "nabídka" : placeLabel({ state, region: region(P.x, P.z).name, surf, y: P.y, ground: height(P.x, P.z), x: P.x, z: P.z }),
   hero: state === "menu" || !player ? "" : heroLabel(heroState()), // 5.0.1
@@ -2830,7 +2831,14 @@ Object.assign(sun.shadow.camera, {
 sun.shadow.camera.updateProjectionMatrix();
 sun.shadow.normalBias = 0.055;
 sun.shadow.bias = -0.00032;
-renderer.shadowMap.type = T.PCFSoftShadowMap;
+renderer.shadowMap.type = T.PCFShadowMap; // 5.1.0: Three.js 0.188 měkké stíny sloučil do PCFShadowMap
+// 5.1.0 (studie): zpracování obrazu – zatím jen přes adresu …/?obraz=1|2|3, výchozí je vypnuto
+const postFx = createPostFx(renderer, scene, cam);
+postFx.set(clampPost(new URLSearchParams(location.search).get("obraz")));
+{ // ladění studie z adresy: …&ladeni={"tone":"agx","bloom":{"strength":0.3}}
+  const raw = new URLSearchParams(location.search).get("ladeni");
+  if (raw) try { for (const [k, v] of Object.entries(JSON.parse(raw))) postFx.tune(k, v); } catch {}
+}
 function frameShadows() {
   renderer.shadowMap.enabled=true;sun.shadow.autoUpdate=false;sun.shadow.needsUpdate=true;
 }
@@ -8175,7 +8183,7 @@ function frame(now) {
     weather(eye);
     side.draw(eye);
     renderSeq++;
-    renderer.render(scene, cam);
+    postFx.render(); // 5.1.0: při vypnutém zpracování obrazu kreslí přímo jako dřív
     restoreSmoothing();
     diagnostics.rendered();
   }
@@ -9017,7 +9025,7 @@ screenEl.addEventListener("webglcontextlost",e=>{
 screenEl.addEventListener("webglcontextrestored",()=>{
  // Three.js rebuilds its renderer and programs first. Keep game objects and
  // the original CPU buffers, including the coast texture and instance data.
- size(true);renderer.shadowMap.type=T.PCFSoftShadowMap;qualityDirty=true;
+ size(true);renderer.shadowMap.type=T.PCFShadowMap;qualityDirty=true;
  prev=performance.now();acc=0;
  renderer.render(scene,cam);
  contextLost=false;$("restore").hidden=true;

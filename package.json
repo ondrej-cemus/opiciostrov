@@ -1,6 +1,6 @@
 {
   "name": "opiciostrov",
-  "version": "5.0.1",
+  "version": "5.1.0",
   "private": true,
   "type": "module",
   "description": "Opičí ostrov – 3D hra v prohlížeči (Three.js)",
@@ -15,7 +15,7 @@
     "test:build": "playwright test --project=build"
   },
   "dependencies": {
-    "three": "0.160.0"
+    "three": "0.188.0"
   },
   "devDependencies": {
     "@playwright/test": "1.66.1",
