@@ -59,7 +59,7 @@ test("ve hře: volba se projeví na hráči, uloží se zvlášť a opice ve sv�
     const col=k=>{const g=bakedModels.get(k);return g?Array.from(g.attributes.color.array.slice(0,3)).map(v=>+v.toFixed(4)).join():null};
     const sum=k=>{const a=bakedModels.get(k).attributes.color.array;let s=0;for(const v of a)s+=v;return +s.toFixed(3)};
     const calls=()=>{renderer.render(scene,cam);return renderer.info.render.calls};
-    const before={npc:sum("head0"),hero:sum("head0h"),same:sum("head0")===sum("head0h"),scarf:player.scarfParts.map(m=>m.material.color.getHex()),outfit:Object.values(player.outfit).filter(Boolean).length,save:localStorage.getItem("opice"),calls:calls(),speed:[typeof P.x, bodySize]};
+    const before={npc:sum("head0"),hero:sum("head0h"),same:(()=>{const g=bakedModels.get("head0h"),a=g.attributes.color.array,b=g.userData.rgb0;return a.every((v,i)=>v===b[i])})(),scarf:player.scarfParts.map(m=>m.material.color.getHex()),outfit:Object.values(player.outfit).filter(Boolean).length,save:localStorage.getItem("opice"),calls:calls(),speed:[typeof P.x, bodySize]};
     // modrý kožich, žlutá šála, kšiltovka, sluneční brýle, květina, batůžek – přes stejné akce jako tlačítka
     for(const [id,v] of [["fur",8],["scarfColor",2],["hat",1],["glasses",1],["ear",1],["pack",1]])actions.get("outfit")(FIELDS.findIndex(f=>f.id===id)*100+v);
     const after={npc:sum("head0"),hero:sum("head0h"),scarf:player.scarfParts.map(m=>m.material.color.getHex()),
@@ -77,7 +77,7 @@ test("ve hře: volba se projeví na hráči, uloží se zvlášť a opice ve sv�
     const reset={hero:sum("head0h"),scarf:player.scarfParts.map(m=>m.material.color.getHex()),scarfOn:player.scarfParts.every(m=>m.visible),outfit:Object.values(player.outfit).filter(Boolean).length,stored:localStorage.getItem("opiceVzhled")};
     return {before,after,lvl3,reward,mask,none,noScarf,reset}}`);
   console.log("Vzhled ve hře:", JSON.stringify({ ...r, before: { ...r.before, save: undefined }, after: { ...r.after, save: undefined } }));
-  expect(r.before.same, "výchozí hráč = opice ve světě").toBe(true);
+  expect(r.before.same, "výchozí vzhled hráčovu opici nepřebarvuje (od 4.9.0 má oči zvlášť, proto se neporovnává s hlavou opic ve světě)").toBe(true);
   expect(r.before.scarf).toEqual([0xe83321, 0xffb636, 0xd71816, 0xf33825]);
   expect(r.before.outfit).toBe(0);
   expect(r.after.hero, "kožich hráče se přebarvil").not.toBe(r.before.hero);

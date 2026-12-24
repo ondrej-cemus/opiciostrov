@@ -1,5 +1,18 @@
 # Změny
 
+## 4.9.0 – živá opice (etapa plánu 4.5.0, krok 1; vývoj)
+- Číslo verze: etapa plánu 4.5.0 vychází jako 4.9.x, protože provoz už má 4.8.7.
+- Nový modul `src/alive.js`. Vše je jen vzhled hráčovy opice; pohyb, kolize ani souboj se nemění.
+- Mrkání (jednou za zhruba 3 s, občas dvojité) a pohyb očí. Mrká i opice na titulní obrazovce.
+- Pohled: hlava i oči se otáčejí za nejbližším zajímavým cílem – útočící šelma má přednost před postavou s úkolem,
+  turistou a banánem. Za záda se opice nedívá. Bez cíle oči občas těknou stranou.
+- Dýchání hrudníkem; po delším běhu je dech rychlejší a hlubší a pomalu se uklidní.
+- Přenášení váhy: po chvíli stání se opice pomalu přehupuje z nohy na nohu.
+- Ocas zůstává při zatáčení pozadu a při běhu se pokládá dozadu; cípy šály vlají podle rychlosti.
+- Oči a ústa hráčovy opice jsou jedna instancovaná síť, takže počet volání kreslení se nezměnil (dřív byla
+  samostatná jen ústa). Opice ve světě mají oči dál sloučené s hlavou.
+- Už dřív hotové z etapy 4.5.0 (beze změny): plynulý rozběh a zastavení, pokrčení při dopadu, náklon v zatáčce.
+
 ## 4.8.7 – rozložení na mobilu (etapa plánu 4.6.0, krok 7; vývoj)
 - Nový soubor `src/styles/touch.css`. Mění se jen styly; pořadí tlačítek v HTML, jejich funkce ani ovládání ne.
 - Dotyková tlačítka: čtyři hlavní (Akce, Sběr, Skok, Útok) jsou velká a nejblíž palci, šest vedlejších menších nad

@@ -133,3 +133,13 @@ Priorita: P0 = nejvyšší. Cílová verze podle ROADMAP.md.
 | P3 | Tlačítka nemají ikony, jen text | PLÁNOVÁNO |
 | P3 | Rozmístění tlačítek si hráč nemůže upravit (velikost, levák/pravák) | PLÁNOVÁNO |
 | P3 | Stránka nepoužívá viewport-fit=cover, takže na telefonech s výřezem zůstávají okraje prohlížeče – bezpečné, ale ne přes celý displej | známý kompromis |
+
+## Po 4.9.0
+
+| Priorita | Problém | Stav |
+|---|---|---|
+| P3 | Oživení má jen hráčova opice; opice a postavy ve světě nemrkají ani se nedívají | PLÁNOVÁNO |
+| P3 | Vyšší formy bez ocasu (stupeň 5 a výš) nemají pohyb ocasu – ocas nemají | záměr |
+| P3 | Náhled ve Vzhledu opice nemrká (stojí, jen se otáčí) | PLÁNOVÁNO |
+| P3 | Posouzeno ze softwarově kreslených snímků; plynulost pohybu očí a šály v běhu na skutečném zařízení NEOVĚŘENO | NEOVĚŘENO |
+| P2 | Testy: událost „load“ stránky se občas zpozdila přes 60 s (2× v CI u 4.8.7, 2× lokálně u 4.9.0), i když hra běžela. Příčina NEZJIŠTĚNA. Testy od 4.9.0 čekají na hru samotnou a zpoždění vypíší jako „POZOR“ | NEOVĚŘENO – sledovat |
