@@ -1,5 +1,5 @@
 let backupURL=null;
-const GAME_VERSION="5.0.0";
+const GAME_VERSION="5.0.1";
 // Fixed coordinates keep the original village and its saved positions intact.
 const realms = [
   ["Opičí ostrov", 0, 0, 0x68b843, 0x39844a, "Domov, safari a Gorilí hora"],
@@ -149,7 +149,7 @@ import { ALIVE, blink, pickFocus, lookAngles, idleGlance, eyeOffset, weightShift
 import { createMood, faceFor, bodyFor } from "./emotion.js";
 import { FIGHT, nextSeries, isCritical, hitDamage, lungeHits, windupPose, hitReaction, comboTier, rewardChips } from "./fight.js";
 import { placeSound } from "./sound-space.js";
-import { createHudMode, createCombo, dangerArrow, promptHTML, placeLabel, HUD } from "./hud-mode.js";
+import { createHudMode, createCombo, dangerArrow, promptHTML, placeLabel, heroLabel, HUD } from "./hud-mode.js";
 // 4.3.0: výškový opar se přidává do společné mlhy dřív, než se sestaví první materiál
 patchFog();
 const
@@ -198,10 +198,33 @@ const diagnostics = createDiagnostics(renderer, () => ({
   quality: graphics.describe(),
   // 4.7.1: kde hráč je – aby šlo měření z různých míst porovnat
   place: state === "menu" || !player ? "nabídka" : placeLabel({ state, region: region(P.x, P.z).name, surf, y: P.y, ground: height(P.x, P.z), x: P.x, z: P.z }),
+  hero: state === "menu" || !player ? "" : heroLabel(heroState()), // 5.0.1
   slowShare: graphics.governor.state.slow ?? 0,
   adaptiveLimit: qp.dprCap * qp.resolution,
   activeNpc: actors.reduce((n, a) => n + (a.o.visible ? 1 : 0), 0),
 }));
+// 5.0.1: stav postavy hráče pro diagnostiku (hlášení „zmizela opice“). Jen čte; hru nemění.
+let heroDrawnAt = -1, renderSeq = 0; // pořadí posledního snímku, ve kterém se díl opice opravdu vykreslil
+function heroWatch(o) {
+  // každý pevný díl postavy ohlásí, že ho hlavní průchod kreslení opravdu vykreslil
+  const seen = () => { if (o === player) heroDrawnAt = renderSeq; };
+  o.traverse((m) => { if (m.isMesh && !m.isInstancedMesh) m.onAfterRender = seen; });
+}
+function heroState() {
+  let meshes = 0, shown = 0, bad = "";
+  const name = (o) => o === player ? "kořen" : o === player.body ? "tělo" : o === player.head ? "hlava" : o === player.tail ? "ocas" : "díl";
+  player.updateMatrixWorld(true);
+  player.traverse((o) => {
+    if (o.isMesh) { meshes++; let v = true; for (let q = o; q; q = q.parent) if (!q.visible) { v = false; break; } if (v) shown++; }
+    if (!bad) { const e = o.matrixWorld.elements; for (let i = 0; i < 16; i++) if (!Number.isFinite(e[i])) { bad = name(o); break; } }
+  });
+  const scale = player.scale.x;
+  return {
+    visible: player.visible, inScene: player.parent === scene, drawn: heroDrawnAt === renderSeq,
+    meshes, shown, view: surf ? "Surf" : glide ? "Kluzák" : views[view][0], arm: camLength, hideBelow: scale * 1.48,
+    above: P.y - height(P.x, P.z), mode: mode || (ride ? "na vozidle" : ""), scale, finite: !bad, bad,
+  };
+}
 document.body.prepend(renderer.domElement);
 scene.background = new T.Color(0x75dafa);
 scene.fog = new T.FogExp2(0xbde9ef, 0.0068);
@@ -5392,6 +5415,7 @@ function applyOutfit() {
   outfitVisibility();
 }
 applyOutfit();
+heroes.forEach(heroWatch); // 5.0.1
 function outfitOpen() { return !!outfitView.canvas?.isConnected && !$("panel").hidden; }
 function outfitActor(lv) {
   const v = outfitView;
@@ -8150,6 +8174,7 @@ function frame(now) {
     details(eye);
     weather(eye);
     side.draw(eye);
+    renderSeq++;
     renderer.render(scene, cam);
     restoreSmoothing();
     diagnostics.rendered();

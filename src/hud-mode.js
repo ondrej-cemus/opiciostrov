@@ -83,3 +83,17 @@ export function placeLabel({ state, region, surf, y, ground, x, z }) {
   const kind = surf ? "surf" : y < 0 && ground < -0.2 ? "ve vodě" : ground < 1.1 ? "u vody" : "souš";
   return (where ? where + " · " : "") + region + " · " + kind + " · X " + Math.round(x) + " Z " + Math.round(z);
 }
+
+// 5.0.1: řádek „Opice“ v diagnostice – stav postavy hráče ve chvíli, kdy na obrazovce chybí.
+// Jen popis naměřeného stavu; nic neopravuje. Čistá funkce bez Three.js a bez DOM.
+export function heroLabel({ visible, inScene, drawn, meshes, shown, view, arm, hideBelow, above, mode, scale, finite, bad }) {
+  const yes = (v) => (v ? "ano" : "NE");
+  const num = (v, d = 2) => (Number.isFinite(v) ? v.toFixed(d).replace(".", ",") : "NEPLATNÉ");
+  return (
+    "viditelná " + yes(visible) + " · ve scéně " + yes(inScene) + " · vykreslena " + yes(drawn) +
+    " · díly " + shown + "/" + meshes + " · pohled " + view +
+    " · rameno " + num(arm) + " m (skrytí pod " + num(hideBelow) + ") · nad terénem " + num(above) + " m" +
+    " · režim " + (mode || "chůze") + " · měřítko " + num(scale) +
+    " · hodnoty " + (finite ? "platné" : "NEPLATNÉ (" + (bad || "?") + ")")
+  );
+}

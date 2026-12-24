@@ -81,6 +81,7 @@ export function createDiagnostics(renderer, readGame) {
       limitRozliseni: +g.adaptiveLimit.toFixed(2),
       kvalita: g.quality,
       misto: g.place ?? "",
+      opice: g.hero ?? "",
       pomalychSnimkuProcent: +(100 * slowShare()).toFixed(1),
       gpu: info.name,
       webgl: info.webgl,
@@ -100,6 +101,7 @@ export function createDiagnostics(renderer, readGame) {
       "Rozlišení " + s.rozliseni + " · DPR hry " + s.dprHry + " (zařízení " + s.dprZarizeni + ", strop " + s.limitRozliseni + ")",
       "Grafika: " + s.kvalita,
       "Místo: " + s.misto + " · pomalých snímků (nad 25 ms) " + s.pomalychSnimkuProcent + " %",
+      ...(s.opice ? ["Opice: " + s.opice] : []), // 5.0.1
       "GPU: " + s.gpu,
       s.webgl + " · hardwarová akcelerace: " + s.akcelerace,
       s.prohlizec,
