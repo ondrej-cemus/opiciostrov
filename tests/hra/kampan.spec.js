@@ -88,7 +88,7 @@ test("celá kampaň od začátku po hvězdnou korunu", async ({ page }) => {
   for (let i = 1; i <= 8; i++) {
     console.log("kampaň: hvězda " + i);
     await ev('i=>{chronicle.book(i);$("saga").querySelector(".primary").click();$("fight").click();if(cinema)endFilm()}', i);
-    await ev(`()=>{let n=0;while($("track")&&n++<18){let row=$("volley"),start=row.firstChild;for(let k=0;k<8;k++)tick(prev+80);let lane=[...row.children].findIndex(x=>!x.classList.contains("thorn"));document.querySelector('[data-lane="'+lane+'"]').click();for(let j=0;$("track")&&start===row.firstChild&&j<36;j++)tick(prev+80)}return p.stars.filter(Boolean).length}`);
+    await ev(`()=>{let n=0;while($("track")&&n++<18){let row=$("volley"),start=row.firstChild;for(let k=0;k<8;k++)tick(prev+80);let lane=[...row.children].findIndex(x=>x.classList.contains("light"));if(lane<0)lane=[...row.children].findIndex(x=>x.classList.contains("empty"));document.querySelector('[data-lane="'+lane+'"]').click();for(let j=0;$("track")&&start===row.firstChild&&j<36;j++)tick(prev+80)}return p.stars.filter(Boolean).length}`);
     await check("p.stars[" + (i - 1) + "]");
     await saveDone();
   }

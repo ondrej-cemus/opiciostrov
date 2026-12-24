@@ -1,5 +1,31 @@
 # Změny
 
+## 5.2.0 – strážci: podpis a druhá fáze (vývoj)
+Souboj se strážcem je minihra ve třech drahách. Dosud se strážci lišili jen málo; teď má každý vlastní pravidlo,
+které se objeví od druhé fáze (od poloviny potřebných sluncí). Pravidla jsou v novém čistém modulu `src/duel.js`.
+
+**Změněno**
+- Potřebná slunce: Šero 7 → 9, Uhlík 4 → 6, Jinovatka 4 → 6, Poupě 6 → 7, Rezák 4 → 6, Perla 3 → 5,
+  Klobouček 4 → 6, Skarab 5 → 7, Třpytka 4 → 6. Hvězdná zkouška zůstává 6 bez chyby. Štíty zůstávají 3.
+- Uhlík: krajní dráha po dopadu trnu jednu vlnu hoří a nejde do ní vstoupit (nikdy prostředek, nikdy po zásahu).
+- Jinovatka: sněhová clona, vlna je vidět až od 42 % pádu.
+- Poupě: druhé slunce je falešné, od 62 % pádu se rozpadne na okvětí.
+- Rezák: řev, světla přeletí přes dvě dráhy.
+- Perla: příliv k přeskočení přichází častěji.
+- Klobouček: dvojitý odraz, slunce dopadne o dvě dráhy dál.
+- Skarab: zásah trnem zhasne jedno chycené slunce (ne pod začátek fáze).
+- Třpytka: zrcadlo, ohlášené vlny jsou do 68 % pádu stranově obráceně.
+- Šero: tři fáze; ve druhé každou druhou vlnu a ve třetí každou vlnu si půjčuje clonu, falešné slunce, zrcadlo,
+  řev a dvojitý odraz. Jeho původní druhá fáze začíná od 3 sluncí místo od 4.
+- Začátek fáze ohlásí nápis a tón; nápověda po prohře popisuje druhou fázi.
+
+**Beze změny**
+- První fáze každého souboje (obsah i pohyb vln), ukládání, příběh, pořadí. Poražení strážci zůstávají poražení.
+
+**Testy**
+- `strazci.spec.js`: pravidla každého podpisu a souboj s Uhlíkem ve hře (prohra, nápověda, výhra, hořící dráha).
+- Pomocná funkce hvězdných zkoušek v `kampan.spec.js` teď volí pravé slunce, ne první dráhu bez trnu.
+
 ## 5.1.0 – studie grafiky: novější Three.js a zpracování obrazu (vývoj)
 Studie, ne hotová grafika: výchozí vzhled hry se nemění. Nový obraz se zapíná jen adresou `…/?obraz=1|2|3`.
 

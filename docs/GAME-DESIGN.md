@@ -80,3 +80,23 @@ barvě), odměny ze Šatníku a koruna mají přednost před zvolenou čepicí. 
 | Kritický zásah | každý 3. v sérii (okno 2,5 s), ×1,5, omráčení 0,9 s | nebyl |
 
 Emoce opice (`src/emotion.js`) jsou jen vzhled a hru nemění.
+
+## Strážci: podpis a druhá fáze (od 5.2.0)
+
+Souboj je minihra ve třech drahách: chytit slunce, uhnout trnům, přeskočit vlnu. První fáze je u každého strážce
+jako dřív. Od poloviny potřebných sluncí začíná druhá fáze s podpisem strážce; finále má tři fáze po třetinách.
+
+| Strážce | Podpis | Co hráč dělá jinak |
+|---|---|---|
+| Uhlík | Žhavá dráha | plánuje, kraj po trnu je vlnu nepřístupný |
+| Jinovatka | Sněhová clona | čeká uprostřed, rozhoduje se pozdě |
+| Poupě | Falešné slunce | nevěří prvnímu dojmu, čeká na rozpad |
+| Rezák | Řev přes kaňon | sleduje dolet přes dvě dráhy |
+| Perla | Příliv | častěji skáče |
+| Klobouček | Dvojitý odraz | počítá dva skoky |
+| Skarab | Slábnoucí paprsky | nesmí chybovat, zásah bere slunce |
+| Třpytka | Zrcadlo | jde na opačnou stranu, než vidí |
+| Šero | Ukradené triky | střídá triky poražených strážců |
+
+Zásady: co kde dopadne, je vždy pravdivé a rozhoduje se podle něj; podpis mění jen to, jak a kdy je to vidět
+(výjimka: hořící dráha a slábnutí mění pravidla). Každý podpis je ohlášen nápisem. Po zásahu hráče dráha nehoří.
