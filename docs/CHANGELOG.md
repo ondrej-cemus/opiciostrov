@@ -1,5 +1,30 @@
 # Změny
 
+## 4.9.1 – emoce a čitelný souboj (etapa plánu 4.5.0, kroky 2–5 najednou; vývoj)
+Na přání jsou zbývající kroky etapy 4.5.0 v jedné verzi. Nové moduly `src/emotion.js` a `src/fight.js`.
+
+**Emoce opice (jen vzhled)**
+- Výraz obličeje: obočí je nově pohyblivé (součást stejné instancované sítě jako oči a ústa – volání kreslení beze
+  změny). Čtyři nálady: úlek (šelma se chystá zaútočit), bolest (zásah), radost (vítězství, nová forma),
+  soustředění (během souboje). Silnější nálada přebije slabší.
+- Tělo: při úleku opice nadskočí a zvedne ruce, při radosti poskakuje.
+
+**Souboj – změny, které mění hru**
+- Šelma útok ohlásí: 0,38 s se krčí, nad ní bliká vykřičník, pak vyrazí. Kdo mezitím uhne z dosahu (2,3 m),
+  zásah nedostane. Zásah šelmu z přípravy vyruší. Síla zásahu (12 + 2 × druh) a odstup útoků (1,23 s) se nemění;
+  první zásah přichází o 0,38 s později než dřív.
+- Kritický zásah: každý třetí zásah v sérii dává 1,5× poškození a šelmu na 0,9 s omráčí.
+- Dopad na obtížnost: souboj je o něco snazší (útoku se dá vyhnout, série se vyplácí). Čísla viz GAME-DESIGN.
+
+**Souboj – vzhled**
+- Reakce na zásah podle druhu (sedm různých pro osm druhů; lev a tygr sdílejí jednu).
+- Kritický zásah: větší oranžové číslo s vykřičníkem, větší záblesk, zvuk. Omráčená šelma se chvěje.
+- Ukazatel zdraví protivníka bliká pod 30 % a hlásí omráčení. Počítadlo série má tři stupně a při zásahu pulzuje.
+- Vítězství: odměna naskakuje po štítcích (+8 banánů, +20 XP, +4 kamínky, +1 kokos – odpovídá skutečné odměně).
+
+Už dřív hotové z etapy 4.5.0 (beze změny): stopa úderu, záblesk zásahu, čísla poškození, ukazatel zdraví
+protivníka, obrazovka vítězství.
+
 ## 4.9.0 – živá opice (etapa plánu 4.5.0, krok 1; vývoj)
 - Číslo verze: etapa plánu 4.5.0 vychází jako 4.9.x, protože provoz už má 4.8.7.
 - Nový modul `src/alive.js`. Vše je jen vzhled hráčovy opice; pohyb, kolize ani souboj se nemění.

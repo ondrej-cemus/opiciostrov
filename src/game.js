@@ -1,5 +1,5 @@
 let backupURL=null;
-const GAME_VERSION="4.9.0";
+const GAME_VERSION="4.9.1";
 // Fixed coordinates keep the original village and its saved positions intact.
 const realms = [
   ["Opičí ostrov", 0, 0, 0x68b843, 0x39844a, "Domov, safari a Gorilí hora"],
@@ -146,6 +146,8 @@ import { bagCards, playTime, ageText, newestIndex, levelFor } from "./inventory.
 import { PHOTO, stepFov, panDelta } from "./photo.js";
 import { createTutorial, stepText, TUTORIAL_KEY } from "./tutorial.js";
 import { ALIVE, blink, pickFocus, lookAngles, idleGlance, eyeOffset, weightShift, breathRate, breathScale, nextEffort, spring, tailTargets, scarfFlutter } from "./alive.js";
+import { createMood, faceFor, bodyFor } from "./emotion.js";
+import { FIGHT, nextSeries, isCritical, hitDamage, lungeHits, windupPose, hitReaction, comboTier, rewardChips } from "./fight.js";
 import { createHudMode, createCombo, dangerArrow, promptHTML, placeLabel, HUD } from "./hud-mode.js";
 // 4.3.0: výškový opar se přidává do společné mlhy dřív, než se sestaví první materiál
 patchFog();
@@ -370,7 +372,7 @@ function monkey(l = 0, tag = "") {
       ball(head, black, s * 0.226, 0.083, 0.54, 0.106, 0.145, 0.064);
       ball(head, 0xffffff, s * 0.226 - 0.024, 0.14, 0.597, 0.034, 0.044, 0.02);
     }
-    ball(head, fur, s * 0.242, 0.302, 0.486, 0.105, 0.032, 0.05).rotation.z =
+    if (!eyes) ball(head, fur, s * 0.242, 0.302, 0.486, 0.105, 0.032, 0.05).rotation.z =
       s * 0.21;
     ball(head, 0xf98862, s * 0.367, -0.089, 0.523, 0.091, 0.044, 0.023);
     for (let j of [0, 1]) {
@@ -404,8 +406,9 @@ function monkey(l = 0, tag = "") {
     ball(head, brown, s * 0.05, -0.08, 0.656, 0.024, 0.021, 0.013);
   if (eyes) {
     o.mouth = { scale: new T.Vector3(0.151, 0.078, 0.018) }; // animate() dál nastavuje scale.y, kreslí je faceUpdate()
-    o.face = new T.InstancedMesh(sphere, faceMaterial, 5);
-    for (let i = 0; i < 5; i++) o.face.setColorAt(i, faceColor.set(i === 1 || i === 3 ? 0xffffff : black));
+    o.face = new T.InstancedMesh(sphere, faceMaterial, 7); // 4.9.1: + dvě obočí pro výraz
+    for (let i = 0; i < 7; i++) o.face.setColorAt(i, faceColor.set(i > 4 ? fur : i === 1 || i === 3 ? 0xffffff : black));
+    o.expr = { brow: 0, tilt: 0, eye: 1 };
     o.face.frustumCulled = false;
     head.add(o.face);
   } else o.mouth = ball(head, black, 0, -0.21, 0.651, 0.151, 0.078, 0.018);
@@ -446,15 +449,17 @@ function monkey(l = 0, tag = "") {
   return o;
 }
 // 4.9.0: oči (2× černá, 2× odlesk) a ústa hráčovy opice; oči se posouvají (pohled) a mačkají na výšku (mrknutí)
-const faceMaterial = new T.MeshLambertMaterial({ color: 0xffffff }), faceColor = new T.Color(), faceMatrix = new T.Matrix4(), faceP = new T.Vector3(), faceS = new T.Vector3(), faceQ = new T.Quaternion();
+const faceMaterial = new T.MeshLambertMaterial({ color: 0xffffff }), faceColor = new T.Color(), faceMatrix = new T.Matrix4(), faceP = new T.Vector3(), faceS = new T.Vector3(), faceQ = new T.Quaternion(), faceTurn = new T.Quaternion(), faceAxis = new T.Vector3(0, 0, 1);
 function faceUpdate(o) {
   const f = o.face;
   if (!f) return;
-  const e = o.eyes, open = e.scale.y;
+  const e = o.eyes, x = o.expr, open = e.scale.y * x.eye;
   for (let i = 0; i < 2; i++) {
     const s = i ? 1 : -1;
     f.setMatrixAt(i * 2, faceMatrix.compose(faceP.set(s * 0.226 + e.position.x, e.position.y, 0.54), faceQ, faceS.set(0.106, 0.145 * open, 0.064)));
-    f.setMatrixAt(i * 2 + 1, faceMatrix.compose(faceP.set(s * 0.226 - 0.024 + e.position.x, e.position.y + 0.057 * open, 0.597), faceQ, faceS.set(0.034, 0.044 * open, 0.02)));
+    f.setMatrixAt(i * 2 + 1, faceMatrix.compose(faceP.set(s * 0.226 - 0.024 + e.position.x, e.position.y + 0.057 * open, 0.597), faceQ, faceS.set(0.034, 0.044 * min(1, open), 0.02)));
+    // obočí: zdvih a sklopení vnitřního konce podle výrazu (tilt > 0 = zamračení)
+    f.setMatrixAt(5 + i, faceMatrix.compose(faceP.set(s * 0.242, 0.302 + x.brow, 0.486), faceTurn.setFromAxisAngle(faceAxis, s * (0.21 + x.tilt)), faceS.set(0.105, 0.032, 0.05)));
   }
   f.setMatrixAt(4, faceMatrix.compose(faceP.set(0, -0.21, 0.651), faceQ, faceS.copy(o.mouth.scale)));
   f.instanceMatrix.needsUpdate = true;
@@ -3402,6 +3407,9 @@ const pose={stride:0,speed:0,facing:0,turn:0,land:0,limbs:new Float32Array(8),
  // 4.9.0: živá opice
  idle:0,effort:0,breath:0,lookYaw:0,lookPitch:0,eyeX:0,eyeY:0,turnRate:0,tailSide:{x:0,v:0},tailBack:{x:0,v:0},focus:null,focusAt:0};
 const focusList=[];
+// 4.9.1: nálada hráčovy opice (úlek, bolest, radost, soustředění) – jen výraz a drobný pohyb těla
+const mood=createMood();let startledAt=-99;
+function startle(){if(t-startledAt>4&&mood.set("startle",t))startledAt=t}
 // na co se opice dívá: útočící šelma > postava s úkolem > turista > banán poblíž
 function heroFocus(){
  if(t<pose.focusAt)return pose.focus;
@@ -3425,7 +3433,19 @@ function heroAlive(o,dt,quiet){
  r.lookYaw+=(yawT-r.lookYaw)*kh;r.lookPitch+=(pitchT-r.lookPitch)*kh;
  r.eyeX+=(ex-r.eyeX)*ke;r.eyeY+=(ey-r.eyeY)*ke;
  if(!quiet){o.head.rotation.y=r.lookYaw;o.head.rotation.x+=r.lookPitch}
- if(o.eyes){o.eyes.position.set(r.eyeX,.083+r.eyeY,0);o.eyes.scale.y=max(.08,blink(t));faceUpdate(o)}
+ // výraz obličeje a pohyb těla podle nálady
+ if(!free&&t-lastHitAt<1.2)mood.set("focus",t);
+ const m=mood.current(t),face=faceFor(m),body=bodyFor(m);
+ if(o.eyes){
+  o.eyes.position.set(r.eyeX,.083+r.eyeY,0);o.eyes.scale.y=max(.08,blink(t));
+  o.expr.brow=face.brow;o.expr.tilt=face.tilt;o.expr.eye=face.eye;
+  o.mouth.scale.x=face.mouthW;if(face.mouthH!=null)o.mouth.scale.y+=(face.mouthH-o.mouth.scale.y)*face.mouthK;
+  faceUpdate(o);
+ }
+ if(!quiet){
+  o.body.position.y+=body.hop;o.body.rotation.x+=body.back;
+  if(body.arms>0)for(const j of [0,2]){const a=o.limbs[j].rotation;a.x+=(-2.2-a.x)*body.arms;a.z+=((j?-1:1)*-.5-a.z)*body.arms}
+ }
  // dýchání
  r.effort=nextEffort(r.effort,r.speed,dt);r.breath+=dt*breathRate(r.effort);
  if(o.chest){const b=breathScale(r.breath,r.effort);o.chest.scale.set(b.x,b.y,b.z);o.chest.updateMatrix()}
@@ -5297,6 +5317,12 @@ function tintLevel(lv) {
     c.needsUpdate = true;
   }
 }
+function tintBrows(actor, lv) {
+  if (!actor.face) return;
+  faceColor.set(furColor(MONKEY_FUR[lv], outfit.fur));
+  actor.face.setColorAt(5, faceColor); actor.face.setColorAt(6, faceColor);
+  actor.face.instanceColor.needsUpdate = true;
+}
 function tintScarf(actor) {
   const parts = actor.scarfParts;
   if (!parts) return;
@@ -5334,9 +5360,9 @@ function outfitVisibility() {
 }
 const outfitView = { canvas: null, renderer: null, scene: null, cam: null, actor: null, actors: [], level: 0, failed: false };
 function applyOutfit() {
-  for (let i = 0; i < heroes.length; i++) { tintLevel(i); tintScarf(heroes[i]); dress(heroes[i], i, true); }
-  tintScarf(hero); dress(hero, 0, false);
-  for (let i = 0; i < outfitView.actors.length; i++) if (outfitView.actors[i]) { tintScarf(outfitView.actors[i]); dress(outfitView.actors[i], i, false); }
+  for (let i = 0; i < heroes.length; i++) { tintLevel(i); tintScarf(heroes[i]); tintBrows(heroes[i], i); dress(heroes[i], i, true); }
+  tintScarf(hero); tintBrows(hero, 0); dress(hero, 0, false);
+  for (let i = 0; i < outfitView.actors.length; i++) if (outfitView.actors[i]) { tintScarf(outfitView.actors[i]); tintBrows(outfitView.actors[i], i); dress(outfitView.actors[i], i, false); }
   outfitVisibility();
 }
 applyOutfit();
@@ -5370,7 +5396,7 @@ function outfitActor(lv) {
     scarf(a);
     scene.remove(a);
     a.scale.setScalar(1);
-    tintScarf(a); dress(a, lv, false);
+    tintScarf(a); tintBrows(a, lv); dress(a, lv, false);
   }
   v.level = lv; v.actor = a;
   a.rotation.y = 0.5;
@@ -5449,6 +5475,7 @@ function reward(n, x = 2) {
     let facing = player.rotation.y;
     evolve();
     player.rotation.y = facing;nearby();fitUnderRoof();
+    mood.set("joy", t); // 4.9.1: radost z nové formy
     p.hp = health[l];
     burst(P, 65);
     action("win", 2);
@@ -5782,7 +5809,7 @@ function start(i, intro = false) {
     a.yielding = false;
   }
   for(const a of shots){scene.remove(a.o);a.gone=true}
-  shots.length=0;fx.clear();pose.land=pose.speed=pose.turn=0;pose.idle=pose.effort=pose.lookYaw=pose.lookPitch=pose.turnRate=0;pose.tailSide={x:0,v:0};pose.tailBack={x:0,v:0};pose.focus=null;pose.focusAt=0;
+  shots.length=0;fx.clear();pose.land=pose.speed=pose.turn=0;pose.idle=pose.effort=pose.lookYaw=pose.lookPitch=pose.turnRate=0;pose.tailSide={x:0,v:0};pose.tailBack={x:0,v:0};pose.focus=null;pose.focusAt=0;mood.reset();startledAt=-99;
   l = -1;
   evolve();
   savedAt = p.savedAt || 0;
@@ -6109,10 +6136,16 @@ const combat=(()=>{
    return {div,start:-10,q:V()};
  });
  for(const a of animals)a.unit=a.o.scale.x;
- let cursor=0,enemy=null,showUntil=0,winTo=0,swingAt=-2,flip=1,sweep=false;
+ let cursor=0,enemy=null,showUntil=0,winTo=0,swingAt=-2,flip=1,sweep=false,critAt=-9;
+ // 4.9.1: varování před útokem šelmy a pulz počítadla série
+ const warn=document.createElement("div");warn.id="beastWarn";warn.textContent="!";warn.hidden=true;hud.append(warn);
+ function comboPulse(n){
+   const box=$("fightCombo");box.dataset.tier=comboTier(n);
+   if(n>=2&&!reduceMotion.matches)box.animate([{transform:"scale(1.35)"},{transform:"scale(1)"}],220);
+ }
  function reset(){
    impactAt=-1;spark.visible=arc.visible=false;hud.hidden=true;enemy=null;winTo=showUntil=0;swingAt=-2;
-   for(const a of animals){a.flash=0;a.o.scale.setScalar(a.unit);a.o.rotation.z=0}
+   for(const a of animals){a.flash=0;a.windup=0;a.posed=false;a.missedAt=-9;a.o.scale.setScalar(a.unit);a.o.rotation.z=0}
    for(const b of labels)b.start=-10;
  }
  function focus(a){
@@ -6125,12 +6158,13 @@ const combat=(()=>{
    swingAt=t;flip*=-1;sweep=big;
    arc.material.color.setHex(k?0x9deffd:big?0xff822c:0xffea8a);
  }
- function hit(a,old){
-   a.flash=t+.26;focus(a);lastHitAt=t;fightCombo.hit(t);
+ function hit(a,old,critical=false){
+   a.flash=t+.26;focus(a);lastHitAt=t;const series=fightCombo.hit(t);critAt=critical?t:-9;
+   comboPulse(series);
    spark.position.copy(a.o.position);spark.position.y+=a.k===7?1.83:1.04;impactAt=t;
-   spark.material.color.setHex(a.hp?0xffef99:0xffbb39);
+   spark.material.color.setHex(critical?0xff7a2e:a.hp?0xffef99:0xffbb39);
    const v=labels[cursor++%labels.length];v.q.copy(a.o.position);v.q.y+=a.k===7?2.45:1.9;v.start=t;
-   v.div.textContent="−"+Math.round(old-a.hp);v.div.classList.toggle("lastHit",!a.hp);
+   v.div.textContent="−"+Math.round(old-a.hp)+(critical?"!":"");v.div.classList.toggle("lastHit",!a.hp);v.div.classList.toggle("crit",critical);
    foe.lastChild.firstChild.getAnimations().forEach(x=>x.cancel());foe.lastChild.firstChild.style.width=100*old/(65+12*a.k)+"%";
    foe.lastChild.firstChild.animate([{width:100*old/(65+12*a.k)+"%"},{width:100*a.hp/(65+12*a.k)+"%"}],{duration:420,fill:"forwards"});
    if(P.distanceTo(a.o.position)<4&&!aim)player.rotation.y=Math.atan2(a.o.position.x-P.x,a.o.position.z-P.z);
@@ -6138,6 +6172,8 @@ const combat=(()=>{
  }
  function win(a){
    winEl.children[1].textContent=beasts[a.k]+" poražen"+(a.k===3||a.k===7?"a":a.k===6?"o":"");
+   // odměna naskakuje po štítcích (čísla odpovídají tomu, co damage() opravdu přičítá)
+   winEl.lastChild.innerHTML=rewardChips({bananas:8,xp:20,stones:4,coconuts:1}).map((x,i)=>'<u class="chip" style="animation-delay:'+(.18+i*.16)+'s">'+x+"</u>").join("");
    if(notice<t+1.3)$("toast").textContent="";winTo=t+3;burst(a.o.position,38);tone(720,.46,1320);buzz(62);
    winEl.animate([{opacity:0,transform:"translate(-50%,18px) scale(.8)"},{opacity:1,transform:"translate(-50%,0) scale(1)"}],240);
  }
@@ -6149,7 +6185,7 @@ const combat=(()=>{
    if(hud.hidden)return;
    const h=(t-impactAt)/.31;
    if(h>=0&&h<1){
-      spark.visible=true;spark.quaternion.copy(cam.quaternion);spark.scale.setScalar(.44+.96*h);
+      spark.visible=true;spark.quaternion.copy(cam.quaternion);spark.scale.setScalar((.44+.96*h)*(t-critAt<.4?1.7:1));
       spark.material.opacity=1-h*h;
    }
    const f=(t-swingAt)/.32;
@@ -6164,6 +6200,15 @@ const combat=(()=>{
      arc.scale.setScalar(sweep?1+4.8*f:(1.12+.66*u)*max(.97,player.scale.x));arc.material.opacity=.88*u;
    }
    foe.hidden=!enemy||showUntil<t||!!enemy.dead;
+   if(!foe.hidden){foe.classList.toggle("low",enemy.hp<.3*(65+12*enemy.k));foe.classList.toggle("stunned",enemy.stun>0)}
+   // vykřičník nad šelmou, která se právě chystá zaútočit
+   let striker=null;for(const a of animals)if(a.windup&&!a.dead){striker=a;break}
+   warn.hidden=!striker;
+   if(striker){
+     pos.copy(striker.o.position);pos.y+=striker.k===7?3.1:2.2;pos.project(cam);
+     const on=abs(pos.x)<.95&&abs(pos.y)<.9&&abs(pos.z)<1;warn.hidden=!on;
+     warn.style.left=(50+pos.x*50)+"%";warn.style.top=(50-pos.y*50)+"%";
+   }
    winEl.hidden=t>winTo||!winTo;
    cam.updateMatrixWorld();
    if(!foe.hidden){
@@ -6184,12 +6229,36 @@ const combat=(()=>{
  return {swing,hit,win,hurt,frame,reset,engaged:()=>enemy&&t<showUntil-.9&&dist(P,enemy.o.position)<4};
 })();
 
+// 4.9.1: zásah šelmy na konci přípravy (stejná čísla jako dřív: 12 + 2 × druh)
+function bite(a) {
+  combat.hurt(a);
+  if (immortal) return;
+  const hit = 12 + a.k * 2;
+  p.hp = max(0, p.hp - hit);
+  mood.set("hurt", t);
+  tone(105, 0.44, 34, "sawtooth");
+  msg(beasts[a.k] + " • −" + hit + " zdraví", 1.1);
+  $("meters").animate([{ boxShadow: "0 0 0 5px #ff5947" }, { boxShadow: "0 0 0 0 transparent" }], 550);
+}
+// postoj šelmy: příprava útoku a reakce na zásah podle druhu; mění jen měřítko a náklon modelu
+function beastPose(a, o) {
+  let y = 1, xz = 1, z = 1;
+  if (a.windup) { const w = windupPose(1 - (a.windup - t) / FIGHT.windup); y = w.y; xz = w.xz; z = w.z; }
+  else if (a.flash > t) { const r = hitReaction(a.k, FIGHT.flash - (a.flash - t)); o.rotation.z += r.roll; y = r.y; xz = r.xz; z = r.z; }
+  else if (a.stun > 0) { o.rotation.z += 0.09 * sin(t * 17); y = 0.94; }
+  else if (!a.posed) return;
+  a.posed = y !== 1 || xz !== 1 || z !== 1 || a.stun > 0;
+  o.scale.set(a.unit * xz, a.unit * y, a.unit * xz * z);
+}
 function damage(a, n) {
   if(a.dead)return;
-  const amount=n*(gift(1)?1.3:1),before=a.hp;
-  a.hp=max(0,a.hp-amount);combat.hit(a,before);
-  burst(a.o.position, 5);
-  a.fear = max(0.45, a.fear);
+  // 4.9.1: každý třetí zásah v sérii je kritický (×1,5 a krátké omráčení)
+  const critical=isCritical(nextSeries(fightCombo.state.count,fightCombo.state.last,t,HUD.comboWindow));
+  const amount=hitDamage(n*(gift(1)?1.3:1),critical),before=a.hp;
+  a.hp=max(0,a.hp-amount);combat.hit(a,before,critical);
+  burst(a.o.position, critical?14:5);
+  a.fear = max(0.45, a.fear);a.windup=0;
+  if(critical&&a.hp>0){a.stun=max(a.stun||0,FIGHT.critStun);tone(880,.16,1500,"triangle",.1)}
   tone(110, 0.2, 41, "square");
   if (a.hp <= 0) {
     a.dead = 28;
@@ -6198,7 +6267,7 @@ function damage(a, n) {
     p.bag[3]++;
     reward(8, 20);
     combat.win(a);
-    action("win", 1.1);
+    action("win", 1.1);mood.set("joy",t);
   }
 }
 const targets=[...people,...animals,...cars];
@@ -7184,8 +7253,15 @@ function ai(dt, active) {
     }
     let dir = active ? Math.atan2(P.x - q.x, P.z - q.z) : 0, calm = false;
     if (a.stun > 0) {
+      a.windup = 0;
       wildlifeStep(a,o.rotation.y,0,dt);
+      beastPose(a, o);
       return;
+    }
+    // 4.9.1: útok má přípravu – šelma se přikrčí a až po ní vyrazí; kdo uhne z dosahu, zásah nedostane
+    if (a.windup) {
+      if (a.fear > 0 || free || !active) a.windup = 0;
+      else if (t >= a.windup) { a.windup = 0; if (lungeHits(d, P.y - q.y) && !blockedHit(q)) bite(a); else a.missedAt = t; }
     }
       a.returning=r>15||a.returning&&r>10;
       a.close=d<1.85||a.close&&d<2.10;
@@ -7202,24 +7278,14 @@ function ai(dt, active) {
       if(a.close&&abs(P.y-q.y)<2.2)s=0;
       if (d < 1.85 && abs(P.y - q.y) < 2.2) {
         s = 0;
-        if (a.cool <= 0 && !blockedHit(q)) {
-          a.cool = 1.23;
-          combat.hurt(a);
-          if (!immortal) {
-            let hit = 12 + a.k * 2;
-            p.hp = max(0, p.hp - hit);
-            tone(105, 0.44, 34, "sawtooth");
-            msg(beasts[a.k] + " • −" + hit + " zdraví", 1.1);
-            $("meters").animate(
-              [
-                { boxShadow: "0 0 0 5px #ff5947" },
-                { boxShadow: "0 0 0 0 transparent" },
-              ],
-              550,
-            );
-          }
+        if (a.cool <= 0 && !a.windup && !blockedHit(q)) {
+          a.cool = FIGHT.cycle;
+          a.windup = t + FIGHT.windup;
+          tone(210, FIGHT.windup, 420, "sawtooth", .05);
+          startle();
         }
       }
+      if (a.windup) s = 0;
     } else {
       // 4.2.7: klid podle druhu – odpočinek a toulání po území (dřív všichni kroužili stejně)
       brainEnv.dt = dt;brainEnv.playerDistance = d;brainEnv.playerHeading = dir;
@@ -7242,7 +7308,7 @@ function ai(dt, active) {
       }
     }
     wildlifeStep(a,f,s,dt);
-    if(a.flash>t)o.rotation.z+=.28*sin((a.flash-t)*PI/.26);
+    beastPose(a, o);
   });
   pals.forEach((o, i) => {
     let a = trees[i],

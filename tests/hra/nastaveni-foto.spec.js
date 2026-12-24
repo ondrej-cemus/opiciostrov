@@ -51,6 +51,7 @@ test("nastavení: čtyři skupiny, hodnoty u posuvníků, volby HUD se projeví 
   for (const i of [0, 1, 2]) await page.locator('#panel [data-action="hudOption:' + i + '"]').click({ force: true });
   await expect(page.locator('#panel [data-action="hudOption:1"]')).toContainText("vypnuto");
   const off = await ev(`async()=>{
+    renderer.render=()=>{}; // kreslení se tu nevyhodnocuje (viz hud.spec.js)
     const N=await import("/src/navigation.js");play();P.set(10,height(10,20),20);vy=0;ground=true;nearby();
     const g=navGoal();yaw=-N.bearingTo(P.x,P.z,g.x,g.z);camera(true);cam.updateMatrixWorld();waypointMark();
     p.hp=health[l];p.st=100;for(let i=0;i<360;i++)tick(prev+16);

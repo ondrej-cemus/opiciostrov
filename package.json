@@ -1,6 +1,6 @@
 {
   "name": "opiciostrov",
-  "version": "4.9.0",
+  "version": "4.9.1",
   "private": true,
   "type": "module",
   "description": "Opičí ostrov – 3D hra v prohlížeči (Three.js)",

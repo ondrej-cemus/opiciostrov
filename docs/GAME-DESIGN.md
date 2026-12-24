@@ -64,3 +64,19 @@ Souboj má přednost před interakcí (nabídka akce zůstává vidět). Ukazate
 Hráč si opici upraví v hlavní nabídce nebo v pauze (tlačítko „Vzhled opice“). Data a výpočty jsou v `src/look.js`.
 Pravidla: jen kosmetika (žádný vliv na hru), výchozí = původní opice, evoluce zůstává poznat (kožich tmavne i v jiné
 barvě), odměny ze Šatníku a koruna mají přednost před zvolenou čepicí. Vše je dostupné od začátku.
+
+## Souboj se šelmou (od 4.9.1)
+
+Čísla jsou v `src/fight.js` (konstanta `FIGHT`) a hlídá je test `tests/hra/emoce-souboj.spec.js`.
+
+| Pravidlo | Hodnota | Před 4.9.1 |
+|---|---|---|
+| Šelma zahájí útok do vzdálenosti | 1,85 m | stejné |
+| Příprava útoku (šelma stojí, vykřičník) | 0,38 s | nebyla – zásah okamžitě |
+| Dosah výpadu na konci přípravy | 2,3 m | – |
+| Odstup útoků | 1,23 s | stejné |
+| Síla zásahu | 12 + 2 × druh | stejné |
+| Zásah hráče přípravu vyruší | ano | – |
+| Kritický zásah | každý 3. v sérii (okno 2,5 s), ×1,5, omráčení 0,9 s | nebyl |
+
+Emoce opice (`src/emotion.js`) jsou jen vzhled a hru nemění.

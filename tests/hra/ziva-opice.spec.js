@@ -86,6 +86,8 @@ test("ve hře: opice mrká, dívá se na šelmu, dýchá a nic z toho nemění p
   await ev("()=>{localStorage.clear();localStorage.setItem('opiceVycvik','1');start(0);for(let i=0;i<4;i++)tick(prev+16)}");
   const r = await ev(`()=>{
     const out={};
+    // kreslení se v tomto testu nevyhodnocuje; stovky softwarově kreslených snímků by zahltily GPU proces a zdržely další test
+    renderer.render=()=>{};
     P.set(-40,height(-40,-30),-30);vy=0;ground=true;yaw=0;nearby();
     for(const a of animals){a.o.position.set(300,0,300)}
     for(let i=0;i<10;i++)tick(prev+16);
