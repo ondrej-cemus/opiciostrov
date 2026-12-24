@@ -98,8 +98,12 @@ test("batoh se jmenuje stejně v HUD i na obrazovce; náhled vzhledu mrká", asy
 
 // Dlouhodobá stabilita: 10 minut herního času s pohybem, skoky, údery a změnou vzhledu. Hlídá, že nepřibývají
 // objekty ve scéně, geometrie a textury na GPU, shadery ani prvky stránky (únik by se projevil trvalým růstem).
-test("dlouhý běh: 10 minut hry bez růstu počtu objektů, geometrií, shaderů a prvků stránky", async ({ page }) => {
+// Test běží ve vlastním prohlížeči: v CI po něm sdílený prohlížeč dvakrát po sobě 4 minuty neotevřel další
+// stránku (lokálně se to neprojevilo, příčina NEZJIŠTĚNA). Vlastní prohlížeč se na konci zavře a ostatní testy neovlivní.
+test("dlouhý běh: 10 minut hry bez růstu počtu objektů, geometrií, shaderů a prvků stránky", async ({ playwright }) => {
   test.setTimeout(300_000);
+  const browser = await playwright.chromium.launch({ channel: "chrome", args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+  const page = await browser.newPage({ baseURL: "http://127.0.0.1:5199/", viewport: { width: 800, height: 500 } });
   const { ev, errors } = await openGame(page);
   await ev("()=>{localStorage.clear();localStorage.setItem('opiceVycvik','1');start(0);for(let i=0;i<4;i++)tick(prev+16)}");
   const r = await ev(`()=>{
@@ -131,4 +135,7 @@ test("dlouhý běh: 10 minut hry bez růstu počtu objektů, geometrií, shader�
   expect(r.end.shots, "vystřelené předměty se uklízejí").toBeLessThan(13);
   if (r.start.heap !== null) expect(r.end.heap - r.mid.heap, "halda JS za druhých 5 minut (MB)").toBeLessThan(25);
   noErrors(errors);
+  const closing = Date.now();
+  await Promise.race([browser.close(), new Promise((done) => setTimeout(done, 60000))]);
+  console.log("Dlouhý běh: zavření prohlížeče trvalo " + (Date.now() - closing) + " ms");
 });
