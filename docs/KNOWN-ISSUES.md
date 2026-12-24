@@ -154,3 +154,10 @@ Priorita: P0 = nejvyšší. Cílová verze podle ROADMAP.md.
 | P3 | Emoce má jen hráčova opice; šelmy nemají výraz, jen postoj | PLÁNOVÁNO |
 | P3 | Lev a tygr mají stejnou reakci na zásah | známý kompromis |
 | P3 | Vykřičník ukazuje jen jednu šelmu, i když se chystají dvě | známý kompromis |
+
+## Po 4.9.2
+
+| Priorita | Problém | Stav |
+|---|---|---|
+| P1 | Hlava opice se při pohledu na cíl u země sklopila až o 1,95 rad (chyba z 4.9.0) | OPRAVENO 4.9.2 (OVĚŘENO testem na čtyřech snímkových frekvencích) |
+| P2 | Hlavní stránku drží síť GitHub Pages až 10 minut v mezipaměti; po nasazení tak adresa bez parametru chvíli ukazuje předchozí verzi. Ověření po nasazení od 4.9.2 kontroluje i adresu bez parametru | známé chování hostingu |
