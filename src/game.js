@@ -1,5 +1,5 @@
 let backupURL=null;
-const GAME_VERSION="4.9.2";
+const GAME_VERSION="5.0.0";
 // Fixed coordinates keep the original village and its saved positions intact.
 const realms = [
   ["Opičí ostrov", 0, 0, 0x68b843, 0x39844a, "Domov, safari a Gorilí hora"],
@@ -148,6 +148,7 @@ import { createTutorial, stepText, TUTORIAL_KEY } from "./tutorial.js";
 import { ALIVE, blink, pickFocus, lookAngles, idleGlance, eyeOffset, weightShift, breathRate, breathScale, nextEffort, spring, tailTargets, scarfFlutter } from "./alive.js";
 import { createMood, faceFor, bodyFor } from "./emotion.js";
 import { FIGHT, nextSeries, isCritical, hitDamage, lungeHits, windupPose, hitReaction, comboTier, rewardChips } from "./fight.js";
+import { placeSound } from "./sound-space.js";
 import { createHudMode, createCombo, dangerArrow, promptHTML, placeLabel, HUD } from "./hud-mode.js";
 // 4.3.0: výškový opar se přidává do společné mlhy dřív, než se sestaví první materiál
 patchFog();
@@ -5042,6 +5043,25 @@ function tone(hz, len = 0.15, end = hz, type = "sine", vol = 0.05) {
   a.start();
   a.stop(now + len);
 }
+// 5.0.0: zvuk s místem ve světě – hlasitost podle vzdálenosti od kamery a strana podle směru pohledu
+const soundAhead = new T.Vector3();
+function toneAt(q, hz, len = 0.15, end = hz, type = "sine", vol = 0.05) {
+  if (!audio || silent || document.hidden) return;
+  cam.getWorldDirection(soundAhead);
+  const s = placeSound(cam.position.x, cam.position.z, soundAhead.x, soundAhead.z, q.x, q.z);
+  if (!audio.createStereoPanner) return tone(hz, len, end, type, vol * s.gain);
+  const a = audio.createOscillator(), v = audio.createGain(), pan = audio.createStereoPanner(), now = audio.currentTime;
+  a.type = type;
+  a.frequency.value = hz;
+  a.frequency.exponentialRampToValueAtTime(end, now + len);
+  pan.pan.value = s.pan;
+  v.gain.setValueAtTime(0.0001, now);
+  v.gain.linearRampToValueAtTime(vol * s.gain, now + 0.004);
+  v.gain.exponentialRampToValueAtTime(0.0001, now + len);
+  a.connect(v).connect(pan).connect(score.fx);
+  a.start();
+  a.stop(now + len);
+}
 function unlock() {
   if(!globalThis.AudioContext)return;
   if(document.hidden)return;
@@ -5413,6 +5433,7 @@ function outfitDraw(dt = 0) {
   const v = outfitView;
   if (!v.renderer || !v.actor) return;
   v.actor.rotation.y += dt * 0.7;
+  if (v.actor.eyes) { v.actor.eyes.scale.y = max(.08, blink(performance.now() / 1000, 7)); faceUpdate(v.actor); } // 5.0.0: i náhled mrká
   v.renderer.render(v.scene, v.cam);
 }
 function outfitOptions() {
@@ -5937,7 +5958,7 @@ function page(title, body = "") {
   $("panel").scrollTop = 0;
   $("panel").innerHTML =
     "<h2>" +
-    escapeText(title) +
+    escapeText(title === "Inventář" ? "Batoh" : title) + // 5.0.0: stejné jméno jako tlačítko v HUD
     "</h2>" +
     body +
     (title === "Pauza" || body.includes('class="confirmBox"')
@@ -6171,7 +6192,7 @@ const combat=(()=>{
    spark.position.copy(a.o.position);spark.position.y+=a.k===7?1.83:1.04;impactAt=t;
    spark.material.color.setHex(critical?0xff7a2e:a.hp?0xffef99:0xffbb39);
    const v=labels[cursor++%labels.length];v.q.copy(a.o.position);v.q.y+=a.k===7?2.45:1.9;v.start=t;
-   v.div.textContent="−"+Math.round(old-a.hp)+(critical?"!":"");v.div.classList.toggle("lastHit",!a.hp);v.div.classList.toggle("crit",critical);
+   v.div.textContent="−"+Math.round(old-a.hp)+(critical?"!":"");v.div.classList.toggle("lastHit",!a.hp);v.div.classList.toggle("crit",critical);v.div.classList.remove("miss");
    foe.lastChild.firstChild.getAnimations().forEach(x=>x.cancel());foe.lastChild.firstChild.style.width=100*old/(65+12*a.k)+"%";
    foe.lastChild.firstChild.animate([{width:100*old/(65+12*a.k)+"%"},{width:100*a.hp/(65+12*a.k)+"%"}],{duration:420,fill:"forwards"});
    if(P.distanceTo(a.o.position)<4&&!aim)player.rotation.y=Math.atan2(a.o.position.x-P.x,a.o.position.z-P.z);
@@ -6233,7 +6254,13 @@ const combat=(()=>{
      v.div.style.opacity=min(1,(1-f)*3);
    }
  }
- return {swing,hit,win,hurt,frame,reset,engaged:()=>enemy&&t<showUntil-.9&&dist(P,enemy.o.position)<4};
+ // 5.0.0: výpad šelmy, kterému hráč uhnul – hráč má vidět, že to bylo minutí, ne že se nic nestalo
+ function miss(a){
+   const v=labels[cursor++%labels.length];v.q.copy(P);v.q.y+=bodySize*2.1;v.start=t;
+   v.div.textContent="Vedle!";v.div.classList.remove("lastHit","crit");v.div.classList.add("miss");
+   toneAt(a.o.position,620,.16,240,"sine",.04);
+ }
+ return {swing,hit,miss,win,hurt,frame,reset,engaged:()=>enemy&&t<showUntil-.9&&dist(P,enemy.o.position)<4};
 })();
 
 // 4.9.1: zásah šelmy na konci přípravy (stejná čísla jako dřív: 12 + 2 × druh)
@@ -6266,7 +6293,7 @@ function damage(a, n) {
   burst(a.o.position, critical?14:5);
   a.fear = max(0.45, a.fear);a.windup=0;
   if(critical&&a.hp>0){a.stun=max(a.stun||0,FIGHT.critStun);tone(880,.16,1500,"triangle",.1)}
-  tone(110, 0.2, 41, "square");
+  toneAt(a.o.position, 110, 0.2, 41, "square");
   if (a.hp <= 0) {
     a.dead = 28;
     p.kills++;
@@ -7268,7 +7295,7 @@ function ai(dt, active) {
     // 4.9.1: útok má přípravu – šelma se přikrčí a až po ní vyrazí; kdo uhne z dosahu, zásah nedostane
     if (a.windup) {
       if (a.fear > 0 || free || !active) a.windup = 0;
-      else if (t >= a.windup) { a.windup = 0; if (lungeHits(d, P.y - q.y) && !blockedHit(q)) bite(a); else a.missedAt = t; }
+      else if (t >= a.windup) { a.windup = 0; if (lungeHits(d, P.y - q.y) && !blockedHit(q)) bite(a); else { a.missedAt = t; combat.miss(a); } }
     }
       a.returning=r>15||a.returning&&r>10;
       a.close=d<1.85||a.close&&d<2.10;
@@ -7288,7 +7315,7 @@ function ai(dt, active) {
         if (a.cool <= 0 && !a.windup && !blockedHit(q)) {
           a.cool = FIGHT.cycle;
           a.windup = t + FIGHT.windup;
-          tone(210, FIGHT.windup, 420, "sawtooth", .05);
+          toneAt(q, 210, FIGHT.windup, 420, "sawtooth", .06); // 5.0.0: je slyšet, z které strany šelma útočí
           startle();
         }
       }
