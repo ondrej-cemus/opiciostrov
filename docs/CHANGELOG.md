@@ -1,5 +1,14 @@
 # Změny
 
+## 4.9.2 – oprava sklopené hlavy (vývoj)
+- Chyba z 4.9.0 (hlášená snímkem): když se opice dívala na cíl u země (banán), hlava se sklopila až o 1,95 rad
+  místo nejvýš 0,38 rad a vypadala zlomeně. Stejně se nasčítával poskok, záklon a náklon těla z emocí a přenášení
+  váhy (tělo až 1,5 místo nejvýš 1,0; záklon 0,82 místo 0,16).
+- Příčina: přídavky z oživení a emocí se každý snímek přičítaly k už vyhlazované póze, takže se v ní hromadily.
+- Oprava: přídavky se před vyhlazením základní pózy odečtou a po něm znovu přičtou (`pose.extra`).
+- Test `tests/hra/ziva-opice.spec.js` hlídá meze sklonu hlavy a pohybu těla při 30, 60, 144 a 240 snímcích za
+  vteřinu; na kódu 4.9.1 selže (hlava 1,951), po opravě projde (hlava 0,38).
+
 ## 4.9.1 – emoce a čitelný souboj (etapa plánu 4.5.0, kroky 2–5 najednou; vývoj)
 Na přání jsou zbývající kroky etapy 4.5.0 v jedné verzi. Nové moduly `src/emotion.js` a `src/fight.js`.
 

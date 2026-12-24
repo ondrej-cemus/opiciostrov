@@ -120,3 +120,38 @@ test("ve hře: opice mrká, dívá se na šelmu, dýchá a nic z toho nemění p
   expect(r.back, "bez cíle se hlava vrátí").toBeLessThan(0.35);
   noErrors(errors);
 });
+
+// 4.9.2: hlášená chyba – hlava se při pohledu na banán na zemi sklopila několikanásobně víc, než měla.
+// Přídavky (pohled, poskok, záklon, váha) se každý snímek přičítaly k vyhlazované póze; čím víc snímků za vteřinu, tím hůř.
+test("ve hře: sklon hlavy a pohyb těla zůstávají v mezích při 30, 60, 144 i 240 snímcích za vteřinu", async ({ page }) => {
+  const { ev, errors } = await openGame(page);
+  await ev("()=>{localStorage.clear();localStorage.setItem('opiceVycvik','1');start(0);for(let i=0;i<4;i++)tick(prev+16)}");
+  const r = await ev(`()=>{
+    renderer.render=()=>{};
+    P.set(-40,height(-40,-30),-30);vy=0;ground=true;yaw=0;nearby();
+    for(const a of animals){a.o.position.set(300,0,300);a.x=300;a.z=300}
+    const a=animals.find(b=>!b.dead),out=[];
+    for(const ms of [33.3,16.7,6.94,4.17]){
+      // cíl na zemi těsně před opicí (jako banán): největší sklon dolů
+      const put=()=>{const ry=player.rotation.y;a.o.position.set(P.x+Math.sin(ry)*1.2,height(P.x,P.z)-1.5,P.z+Math.cos(ry)*1.2);a.o.visible=true;a.hunting=false;a.fear=5;a.windup=0};
+      pose.focusAt=0;mood.reset();let maxHead=0,maxY=0,minY=9,maxRoll=0,maxLean=0;const n=Math.round(6000/ms);
+      for(let i=0;i<n;i++){put();if(i===Math.round(n/2)){startledAt=-99;mood.set("startle",t)}tick(prev+ms);
+        maxHead=Math.max(maxHead,Math.abs(player.head.rotation.x));maxY=Math.max(maxY,player.body.position.y);minY=Math.min(minY,player.body.position.y);
+        maxRoll=Math.max(maxRoll,Math.abs(player.body.rotation.z));maxLean=Math.max(maxLean,Math.abs(player.body.rotation.x))}
+      out.push({fps:Math.round(1000/ms),head:+maxHead.toFixed(3),y:[+minY.toFixed(3),+maxY.toFixed(3)],roll:+maxRoll.toFixed(3),lean:+maxLean.toFixed(3)});
+    }
+    a.o.position.set(300,0,300);
+    return out}`);
+  console.log("Sklon hlavy:", JSON.stringify(r));
+  for (const m of r) {
+    expect(m.head, m.fps + " Hz: hlava se nesklopí víc, než je mez pohledu").toBeLessThanOrEqual(ALIVE.lookPitch + 0.02);
+    expect(m.head, m.fps + " Hz: na cíl u země se opravdu dívá dolů").toBeGreaterThan(ALIVE.lookPitch * 0.8);
+    expect(m.y[1], m.fps + " Hz: poskok při úleku je malý").toBeLessThan(1.02);
+    expect(m.y[0], m.fps + " Hz").toBeGreaterThan(0.75);
+    expect(m.roll, m.fps + " Hz: náklon do strany").toBeLessThan(0.09);
+    expect(m.lean, m.fps + " Hz: záklon").toBeLessThan(0.22);
+  }
+  // nezávislost na snímkové frekvenci: největší sklon hlavy se mezi 30 a 240 Hz liší nejvýš o setiny
+  expect(Math.max(...r.map((m) => m.head)) - Math.min(...r.map((m) => m.head))).toBeLessThan(0.03);
+  noErrors(errors);
+});

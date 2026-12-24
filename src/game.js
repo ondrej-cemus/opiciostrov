@@ -1,5 +1,5 @@
 let backupURL=null;
-const GAME_VERSION="4.9.1";
+const GAME_VERSION="4.9.2";
 // Fixed coordinates keep the original village and its saved positions intact.
 const realms = [
   ["Opičí ostrov", 0, 0, 0x68b843, 0x39844a, "Domov, safari a Gorilí hora"],
@@ -3405,7 +3405,7 @@ const fx=(()=>{
 function burst(q,n=14){fx.toss(0,n,q,.86)}
 const pose={stride:0,speed:0,facing:0,turn:0,land:0,limbs:new Float32Array(8),
  // 4.9.0: živá opice
- idle:0,effort:0,breath:0,lookYaw:0,lookPitch:0,eyeX:0,eyeY:0,turnRate:0,tailSide:{x:0,v:0},tailBack:{x:0,v:0},focus:null,focusAt:0};
+ extra:{headX:0,bodyY:0,bodyX:0,bodyZ:0},idle:0,effort:0,breath:0,lookYaw:0,lookPitch:0,eyeX:0,eyeY:0,turnRate:0,tailSide:{x:0,v:0},tailBack:{x:0,v:0},focus:null,focusAt:0};
 const focusList=[];
 // 4.9.1: nálada hráčovy opice (úlek, bolest, radost, soustředění) – jen výraz a drobný pohyb těla
 const mood=createMood();let startledAt=-99;
@@ -3432,7 +3432,7 @@ function heroAlive(o,dt,quiet){
  const kh=1-Math.exp(-dt*6),ke=1-Math.exp(-dt*16);
  r.lookYaw+=(yawT-r.lookYaw)*kh;r.lookPitch+=(pitchT-r.lookPitch)*kh;
  r.eyeX+=(ex-r.eyeX)*ke;r.eyeY+=(ey-r.eyeY)*ke;
- if(!quiet){o.head.rotation.y=r.lookYaw;o.head.rotation.x+=r.lookPitch}
+ if(!quiet){o.head.rotation.y=r.lookYaw;o.head.rotation.x+=r.lookPitch;r.extra.headX=r.lookPitch}
  // výraz obličeje a pohyb těla podle nálady
  if(!free&&t-lastHitAt<1.2)mood.set("focus",t);
  const m=mood.current(t),face=faceFor(m),body=bodyFor(m);
@@ -3443,7 +3443,7 @@ function heroAlive(o,dt,quiet){
   faceUpdate(o);
  }
  if(!quiet){
-  o.body.position.y+=body.hop;o.body.rotation.x+=body.back;
+  o.body.position.y+=body.hop;o.body.rotation.x+=body.back;r.extra.bodyY=body.hop;r.extra.bodyX=body.back;
   if(body.arms>0)for(const j of [0,2]){const a=o.limbs[j].rotation;a.x+=(-2.2-a.x)*body.arms;a.z+=((j?-1:1)*-.5-a.z)*body.arms}
  }
  // dýchání
@@ -3451,7 +3451,7 @@ function heroAlive(o,dt,quiet){
  if(o.chest){const b=breathScale(r.breath,r.effort);o.chest.scale.set(b.x,b.y,b.z);o.chest.updateMatrix()}
  // přenášení váhy v klidu
  const w=weightShift(t,r.idle);
- o.body.position.x+=(w.x-o.body.position.x)*kh;o.body.rotation.z+=w.roll;
+ o.body.position.x+=(w.x-o.body.position.x)*kh;o.body.rotation.z+=w.roll;r.extra.bodyZ=w.roll;
  // ocas: zpoždění za zatáčením a během
  const tt=tailTargets(r.turnRate,r.speed,ground?0:vy);
  r.tailSide=spring(r.tailSide,tt.side,dt);r.tailBack=spring(r.tailBack,tt.back,dt,45,8);
@@ -3506,6 +3506,12 @@ function heroMotion(dt,speed){
  r.turnRate=dt>0?Math.atan2(sin(delta),cos(delta))/dt:0;
  r.turn+=(clamp(Math.atan2(sin(delta),cos(delta))*3.5,-.35,.35)-r.turn)*k;
  r.land*=Math.exp(-dt*13);
+ // 4.9.2: přídavky z oživení a emocí (pohled, poskok, záklon, váha) se před vyhlazením základní pózy odečtou.
+ // Dřív zůstávaly v póze a každý snímek se přičetly znovu – hlava se pak sklopila několikanásobně víc, než měla
+ // (tím víc, čím vyšší snímková frekvence).
+ const ex=r.extra;
+ o.head.rotation.x-=ex.headX;b.position.y-=ex.bodyY;b.rotation.x-=ex.bodyX;b.rotation.z-=ex.bodyZ;
+ ex.headX=ex.bodyY=ex.bodyX=ex.bodyZ=0;
  const prevY=b.position.y,prevX=b.rotation.x,head=o.head.rotation.y;
  for(let j=0;j<4;j++){const a=o.limbs[j].rotation;r.limbs[j*2]=a.x;r.limbs[j*2+1]=a.z}
  animate(o,t,r.speed,glide?"hang":waterMove?"":t<until?act:mode||(!ground?"jump":""),r.stride);
@@ -5451,6 +5457,7 @@ function evolve() {
   let next = levels.filter((a) => p.b >= a).length - 1;
   if (next === l && player) return;
   if(player){scene.remove(player);if(player.diadem){player.head.remove(player.diadem);player.diadem=null}}
+  pose.extra.headX=pose.extra.bodyY=pose.extra.bodyX=pose.extra.bodyZ=0; // 4.9.2: nový model přídavky nemá
   l = next;
   player=heroes[l];bodySize=player.scale.x;scene.add(player);player.visible=true;
   chronicle.regalia();
@@ -5809,7 +5816,7 @@ function start(i, intro = false) {
     a.yielding = false;
   }
   for(const a of shots){scene.remove(a.o);a.gone=true}
-  shots.length=0;fx.clear();pose.land=pose.speed=pose.turn=0;pose.idle=pose.effort=pose.lookYaw=pose.lookPitch=pose.turnRate=0;pose.tailSide={x:0,v:0};pose.tailBack={x:0,v:0};pose.focus=null;pose.focusAt=0;mood.reset();startledAt=-99;
+  shots.length=0;fx.clear();pose.land=pose.speed=pose.turn=0;pose.idle=pose.effort=pose.lookYaw=pose.lookPitch=pose.turnRate=0;pose.tailSide={x:0,v:0};pose.tailBack={x:0,v:0};pose.focus=null;pose.focusAt=0;mood.reset();startledAt=-99;pose.extra.headX=pose.extra.bodyY=pose.extra.bodyX=pose.extra.bodyZ=0;
   l = -1;
   evolve();
   savedAt = p.savedAt || 0;
