@@ -1,5 +1,24 @@
 # Změny
 
+## 5.0.0 – živý svět: závěrečná revize (vývoj)
+Revize všech 16 oblastí z plánu je v `docs/TECHNICAL-AUDIT.md` (oddíl „Závěrečná revize 5.0“). Nové dokumenty:
+`docs/ARCHITECTURE.md` (finální architektura) a `docs/COMPARISON.md` (porovnání 4.2.0 a 5.0.0).
+
+**Doplněno**
+- Minutí: když hráč výpadu šelmy uhne, objeví se nad opicí „Vedle!“ (bod etapy 4.5.0, který ve 4.9.1 chyběl).
+- Prostorový zvuk (`src/sound-space.js`): zvuk chystající se a zasažené šelmy má stranu a hlasitost podle polohy
+  vůči kameře. Ostatní zvuky a hudba beze změny.
+- Náhled ve Vzhledu opice mrká.
+- Obrazovka batohu se jmenuje „Batoh“ stejně jako tlačítko v HUD (dřív „Inventář“).
+
+**Nové testy (`tests/hra/revize.spec.js`)**
+- Póza opice při všech druzích pohybu (stání, chůze, běh, skoky, zatáčení, plavání, dřep pod střechou, mávání,
+  emoce) zůstává v mezích a čísla konečná – obecná pojistka proti chybě typu „sklopená hlava“.
+- Dlouhý běh: 10 minut herního času bez růstu počtu objektů, geometrií, shaderů a prvků stránky.
+- Prostorový zvuk, minutí, název batohu, mrkání náhledu.
+
+**Beze změny**: svět, příběh, pečeti, strážci, ukládání, obtížnost.
+
 ## 4.9.2 – oprava sklopené hlavy (vývoj)
 - Chyba z 4.9.0 (hlášená snímkem): když se opice dívala na cíl u země (banán), hlava se sklopila až o 1,95 rad
   místo nejvýš 0,38 rad a vypadala zlomeně. Stejně se nasčítával poskok, záklon a náklon těla z emocí a přenášení

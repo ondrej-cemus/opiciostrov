@@ -35,5 +35,6 @@ a regresní test ke každé opravě. Do `main` (= nasazení) jen na pokyn.
 | 4.5.0 | Animace, emoce a souboje – etapa rozdělená na kroky; vychází jako 4.9.x | rozpracováno |
 | 4.9.0 | 4.5 krok 1 – živá opice: mrkání, pohled, dýchání, přenášení váhy, ocas, šála | nasazeno |
 | 4.9.1 | 4.5 kroky 2–5 najednou – emoce, příprava útoku šelmy, kritický zásah, reakce podle druhu, odměna po štítcích | nasazeno |
-| 4.9.2 | Oprava: sklopená hlava a nasčítaný pohyb těla (chyba z 4.9.0) | vývoj |
+| 4.9.2 | Oprava: sklopená hlava a nasčítaný pohyb těla (chyba z 4.9.0) | nasazeno |
+| 5.0.0 | Živý svět – závěrečná revize 16 oblastí, dokumentace architektury a porovnání, doplnění minutí a prostorového zvuku | vývoj |
 | 5.0 | Živý svět – integrace a revize | plán |

@@ -161,3 +161,18 @@ Priorita: P0 = nejvyšší. Cílová verze podle ROADMAP.md.
 |---|---|---|
 | P1 | Hlava opice se při pohledu na cíl u země sklopila až o 1,95 rad (chyba z 4.9.0) | OPRAVENO 4.9.2 (OVĚŘENO testem na čtyřech snímkových frekvencích) |
 | P2 | Hlavní stránku drží síť GitHub Pages až 10 minut v mezipaměti; po nasazení tak adresa bez parametru chvíli ukazuje předchozí verzi. Ověření po nasazení od 4.9.2 kontroluje i adresu bez parametru | známé chování hostingu |
+
+## Stav po 5.0.0 – co zůstává otevřené
+
+| Priorita | Problém | Stav |
+|---|---|---|
+| P1 | Verze 4.8.0–5.0.0 nikdo neviděl na skutečném telefonu ani grafické kartě | NEOVĚŘENO – potřebuje člověka |
+| P2 | Telefon u vody: zadrhávání změřené ve 4.7.0, po odlehčení vody ve 4.7.1 nezměřeno | NEOVĚŘENO |
+| P2 | Obtížnost souboje po 4.9.1 při skutečném hraní | NEOVĚŘENO |
+| P2 | `game.js` má ≈ 9 100 řádků a stovky sdílených proměnných | technický dluh |
+| P3 | Zvířata nereagují na sebe navzájem ani na vozidla; emoce má jen hráčova opice | PLÁNOVÁNO |
+| P3 | Prostorový zvuk mají jen zvuky šelem | PLÁNOVÁNO |
+| P3 | Dvě úzké plošiny, kde se hráč propadá; 29 bočních výčnělků bez kolize | známé od 4.4.3 |
+| P3 | Regulátor plynulosti cílí jen na 60 FPS | známé od 4.7.0 |
+| P3 | Tlačítka na dotyku jsou jen textová; rozmístění nejde upravit | PLÁNOVÁNO |
+| P2 | Testy: po testu dlouhého běhu (10 minut hry v rychlém sledu) trvá v CI zavření prohlížeče 30 s (lokálně 0,1 s) a sdílený prohlížeč po něm 4 minuty neotevřel další stránku. Test proto běží ve vlastním prohlížeči. Příčina NEZJIŠTĚNA; týká se testovacího prostředí, ve hře při běžném hraní nepozorováno | NEOVĚŘENO – sledovat |

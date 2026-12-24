@@ -108,3 +108,33 @@ prodlužují z 15 s na 63 s.
 | 22.–23. 12. 2026 | klcs02, AMD Radeon Graphics (integrovaná) | 4.2.7 a 4.7.0 | – | neměřeno (skrytý panel) | – | – | – | 1024 × 768 |
 
 Všechna čísla v tabulce jsou OVĚŘENO (zkopírovaná diagnostika hráče). Výklad druhého řádku (shader moře) je PŘEDPOKLAD.
+
+## 5.0.0 – závěrečná měření (softwarové kreslení)
+
+Dlouhý běh (test `revize.spec.js`, 10 minut herního času s pohybem, skoky, údery a změnami vzhledu):
+
+| Měření | Po 1. minutě | Po 6. minutě | Po 11. minutě |
+|---|---|---|---|
+| Objekty ve scéně | 2 162 | 2 170 | 2 170 |
+| Geometrie na GPU | 110 | 120 | 120 |
+| Textury / shadery | 2 / 33 | 2 / 33 | 2 / 33 |
+| Prvky stránky | 137 | 137 | 137 |
+| Halda JS | 79 MB | 86 MB | 73 MB |
+
+Deset geometrií mezi 1. a 6. minutou jsou doplňky vzhledu (ukládají se podle volby, nejvýš 170 kombinací).
+
+Jeden pohled z každého ostrova (úroveň Vysoká, 640×360):
+
+| Ostrov | Volání kreslení | Trojúhelníky |
+|---|---|---|
+| Opičí ostrov (vesnice) | 274 | 441 951 |
+| Sopka Křikloun | 91 | 120 117 |
+| Mrazivé štíty | 190 | 156 343 |
+| Kvetoucí háj | 190 | 208 312 |
+| Rudé kaňony | 100 | 131 902 |
+| Perlová laguna | 102 | 157 683 |
+| Houbový les | 106 | 170 718 |
+| Jantarové duny | 233 | 269 871 |
+| Křišťálový hřbet | 97 | 114 427 |
+
+Vesnice je nejnáročnější místo hry; ostatní ostrovy kreslí zhruba třetinu až dvě třetiny.

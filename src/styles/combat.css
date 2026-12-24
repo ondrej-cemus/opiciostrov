@@ -27,3 +27,6 @@ body:has(#panel:not([hidden])) #battleFX,body:has(#hud[hidden]) #battleFX{displa
 #hud #fightCombo[data-tier="3"]{border-color:#ff5a2e;box-shadow:0 0 18px #ff5a2e;background:#4a1508f2}
 #hud #fightCombo[data-tier="3"] b{color:#ffd23c;font-size:1.8em}
 @media (prefers-reduced-motion:reduce){#beastWarn,#foe.low b{animation:none}#victory .chip{animation:none;opacity:1}}
+
+/* 5.0.0: minutí */
+.hitNumber.miss{color:#bff3ff;font-size:24px;text-shadow:0 2px 3px #06303c,-2px -1px 2px #06303c,2px -1px 2px #06303c}
