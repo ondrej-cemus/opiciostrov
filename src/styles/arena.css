@@ -5,3 +5,18 @@
 #saga #chain.fireworks{position:relative;color:white;text-shadow:0 0 10px #ffc737,0 0 24px #f86c1c}
 #chain.fireworks:before{content:"✧  ✦  ✧";position:absolute;inset:0;color:#ffdd60;white-space:pre;pointer-events:none;animation:goldPop .4s ease-out both}
 @keyframes goldPop{to{opacity:0;transform:translateY(-2em) scale(2.2)}}@media(prefers-reduced-motion:reduce){#chain.fireworks:before{display:none}}
+
+/* 5.2.0: podpisy strážců */
+#saga .drop.decoy:before{background:linear-gradient(transparent,#fff369c4)}
+#saga .drop.decoy svg{transition:opacity .16s linear,scale .16s linear,filter .16s linear}
+#saga .drop.decoy.shed svg{opacity:.22;scale:.72;filter:hue-rotate(-55deg) saturate(1.6)}
+#saga .drop.decoy.shed:before{opacity:.15}
+#saga .drop.decoy.shed:after{content:"✿ ❀ ✿";position:absolute;inset:auto 0 8%;text-align:center;color:#ffc2dc;font-size:clamp(12px,2.6vh,22px);text-shadow:0 1px 4px #7a1d47}
+#panel #saga #track[data-burn="0"] button:nth-child(1),#panel #saga #track[data-burn="2"] button:nth-child(3){background:repeating-linear-gradient(0deg,#ff5a1fcc 0 9%,#ffb23ccc 9% 17%,#d92b19cc 17% 26%);box-shadow:inset 0 0 28px #ffe27a;animation:duelBurn .5s linear infinite;color:#fff3c4}
+#panel #saga #track[data-burn="0"] button:nth-child(1) span:after,#panel #saga #track[data-burn="2"] button:nth-child(3) span:after{content:" · hoří"}
+@keyframes duelBurn{to{background-position:0 -52px}}
+#saga #track[data-sign=veil]:after{content:"";position:absolute;inset:0 0 28%;z-index:2;pointer-events:none;background:radial-gradient(circle at 20% 30%,#fff 0 1.5px,transparent 2.5px) 0 0/46px 52px,radial-gradient(circle at 70% 60%,#fff 0 2px,transparent 3px) 0 0/64px 71px,linear-gradient(#dff4ffcc,#dff4ff55 55%,transparent);animation:duelSnow 2.6s linear infinite}
+@keyframes duelSnow{to{background-position:0 52px,0 71px,0 0}}
+#saga #track[data-sign=mirror]{border-color:#e7c9ff;box-shadow:inset 0 0 0 3px #b98cff88,inset 0 0 40px #d9b8ff66}
+#saga #track[data-sign=sweep]{border-color:#ffce68}
+@media(prefers-reduced-motion:reduce){#panel #saga #track[data-burn] button,#saga #track[data-sign=veil]:after{animation:none}}

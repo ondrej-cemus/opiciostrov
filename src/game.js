@@ -1,5 +1,5 @@
 let backupURL=null;
-const GAME_VERSION="5.1.0";
+const GAME_VERSION="5.2.0";
 // Fixed coordinates keep the original village and its saved positions intact.
 const realms = [
   ["Opičí ostrov", 0, 0, 0x68b843, 0x39844a, "Domov, safari a Gorilí hora"],
@@ -127,6 +127,7 @@ function altitude(x, z) {
 
 import * as T from "three";
 import { createPostFx, clampPost } from "./postfx.js";
+import { needFor, phaseOf, signFor, surgeFor, applySign, waveView, fadeHits, canEnter, SIGNS, SIGN_NAMES, SIGN_HINTS } from "./duel.js";
 import samplesUrl from "./assets/samples.mp3?url";
 import { offsets, notes } from "./music-notes.js";
 import { createDiagnostics } from "./diagnostics.js";
@@ -4392,7 +4393,7 @@ const chronicle = (() => {
       seq = sequences[i],
       n = b.wave;
     const d = seq[n % seq.length];
-    const second = !i && b.hits >= 4;
+    const second = !i && phaseOf(0, b.hits, b.need) >= 2; // 5.2.0: druhá fáze finále začíná podle duel.js
     b.safe = d === -1 ? (n + 1 + Math.floor(n / 3)) % 3 : d;
     b.solar = d !== -1;
     b.slide = i === 2 || i === 6 || second || (b.hard && n % 3 === 2);
@@ -4412,11 +4413,22 @@ const chronicle = (() => {
           ? "empty"
           : "thorn",
     );
-    b.surge=n%4===2;b.air=0;b.leapt=false;
+    // 5.2.0: fáze a podpis strážce
+    const phase = phaseOf(i, b.hits, b.need),
+      sign = signFor(i, phase, n),
+      newPhase = phase > b.phase;
+    b.phase = phase;
+    const tide = surgeFor(n, sign === "tide");
+    b.surge=tide.surge;b.air=0;b.leapt=false;
     if(b.surge){
-      b.safe=n%8===2?0:2;b.solar=b.slide=b.jump=false;
+      b.safe=tide.safe;b.solar=b.slide=b.jump=false;
       for(let j=0;j<3;j++)b.lanes[j]=j===b.safe?"empty":"thorn";
     }
+    b.view = applySign({ sign, wave: n, surge: b.surge, lanes: b.lanes, safe: b.safe, solar: b.solar, slide: b.slide, jump: b.jump,
+      prevLanes: b.prevLanes, lane: b.lane, failed: b.failed });
+    b.lanes = b.view.lanes; b.safe = b.view.safe;
+    $("track").dataset.sign = sign;
+    $("track").dataset.burn = b.view.burn;
     $("track").classList.toggle("surge",b.surge);
     $("leap").hidden=!b.surge;
     $("runner").style.translate="";
@@ -4427,29 +4439,28 @@ const chronicle = (() => {
           '<div class="drop ' +
           k +
           '">' +
-          (k === "light" ? sunIcon : k === "thorn" ? thornIcon : "") +
+          (k === "light" || k === "decoy" ? sunIcon : k === "thorn" ? thornIcon : "") +
           "</div>",
       )
       .join("");
     $("call").textContent =
-      (!i && b.hits === 4 && b.solar ? "Druhá fáze · " : "") +
+      (newPhase ? phase + ". fáze · " + SIGN_NAMES[SIGNS[i]] + " · " : b.view.label ? b.view.label + " · " : "") +
       (b.surge?"Vlna! Uhni nebo skoč":b.solar ? "Chyť slunce" : "Uhni do mezery");
+    if (newPhase) tone(392, 0.3, 784, "triangle");
     $("track").dataset.feedback = "";
     $("saga").querySelector(".duelist").classList.remove("struck");
     drawWave();
   }
   function drawWave() {
+    // 5.2.0: pohyb vlny počítá duel.js (pro původní skluz a odraz dává stejný pohyb jako dřív)
     const b = battle,
-      f = clamp(b.time / b.duration, 0, 1);
-    let shift = b.slide ? clamp((f - 0.19) / 0.28, 0, 1) : 1;
-    shift = shift * shift * (3 - 2 * shift);
-    const offset = b.jump ? sin(PI * shift) * 0.19 : 0;
+      v = waveView(b.view, b.time / b.duration);
     const row = $("volley");
-    row.style.transform = "translateY(" + (f - offset) * 100 + "%)";
+    row.style.transform = "translateY(" + v.y * 100 + "%)";
+    row.style.opacity = v.opacity;
     for (let j = 0; j < 3; j++) {
-      const start = (j + 1) % 3;
-      row.children[j].style.transform =
-        "translateX(" + (start - j) * (1 - shift) * 100 + "%)";
+      row.children[j].style.transform = "translateX(" + v.shift[j] * 100 + "%)";
+      if (j === b.view.decoy) row.children[j].classList.toggle("shed", v.shed);
     }
   }
   function fight(i,enter=false) {
@@ -4466,17 +4477,7 @@ const chronicle = (() => {
       film(cast[i][0],i,()=>fight(i,true));return;
     }
     const hard = p.crowned,
-      need = hard
-        ? 6
-        : i === 0
-          ? 7
-          : i === 5
-            ? 3
-            : i === 3
-              ? 6
-              : i === 7
-                ? 5
-                : 4;
+      need = needFor(i, hard); // 5.2.0: počty sluncí jsou v duel.js
     battle = {
       id: i,
       hard,
@@ -4486,6 +4487,7 @@ const chronicle = (() => {
       wave: 0,
       lane: 1,
       held: false,
+      phase: 1, failed: false, prevLanes: null, view: null, // 5.2.0: podpis strážce a druhá fáze
     };
     screen(
       "arena",
@@ -4539,7 +4541,12 @@ const chronicle = (() => {
   }
   function lane(j) {
     if (!battle || battle.held) return;
-    battle.lane = clamp(j, 0, 2);
+    j = clamp(j, 0, 2);
+    if (!canEnter(battle.view, j)) { // 5.2.0: do hořící dráhy se nedá vstoupit
+      if (!battle.resolved) { $("call").textContent = "Tam hoří!"; tone(150, 0.12, 110, "triangle"); }
+      return;
+    }
+    battle.lane = j;
     $("runner").style.transform = "translateX(" + battle.lane * 100 + "%)";
     $("track").dataset.lane = battle.lane;
   }
@@ -4578,6 +4585,9 @@ const chronicle = (() => {
       b.hits++;
       $("saga").querySelector(".duelist").classList.add("struck");
     }
+    b.failed = failed; b.prevLanes = b.lanes; // 5.2.0: pro hořící dráhu příští vlny
+    let faded = false;
+    if (failed && !b.hard) { const left = fadeHits(b.id, b.hits, b.need); faded = left < b.hits; b.hits = left; }
     if (failed) {
       b.loss++;buzz(85);
       if(!matchMedia("(prefers-reduced-motion: reduce)").matches)
@@ -4592,7 +4602,9 @@ const chronicle = (() => {
     $("call").textContent = catchSun
       ? "Odraženo!"
       : failed
-        ? "Zásah!"
+        ? faded ? "Zásah! Paprsek zhasl" : "Zásah!"
+        : item === "decoy"
+          ? "Jen okvětí!"
         : b.solar
           ? "Vedle"
           : cleared?"Přeskočeno!":"Úskok!";
@@ -4618,7 +4630,7 @@ const chronicle = (() => {
           '<div class="script">' +
           tag(cast[i][0]) +
           "<h2>Ještě jednou?</h2><p>Pečeti i zdraví ti zůstávají. " +
-          cast[i][5] +
+          cast[i][5] + " " + SIGN_HINTS[i] +
           '</p><div class="commands">' +
           button("Zkusit znovu", "fight:" + i, true, "data-first") +
           back() +
