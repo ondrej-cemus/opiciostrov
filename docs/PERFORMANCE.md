@@ -143,7 +143,7 @@ Vesnice je nejnáročnější místo hry; ostatní ostrovy kreslí zhruba třeti
 
 | Co | 5.0.1 | 5.1.0 | Stav |
 |---|---|---|---|
-| Jeden soubor (`dist-single/index.html`) | 2 184 288 B | 2 318 649 B před doplněním testů a diagnostiky | OVĚŘENO |
+| Jeden soubor (`dist-single/index.html`) | 2 184 288 B | 2 318 714 B (+134 kB) | OVĚŘENO |
 | Dlouhý běh 10 min, halda po úklidu paměti | neměřeno tímto způsobem | 53 → 54 → 54 MB | OVĚŘENO (softwarové kreslení) |
 | Cena úrovní obrazu 1–3 na skutečné GPU a telefonu | – | – | NEOVĚŘENO |
 

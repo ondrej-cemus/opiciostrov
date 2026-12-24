@@ -169,7 +169,7 @@ Priorita: P0 = nejvyšší. Cílová verze podle ROADMAP.md.
 | P1 | Verze 4.8.0–5.0.0 nikdo neviděl na skutečném telefonu ani grafické kartě | NEOVĚŘENO – potřebuje člověka |
 | P1 | Zmizelá opice na telefonu (5.0.0, Mali-G615): stín je vidět, postava ne. V testech nezopakováno (pohledy, kmen před kamerou, 7,5 min náhodné hry, úprava vzhledu). Od 5.0.1 řádek „Opice“ v diagnostice | NEOVĚŘENO – příčina neznámá, čeká se na diagnostiku z dalšího výskytu |
 | P1 | 5.1.0: cena zpracování obrazu (`?obraz=1–3`) na skutečné grafické kartě a telefonu není změřená; v testech jen softwarové kreslení | NEOVĚŘENO – potřebuje člověka |
-| P2 | 5.1.0: režim focení kreslí bez zpracování obrazu; pod surfem je na vodě tmavší kruh od zastínění koutů; velikost buildu +37 kB (Three.js) | známé meze studie |
+| P2 | 5.1.0: režim focení kreslí bez zpracování obrazu; pod surfem je na vodě tmavší kruh od zastínění koutů; jeden soubor je o 134 kB větší | známé meze studie |
 | P2 | Telefon u vody: zadrhávání změřené ve 4.7.0, po odlehčení vody ve 4.7.1 nezměřeno | NEOVĚŘENO |
 | P2 | Obtížnost souboje po 4.9.1 při skutečném hraní | NEOVĚŘENO |
 | P2 | `game.js` má ≈ 9 100 řádků a stovky sdílených proměnných | technický dluh |
