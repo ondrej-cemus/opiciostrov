@@ -1,6 +1,15 @@
 # Změny
 
-## 5.0.0 – živý svět: závěrečná revize (vývoj)
+## 5.0.1 – diagnostika zmizelé opice (vývoj)
+Hlášení z telefonu (5.0.0, Mali-G615, Mrazivé štíty): na obrazovce je stín opice, opice ne. Chybu se v testech
+**nepodařilo zopakovat**, příčina není známá. Hra samotná se proto nemění.
+
+**Doplněno**
+- Diagnostika (F3 / tlačítko) má řádek „Opice“: viditelná, ve scéně, vykreslena v posledním snímku, počet viditelných
+  dílů, pohled, délka ramene kamery a hranice skrytí, výška nad terénem, režim pohybu, měřítko, platnost hodnot.
+- Test `diagnostika-opice.spec.js`: řádek odpovídá skutečnosti za zády, ve „Vlastních očích“ a při neplatné hodnotě v těle.
+
+## 5.0.0 – živý svět: závěrečná revize
 Revize všech 16 oblastí z plánu je v `docs/TECHNICAL-AUDIT.md` (oddíl „Závěrečná revize 5.0“). Nové dokumenty:
 `docs/ARCHITECTURE.md` (finální architektura) a `docs/COMPARISON.md` (porovnání 4.2.0 a 5.0.0).
 
