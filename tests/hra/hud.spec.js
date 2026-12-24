@@ -87,6 +87,8 @@ test("ve hře: nabídka akce je klávesa + popis; v klidu ukazatele ustoupí, p�
   const { ev, errors } = await openGame(page);
   await ev("()=>{localStorage.clear();start(0);for(let i=0;i<4;i++)tick(prev+16)}");
   const r = await ev(`()=>{
+    // kreslení se v tomto testu nevyhodnocuje; stovky softwarově kreslených snímků by zahltily GPU proces a zdržely další test
+    renderer.render=()=>{};
     const el=$("hud"),op=id=>+getComputedStyle($(id)).opacity;
     const settle=()=>{for(const id of ["meters","items","stats"])$(id).getAnimations().forEach(a=>a.finish())};
     // u stromu: nabídka „šplhat“

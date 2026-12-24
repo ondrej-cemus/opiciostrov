@@ -142,4 +142,15 @@ Priorita: P0 = nejvyšší. Cílová verze podle ROADMAP.md.
 | P3 | Vyšší formy bez ocasu (stupeň 5 a výš) nemají pohyb ocasu – ocas nemají | záměr |
 | P3 | Náhled ve Vzhledu opice nemrká (stojí, jen se otáčí) | PLÁNOVÁNO |
 | P3 | Posouzeno ze softwarově kreslených snímků; plynulost pohybu očí a šály v běhu na skutečném zařízení NEOVĚŘENO | NEOVĚŘENO |
-| P2 | Testy: událost „load“ stránky se občas zpozdila přes 60 s (2× v CI u 4.8.7, 2× lokálně u 4.9.0), i když hra běžela. Příčina NEZJIŠTĚNA. Testy od 4.9.0 čekají na hru samotnou a zpoždění vypíší jako „POZOR“ | NEOVĚŘENO – sledovat |
+| P2 | Testy: otevření hry se občas zdrželo o 45–60 s (CI u 4.8.7, lokálně u 4.9.0) | PŘÍČINA NALEZENA v 4.9.1: test před tím odkrokoval stovky softwarově kreslených snímků a zahltil GPU proces prohlížeče, takže další stránka čekala. Chyba testovacího prostředí, ne hry. Tři dotčené testy kreslení vypínají (nevyhodnocují ho) a pomocník zpoždění nad 20 s vypíše. OVĚŘENO měřením (45,7 s → viz CHANGELOG) |
+
+## Po 4.9.1
+
+| Priorita | Problém | Stav |
+|---|---|---|
+| P2 | Souboj je snazší než před 4.9.1 (útoku se dá vyhnout, kritické zásahy). O kolik, není změřeno hraním – jen ověřena pravidla | NEOVĚŘENO |
+| P2 | Souboj se strážci ostrovů (vlastní obrazovka v Deníku) se nezměnil; změny platí jen pro šelmy ve světě | záměr |
+| P3 | Hráčův úder dál nemá přípravu (zásah je okamžitý) – ponecháno kvůli odezvě ovládání | záměr |
+| P3 | Emoce má jen hráčova opice; šelmy nemají výraz, jen postoj | PLÁNOVÁNO |
+| P3 | Lev a tygr mají stejnou reakci na zásah | známý kompromis |
+| P3 | Vykřičník ukazuje jen jednu šelmu, i když se chystají dvě | známý kompromis |

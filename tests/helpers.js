@@ -15,8 +15,11 @@ export async function openGame(page, { init = "", manualFrames = true, grafika =
   );
   // Od 4.9.0: čeká se na hru samotnou (window.__inspect), ne na událost „load“. Ta se na vytíženém stroji občas
   // zpozdila přes 60 s, i když hra dávno běžela; skutečně zaseknutou hru odhalí čekání na __inspect níže.
+  const t0 = Date.now();
   await page.goto(grafika ? "/?grafika=" + grafika : "/", { waitUntil: "domcontentloaded", timeout: 120000 });
+  const t1 = Date.now();
   await page.waitForFunction(() => typeof window.__inspect === "function", null, { polling: 100, timeout: 120000 });
+  if (Date.now() - t0 > 20000) console.log("POZOR: pomalé otevření hry – navigace " + (t1 - t0) + " ms, start hry " + (Date.now() - t1) + " ms");
   const state = await page.evaluate(() => document.readyState);
   if (state !== "complete") console.log("POZOR: hra běží, ale stránka ještě nedokončila načítání (readyState " + state + ")");
   await expect(page.locator("#menu")).toBeVisible();
