@@ -175,3 +175,4 @@ Priorita: P0 = nejvyšší. Cílová verze podle ROADMAP.md.
 | P3 | Dvě úzké plošiny, kde se hráč propadá; 29 bočních výčnělků bez kolize | známé od 4.4.3 |
 | P3 | Regulátor plynulosti cílí jen na 60 FPS | známé od 4.7.0 |
 | P3 | Tlačítka na dotyku jsou jen textová; rozmístění nejde upravit | PLÁNOVÁNO |
+| P2 | Testy: po testu dlouhého běhu (10 minut hry v rychlém sledu) trvá v CI zavření prohlížeče 30 s (lokálně 0,1 s) a sdílený prohlížeč po něm 4 minuty neotevřel další stránku. Test proto běží ve vlastním prohlížeči. Příčina NEZJIŠTĚNA; týká se testovacího prostředí, ve hře při běžném hraní nepozorováno | NEOVĚŘENO – sledovat |
