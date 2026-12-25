@@ -194,3 +194,4 @@ Priorita: P0 = nejvyšší. Cílová verze podle ROADMAP.md.
 | P3 | 5.5.1: lucernu nezhasí zásah šelmy ani pád, jen voda a čas; běh je tedy hlavně o cestě | po hraní | K ROZHODNUTÍ |
 | P3 | 5.5.1: loď v přístavu byla bez kolize a finále nedávalo čepici do Šatníku | 5.5.2 | OPRAVENO (OVĚŘENO testem) |
 | P1 | 5.5.2: úspornější přepis ukazatelů je oprava naslepo; příčina cukání na telefonu (Mali-G615) není potvrzená | po diagnostice z telefonu | NEOVĚŘENO |
+| P3 | Zkouška skutečného modelu stromu (Blender, 17 634 trojúhelníků, 1,3 MB): vypadá líp, ale 101 listnatých stromů by přidalo přes 1,7 milionu trojúhelníků; majitel cestu zamítl 26. 12. 2026 | – | UZAVŘENO, NEDĚLAT |

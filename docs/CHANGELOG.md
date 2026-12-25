@@ -1,6 +1,6 @@
 # Změny
 
-## 5.5.2 – dluhy druhé kapitoly a úspornější ukazatele (vývoj)
+## 5.5.2 – dluhy druhé kapitoly a úspornější ukazatele (nasazeno 25. 12. 2026, etapa uzavřena 26. 12. 2026)
 
 **Opraveno / doplněno**
 - Finále druhé kapitoly odemkne v Šatníku slíbenou **čepici strážce majáku**. Bez finále se při načtení sundá.
