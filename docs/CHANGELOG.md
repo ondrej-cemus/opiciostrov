@@ -1,5 +1,20 @@
 # Změny
 
+## 5.4.2 – automatika pozná marné ubírání (vývoj)
+Měření z telefonu (Mali-G615, 5.4.1, otevřené moře): kód hry 5,9 ms na snímek (P99 11,3 ms), pomalých snímků 7,7 %,
+z toho „hra pomalá“ 0 % a „vypadlé, i když hra skončila včas“ 7,7 %. Cukání tedy nevzniká v kódu hry ani
+z množství grafiky, a regulátor kvůli němu přesto ubíral kvalitu (4–9 kroků z 11) bez účinku.
+
+**Změněno**
+- Regulátor grafiky: když ubírá jen kvůli cukání (průměr FPS je dobrý), po třech krocích vyhodnotí účinek.
+  Pokud podíl pomalých snímků neklesl aspoň o 30 %, kroky vrátí a cukání 2 minuty přehlíží; po každém dalším
+  marném pokusu se přestávka zdvojnásobí (nejvýš 16 minut). Skutečně nízký průměr FPS řeší dál jako dřív.
+- Diagnostika v řádku „Grafika“ ukáže „cukání ponecháno: ubírání nepomohlo (N×)“.
+
+**Testy**
+- Nový test regulátoru; test 4.7.1 kontroluje ubrání po 6 s místo po 35 s (po 35 s už regulátor nově ví,
+  že ubírání u neměnného cukání nepomáhá, a kroky vrátil).
+
 ## 5.4.1 – měření záseků (vývoj)
 Telefon (Mali-G615) má na otevřeném moři 4 % pomalých snímků i při 22 voláních kreslení. Množstvím grafiky to tedy
 není; z dosavadní diagnostiky nešlo poznat, kde zásek vzniká. Hra samotná se nemění.

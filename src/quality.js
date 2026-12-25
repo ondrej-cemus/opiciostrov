@@ -78,6 +78,13 @@ export const GOVERNOR = {
   promoteAfter: 14, // kolik dobrých oken bez ubírání, než se zkusí vyšší úroveň
   retryPenalty: 2, // po nepovedeném návratu se čekání násobí (proti kmitání)
   maxWait: 40,
+  // 5.4.2: ubírání kvůli cukání (průměr je dobrý, jen jednotlivé snímky vypadávají) se po několika krocích
+  // vyhodnotí. Když pomalých snímků neubylo, příčina není v množství grafiky: kroky se vrátí a regulátor
+  // na cukání nějakou dobu nereaguje. Na skutečně nízký průměr FPS reaguje dál jako dřív.
+  futileSteps: 3, // po kolika krocích kvůli cukání se účinek vyhodnotí
+  futileGain: 0.7, // pomohlo to, jen když podíl pomalých snímků klesl pod 70 % výchozího
+  futileWait: 80, // kolik oken (2 minuty) pak regulátor cukání přehlíží
+  futileWaitMax: 640, // nejdelší přestávka (16 minut); po každém marném pokusu se zdvojnásobí
 };
 
 export function createGovernor(level = "medium", options = {}) {
@@ -93,6 +100,10 @@ export function createGovernor(level = "medium", options = {}) {
     promoteBlockedUntil: 0,
     lastChange: "",
     target: 60,
+    jitter: null, // 5.4.2: běžící pokus o odstranění cukání { slow, pressure, steps }
+    futileUntil: 0, // do kterého okna se cukání přehlíží
+    futileWait: o.futileWait,
+    futile: 0, // kolikrát se ubírání kvůli cukání ukázalo jako marné
   };
   const idx = () => ORDER.indexOf(s.level);
   // fps: průměr okna; target: cílové FPS; slow: podíl pomalých snímků v okně (0–1)
@@ -102,10 +113,36 @@ export function createGovernor(level = "medium", options = {}) {
     s.slow = slow;
     const ratio = fps / target;
     let changed = false;
+    const onlyJitter = ratio >= o.low && slow >= o.slowBad; // průměr stačí, jen snímky vypadávají
+    if (ratio < o.low) s.jitter = null; // skutečná zátěž: pokus s cukáním končí, ubírá se jako dřív
+    if (onlyJitter && s.windows < s.futileUntil) {
+      // ubírání tomuhle cukání nepomohlo – nechává se být
+      s.bad = 0;
+      s.good = 0;
+      return false;
+    }
     if (ratio < o.low || slow >= o.slowBad) {
       s.good = 0;
       s.bad++;
       if (s.bad >= o.dropAfter) {
+        if (onlyJitter) {
+          if (!s.jitter) s.jitter = { slow, pressure: s.pressure, steps: 0 };
+          else if (s.jitter.steps >= o.futileSteps) {
+            if (slow >= s.jitter.slow * o.futileGain) {
+              // marné: vrátit všechno, co se kvůli cukání ubralo, a dát pokoj
+              s.pressure = s.jitter.pressure;
+              s.futile++;
+              s.futileUntil = s.windows + s.futileWait;
+              s.futileWait = Math.min(o.futileWaitMax, s.futileWait * 2);
+              s.lastChange = "vráceno: ubírání cukání nepomohlo";
+              s.jitter = null;
+              s.bad = 0;
+              return true;
+            }
+            s.jitter = { slow, pressure: s.pressure, steps: 0 }; // pomohlo: pokračuje se od nového stavu
+          }
+          s.jitter.steps++;
+        }
         // zhoršení krátce po návratu = kmitání: příští návrat bude čekat déle
         if (s.lastRestoreAt >= 0 && s.windows - s.lastRestoreAt <= 3) s.wait = Math.min(o.maxWait, s.wait * o.retryPenalty);
         const by = ratio < o.veryLow ? 2 : 1;
@@ -132,6 +169,7 @@ export function createGovernor(level = "medium", options = {}) {
       if (s.pressure > 0) {
         const need = s.pressure > FIRST_RESOLUTION_STEP ? Math.min(s.wait, o.restoreResolutionAfter) : s.wait;
         if (s.good >= need) {
+          s.jitter = null;
           s.pressure--;
           s.lastChange = "vráceno: " + STEPS[s.pressure].label;
           s.lastRestoreAt = s.windows;
@@ -162,6 +200,10 @@ export function createGovernor(level = "medium", options = {}) {
     s.wait = o.restoreAfter;
     s.lastRestoreAt = -1;
     s.lastChange = "";
+    s.jitter = null;
+    s.futileUntil = 0;
+    s.futileWait = o.futileWait;
+    s.futile = 0;
   };
   return { state: s, feed, reset, params: () => params(s.level, s.pressure) };
 }
@@ -225,7 +267,8 @@ export function createQuality({ mode = "auto", device = {}, onChange }) {
         g = governor.state;
       return (
         MODE_NAMES[m.mode] +
-        (m.mode === "auto" ? " → " + LEVELS[p.level].name + (p.pressure ? ", ubráno " + p.pressure + "/" + STEPS.length + (g.lastChange ? " (" + g.lastChange + ")" : "") : "") : "")
+        (m.mode === "auto" ? " → " + LEVELS[p.level].name + (p.pressure ? ", ubráno " + p.pressure + "/" + STEPS.length + (g.lastChange ? " (" + g.lastChange + ")" : "") : "") +
+          (g.futile && g.windows < g.futileUntil ? " · cukání ponecháno: ubírání nepomohlo (" + g.futile + "×)" : "") : "")
       );
     },
   };
