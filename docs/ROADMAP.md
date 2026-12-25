@@ -45,6 +45,7 @@ a regresní test ke každé opravě. Do `main` (= nasazení) jen na pokyn.
 | 5.4.1 | Měření záseků – čas kódu hry a příčiny pomalých snímků v diagnostice, hra beze změny | nasazeno |
 | 5.4.2 | Regulátor grafiky pozná, že ubírání cukání nepomáhá, a kroky vrátí | nasazeno |
 | 5.4.3 | Klidnější stíny – první páka regulátoru proti cukání, s vyhodnocením účinku | nasazeno |
-| 5.4.4 | Diagnostika: po čem snímky vypadávají a práce prohlížeče po snímku, hra beze změny | vývoj |
-| 5.5.0 | Druhá kapitola na stejných ostrovech | plánováno |
+| 5.4.4 | Diagnostika: po čem snímky vypadávají a práce prohlížeče po snímku, hra beze změny | nasazeno |
+| 5.5.0 | Druhá kapitola „Sklopená světla“, 1. část: osm majáků a úlomky čoček | vývoj |
+| 5.5.1 | Druhá kapitola, 2. část: běh s lucernou a finále | plánováno |
 | 5.0 | Živý svět – integrace a revize | plán |

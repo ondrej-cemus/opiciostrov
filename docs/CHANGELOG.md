@@ -1,6 +1,30 @@
 # Změny
 
-## 5.4.4 – po čem snímky vypadávají (vývoj)
+## 5.5.0 – druhá kapitola „Sklopená světla“, 1. část: majáky a úlomky čoček (vývoj)
+Příběh končil větou, že se světla majáků obrátí k moři. Majáky ale ve světě nestály a po korunovaci zbývaly jen
+hvězdné zkoušky. Kapitola to dohání na stávajících ostrovech, bez nových soubojů.
+
+**Přidáno**
+- Osm majáků, jeden na každém z ostrovů 1–8 (pruh v barvě ostrova). Jsou pevnou překážkou a jsou vidět na mapě.
+- Do korunovace svítí v noci **vzhůru** – příčina příběhu je teď ve světě vidět. Na dveřích je vzkaz
+  „Sklopte světla k vlnám“ (klávesa Akce).
+- Po korunovaci jsou lampy vyhaslé. Na každém ostrově leží tři úlomky čočky (sloupek světla je ukazuje z dálky);
+  sbírají se doběhnutím. Se třemi úlomky jde maják klávesou Akce rozsvítit a v noci pak svítí **k moři**.
+- Stránka „Majáky“ v pauze (po korunovaci): stav každého majáku a navigace k němu. Děda Banán o majácích mluví.
+- Rozhledna ve vesnici ukazuje nesebrané úlomky na mapě.
+- Odměny: 5 banánů za úlomek, 40 za rozsvícený maják (celkem 440). Jsou to **odhady**, nikdo je nehrál.
+
+**Technicky**
+- Pravidla a rozmístění v `src/lights.js` (čistý modul). Rozmístění je pevné: vybrala ho funkce `planSite` ze schůdné
+  pevniny u místa přistání, mimo sbírané věci, místa s akcí, tratě časovek a revíry šelem; test ho hlídá.
+- Uložená hra má nové pole `lights`; starší hry se načtou s výchozím stavem. Postup před korunovací a rozsvícený
+  maják bez úlomků se při načtení odmítne.
+- Původní data světa (`loot, walls, platforms, relics, trees, animals`) beze změny; kolize majáků jsou ve
+  vedlejším seznamu jako u vesnice. Tratě časovek z 5.4.0 zůstaly přesně stejné (test).
+
+**Zatím chybí (5.5.1):** běh s lucernou a finále po rozsvícení všech osmi majáků.
+
+## 5.4.4 – po čem snímky vypadávají (nasazeno 25. 12. 2026)
 Měření z telefonu (Mali-G615, 5.4.3, souš): „klidnější stíny nepomohly (6 % → 8 %)“, vypadlých 6,7–9 %, hra pomalá
 0 %. Předpoklad z 5.4.3, že vypadávají snímky s překreslením stínové mapy, se tedy **nepotvrdil**. Páka zůstává
 (sama se vrátila), příčina je jinde. Hra samotná se v této verzi nemění.

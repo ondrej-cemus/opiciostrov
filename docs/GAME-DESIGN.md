@@ -116,3 +116,16 @@ věci a revíry šelem; test to hlídá.
 Smysl: důvod vracet se na ostrovy a ke hře další den. Medaile i denní výzva platí banány, tedy rozpočtem vesnice.
 Nové tratě jsou záměrně jednoduché (běh a surf): nikdo je ručně neprošel, proto je schůdnost i čas ověřen robotem
 v testu. Těžší svět je dobrovolný a jen po dohrání; mění čísla souboje, ne chování šelem.
+
+## Druhá kapitola „Sklopená světla“ (od 5.5.0)
+
+Smysl: dát hře pokračování po korunovaci, které není další souboj, a ukázat ve světě to, o čem příběh jen mluvil.
+
+| Stav | Kdy | Co maják dělá |
+|---|---|---|
+| Svítí vzhůru | do korunovace | noční paprsek k nebi, vzkaz na dveřích |
+| Vyhaslý | po korunovaci, dokud chybí úlomky | tmavá lampa, na ostrově tři úlomky čočky |
+| Svítí k moři | po rozsvícení | noční paprsek se pomalu kývá směrem od ostrova |
+
+Zásady: úlomky se sbírají bez boje a bez časového tlaku; nic z kapitoly není potřeba k původnímu příběhu ani
+k hvězdným zkouškám; odměnou je hlavně viditelná změna světa. Čísla jsou v `src/lights.js` (`REWARD`, `SITES`).
