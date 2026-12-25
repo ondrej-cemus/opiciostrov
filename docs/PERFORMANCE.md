@@ -149,3 +149,15 @@ Vesnice je nejnáročnější místo hry; ostatní ostrovy kreslí zhruba třeti
 
 Zpracování obrazu přidává průchody přes celou obrazovku: úroveň 1 dva, úroveň 2 navíc rozmazání záře v pěti
 zmenšených krocích, úroveň 3 navíc dva průchody zastínění. Softwarové kreslení v testech o ceně na GPU nic neříká.
+
+## Skutečná zařízení, 25. 12. 2026 (měřil uživatel)
+
+| Zařízení | Verze | Místo | FPS | P99 | Pomalých | Volání / trojúhelníky | Kvalita |
+|---|---|---|---|---|---|---|---|
+| Intel Arc 140V, 2560×1347 | 5.4.0 | Kvetoucí háj, souš | 59,8 | 17 ms | 0,3 % | 65 / 108 tis. | Vysoká |
+| Mali-G615 MC2, 433×814 | 5.4.0 | Mrazivé štíty, surf | 56,2 | 33,4 ms | 6,7 % | 89 / 119 tis. | Střední, ubráno 3/11 |
+| Mali-G615 MC2, 433×814 | 5.4.0 | otevřené moře, surf | 57,7 | 33,4 ms | 4,0 % | 22 / 42 tis. | Střední, ubráno 7/11 |
+| Mali-G615 MC2, 433×814 | 5.4.1 | otevřené moře, surf | 55,7 | 33,4 ms | 7,7 % | 23 / 42 tis. | Střední, ubráno 4/11 |
+
+5.4.1 na telefonu: kód hry průměr 5,88 ms, P99 11,3 ms (AI + fyzika 0,9 · kreslení 2,2 · ukazatele 2,55 · panel 0,7);
+pomalé snímky: hra pomalá 0 %, vypadlé při včasné hře 7,7 %.

@@ -154,7 +154,42 @@ test("4.7.1: cukání při dobrém průměru (měření z telefonu: 56 FPS, 5 % 
   // správce počítá pomalé snímky sám: 19 snímků po 16,7 ms a jeden 33 ms = 5 %
   const q = createQuality({ mode: "auto", device: { gpu: "Mali-G615 MC2", mobile: true, memory: 8, cores: 8 } });
   expect(q.params.level).toBe("medium");
-  for (let i = 0; i < 2000; i++) q.frame(i % 20 === 0 ? 1 / 30 : 1 / 60, true);
-  expect(q.params.pressure, "po 35 s takového běhu je ubráno").toBeGreaterThan(0);
+  // 5.4.2: prvních 6 s se ubírá (dřív se tu kontrolovalo až po 35 s, kdy už regulátor nově ví, že ubírání nepomáhá)
+  for (let i = 0; i < 360; i++) q.frame(i % 20 === 0 ? 1 / 30 : 1 / 60, true);
+  expect(q.params.pressure, "po 6 s takového běhu je ubráno").toBeGreaterThan(0);
   expect(q.params.water).toBeLessThan(2);
+});
+
+test("5.4.2: když ubírání cukání nepomůže, regulátor kroky vrátí a dá pokoj; skutečně nízké FPS řeší dál", () => {
+  const g = createGovernor("medium");
+  // telefon: průměr 56 FPS, 7 % vypadlých snímků, ať se ubere cokoli
+  let peak = 0, windows = 0;
+  while (g.state.futile === 0 && windows < 40) { g.feed(56, 60, 0.07); peak = Math.max(peak, g.state.pressure); windows++; }
+  expect(peak, "nejdřív zkusí tři kroky").toBe(3);
+  expect(windows, "vyhodnotí to do 12 s").toBe(8);
+  expect(g.state.pressure, "kroky se vrátí").toBe(0);
+  expect(g.state.lastChange).toBe("vráceno: ubírání cukání nepomohlo");
+  expect(g.params()).toMatchObject({ water: 2, resolution: 1 });
+  // dvě minuty cukání přehlíží
+  for (let i = 0; i < 79; i++) g.feed(56, 60, 0.07);
+  expect(g.state.pressure).toBe(0);
+  // potom to zkusí znovu, zase marně, a přestávka se zdvojnásobí
+  for (let i = 0; i < 12; i++) g.feed(56, 60, 0.07);
+  expect([g.state.futile, g.state.pressure, g.state.futileWait]).toEqual([2, 0, 320]);
+  // skutečně nízké FPS se řeší i během přestávky
+  for (let i = 0; i < 4; i++) g.feed(40, 60, 0.07);
+  expect(g.state.pressure, "nízký průměr FPS se ubírá dál").toBeGreaterThan(0);
+
+  // když ubírání pomáhá (pomalých snímků ubývá), kroky zůstanou
+  const h = createGovernor("medium");
+  let slow = 0.09;
+  for (let i = 0; i < 30 && slow >= 0.04; i++) { const before = h.state.pressure; h.feed(57, 60, slow); if (h.state.pressure > before) slow *= 0.75; }
+  expect(h.state.futile, "účinné ubírání se nevrací").toBe(0);
+  expect(h.state.pressure).toBeGreaterThan(0);
+
+  // popis v diagnostice
+  const q = createQuality({ mode: "auto", device: { gpu: "Mali-G615 MC2", mobile: true, memory: 8, cores: 8 } });
+  for (let i = 0; i < 1400; i++) q.frame(i % 14 === 0 ? 1 / 30 : 1 / 60, true);
+  expect(q.params.pressure).toBe(0);
+  expect(q.describe()).toBe("Automaticky → Střední · cukání ponecháno: ubírání nepomohlo (1×)");
 });
