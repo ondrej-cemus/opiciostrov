@@ -1,6 +1,21 @@
 # Změny
 
-## 5.5.1 – druhá kapitola „Sklopená světla“, 2. část: lucerna a finále (vývoj)
+## 5.5.2 – dluhy druhé kapitoly a úspornější ukazatele (vývoj)
+
+**Opraveno / doplněno**
+- Finále druhé kapitoly odemkne v Šatníku slíbenou **čepici strážce majáku**. Bez finále se při načtení sundá.
+- Loď v přístavu je pevná, nedá se jí proplout (jen po finále; původní překážky světa se nemění).
+- Návod má nové téma **„Co dál“**: vesnice, tratě a medaile, majáky, úlomky, lucerna a cestování.
+
+**Ukazatele (proti cukání na telefonu – PŘEDPOKLAD, na telefonu neověřeno)**
+- Řádek pod kompasem se při každém průchodu ukazatelů (10× za vteřinu) přepisoval, i když se nezměnil. Teď se zápisy
+  jen pamatují a do stránky jde jeden zápis, a jen při změně.
+- Popisek navigace se přestal přepisovat stejnou hodnotou; prázdná zpráva se nemaže znovu.
+- Malá mapa se kreslí 5× za vteřinu místo 10×. Přímá volání (po akci hráče) ji kreslí hned.
+- Změřeno v testu za 2 vteřiny stání: přepisy řádku 20 → 0, zápisy popisku 20 → 0, překreslení malé mapy 20 → 10.
+  Jestli to ubere vypadlé snímky na telefonu, ukáže až diagnostika z telefonu (řádky z 5.4.4).
+
+## 5.5.1 – druhá kapitola „Sklopená světla“, 2. část: lucerna a finále (nasazeno 25. 12. 2026)
 V 5.5.0 stačilo s celou čočkou stisknout u majáku Akci a po osmém majáku se nestalo nic.
 
 **Změněno**

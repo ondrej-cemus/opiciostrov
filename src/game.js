@@ -1,5 +1,5 @@
 let backupURL=null;
-const GAME_VERSION="5.5.1";
+const GAME_VERSION="5.5.2";
 // Fixed coordinates keep the original village and its saved positions intact.
 const realms = [
   ["Opičí ostrov", 0, 0, 0x68b843, 0x39844a, "Domov, safari a Gorilí hora"],
@@ -2604,7 +2604,7 @@ function compass() {
   }
   if(nav.lastChild.nodeValue!==label)nav.lastChild.nodeValue=label;
   nav.firstChild.style.transform="rotate("+(-PI/2-angle)+"rad)";
-  $("nav").title = "Mapa souostroví";
+  if (nav.title !== "Mapa souostroví") nav.title = "Mapa souostroví"; // 5.5.2: nepřepisovat stejnou hodnotu
   $("route").textContent =
     (surf ? "Surf" : glide ? "Kluzák" : views[view][0]) +
     "  •  ◆ " +
@@ -4197,7 +4197,7 @@ const chronicle = (() => {
         "<p><strong>„Podívej,“ řekne Šero a ukáže křídlem nad vesnici. Na nebi svítí Severka.</strong></p>" +
         '<div class="commands">' +
         back() +
-        "</div><small>Loď kotví u domovského ostrova. Severku uvidíš každou noc.</small></div>",
+        "</div><small>Loď kotví u domovského ostrova. Severku uvidíš každou noc. V Šatníku přibyla čepice strážce majáku.</small></div>",
     );
   }
   // Artwork uses only deterministic coordinates, without touching the world's seed.
@@ -7633,9 +7633,24 @@ function updateBox(id, html) {
   $(id).innerHTML = html;
   hudContent.set(id, html);
 }
-function hud() {
+// 5.5.2: řádek pod kompasem se za jeden průchod hud() přepisoval až třikrát (základ, nabídka, časovka), i když se
+// nezměnil. Zápisy se teď jen pamatují a do stránky jde jednou na konci, a to jen při změně.
+const routeBox = (() => {
+  const el = document.getElementById("route"), write = Object.getOwnPropertyDescriptor(Node.prototype, "textContent");
+  let wanted = write.get.call(el), shown = wanted, queued = false;
+  const flush = () => { queued = false; if (wanted !== shown) { shown = wanted; write.set.call(el, wanted); } };
+  Object.defineProperty(el, "textContent", {
+    configurable: true,
+    get: () => wanted,
+    set: (v) => { wanted = String(v ?? ""); if (wanted !== shown && !queued) { queued = true; queueMicrotask(flush); } },
+  });
+  return { flush };
+})();
+let radarAt = 0;
+// periodic = pravidelné volání z herní smyčky (10× za vteřinu); malá mapa se při něm kreslí jen 5× za vteřinu.
+function hud(periodic = false) {
   compass();
-  map();
+  if (!periodic || t >= radarAt || radarAt > t + 1) { map(); radarAt = t + 0.19; } // druhá podmínka: čas hry začal znovu
   let n = npcs.find((a) => dist(a, P) < 3);
   hintBox.textContent =
     P.distanceTo(chest.position) < 2.7 && !p.treasure
@@ -7687,7 +7702,7 @@ function hud() {
   }
   chronicle.hud();
   tutorialHud();
-  if (t > notice) $("toast").textContent = "";
+  if (t > notice && $("toast").firstChild) $("toast").textContent = "";
   updateBox(
     "stats",
     "<b>LV " +
@@ -7763,7 +7778,7 @@ const side=(()=>{
   [3,161,13,"Za růžovým hájem na jih od přístavu."],
   [7,-155,-16,"Za první dunou směrem na severozápad."]
  ];
- const hats=["Bez doplňku","Kapitánská čepice","Maska sopky","Zlatá koruna"];
+ const hats=["Bez doplňku","Kapitánská čepice","Maska sopky","Zlatá koruna","Čepice strážce majáku"]; // 4 = 5.5.2, za finále druhé kapitoly
  const kinds=["Proběhni","Skoč","Odrazový kruh","Drž skok · klouzej","Surfuj"];
  const villagers=[],things=[],treasures=[],shells=[],wear=[null];
  let pulseAt=0,waterJump=0,lastAir=0;
@@ -7782,12 +7797,12 @@ const side=(()=>{
    if(!Array.isArray(q.best)||q.best.length!==2||q.best.some((n,i)=>!value(n,0,routes[i].limit,false))||
       !Array.isArray(q.dug)||q.dug.length!==5||q.dug.some(n=>typeof n!=="boolean")||
       !value(q.mail,0,2)||!value(q.seconds,0,95,false)||!value(q.pearls,0,2)||!value(q.pieces,0,7)||
-      !value(q.hat,0,3)||!value(q.goal,-1,9)||!value(q.track,-1,1)||!value(q.gate,0,6)||!value(q.left,0,29,false))bad("výzvy");
+      !value(q.hat,0,4)||!value(q.goal,-1,9)||!value(q.track,-1,1)||!value(q.gate,0,6)||!value(q.left,0,29,false))bad("výzvy");
    if(q.track>=0&&(q.gate>=routes[q.track].legs.length||q.left>routes[q.track].limit||!q.left)||q.mail===1&&!q.seconds||q.pearls===2&&q.pieces!==7)bad("průběh výzvy");
-   save.side=fresh(q);if(!unlocked(save.side,q.hat))save.side.hat=0;
+   save.side=fresh(q);if(q.hat!==4&&!unlocked(save.side,q.hat))save.side.hat=0; // čepici 4 ověří parseSave, až zná stav majáků
  }
- function unlocked(s,i){
-  return !i||i===1&&s.best.some(Boolean)||i===2&&s.dug[2]||i===3&&s.dug.every(Boolean);
+ function unlocked(s,i,done=!!p?.lights?.done){
+  return !i||i===1&&s.best.some(Boolean)||i===2&&s.dug[2]||i===3&&s.dug.every(Boolean)||i===4&&done;
  }
  function mount(){
   const s=p.side;
@@ -7811,6 +7826,12 @@ const side=(()=>{
        box(g,0xffc14c,j*.26,.26,.56,.47,.12,.15).rotation.z=j*.32;
      }
      mesh(g,newGem,0xfa391a,0,.36,.55,.18,.27,.12);
+   }else if(i===4){
+     mesh(g,rod,0xf1ede2,0,.56,0,.66,.2,.58);
+     mesh(g,sphere,0xc4472e,0,.74,0,.6,.34,.53);
+     mesh(g,rod,0xf1ede2,0,.84,0,.5,.07,.44);
+     mesh(g,sphere,0xffe9a3,0,1.1,0,.13,.15,.13);
+     mesh(g,newGem,0xffc239,0,.58,.57,.11,.13,.05);
    }else{
      mesh(g,rod,0xffb12a,0,.56,0,.63,.24,.56);
      for(let j=0;j<9;j++){
@@ -7821,7 +7842,7 @@ const side=(()=>{
    }
    packParts(g,"wear"+i);wear.push(g);
  }
- for(let i=1;i<=3;i++)buildHat(i);
+ for(let i=1;i<=4;i++)buildHat(i);
  function site(x,z,name,exact=false){
    for(let j=0;j<80;j++){
      const a=j*2.39,d=.54*Math.sqrt(j),u=x+cos(a)*d,v=z+sin(a)*d,y=height(u,v);
@@ -7915,7 +7936,7 @@ const side=(()=>{
    body+='<h3>Mapy pokladů · '+s.dug.filter(Boolean).length+'/5</h3>';
    digs.forEach(([id,,,hint],i)=>{body+=link(i+2,realms[id].name,hint,s.dug[i])});
    body+='<h3>Šatník</h3>';
-   const requirements=["","Dokonči jednu stezku","Vykopej poklad na sopce","Vykopej všech pět pokladů"];
+   const requirements=["","Dokonči jednu stezku","Vykopej poklad na sopce","Vykopej všech pět pokladů","Rozsviť všech osm majáků (druhá kapitola)"];
    hats.forEach((name,i)=>{body+=unlocked(s,i)?btn((s.hat===i?"✓ ":"")+name,"wear:"+i):'<p><b>'+name+'</b> · '+requirements[i]+'</p>'});
    body+='<h3>Schopnosti</h3><p>'+(s.best.some(Boolean)?"✓ ":"")+"Delší klouzání · za časovku<br>"+(s.mail===2?"✓ ":"")+"Druhý odraz na vodě · za dopis<br>"+(s.pearls===2?"✓ ":"")+"Magnet na banány · za objektivy</p></section>";
    page("Výzvy a odměny",body);
@@ -8333,6 +8354,10 @@ const lights=(()=>{
   if(!s.told&&!cinema&&!tutorial.running){p.lights={...s,told:true};msg("Lampy majáků vyhasly · Pauza → Majáky",6);save();return}
   if(finaleAt&&t>finaleAt&&state==="play"&&!cinema){finaleAt=0;const next=finishLights(p.lights);if(next){p.lights=next;reward(LANTERN.finale,LANTERN.finaleXp);save();chronicle.harbour();return}}
   if(!finaleAt&&finaleDue(s))finaleAt=t+3; // i pro hru, kde všech osm svítí už z 5.5.0
+  if(s.done&&P.y<2.2){ // 5.5.2: lodí se nedá proplout (trup 2,2 × 5,6 m)
+   const dx=P.x-dock.x,dz=P.z-dock.z,ox=1.9-abs(dx),oz=3.6-abs(dz);
+   if(ox>0&&oz>0){if(ox<oz)P.x+=Math.sign(dx||1)*ox;else P.z+=Math.sign(dz||1)*oz}
+  }
   if(run){
    const a=towers[run.i];
    if(trials.run||s.lit[a.i])cancel();
@@ -8684,7 +8709,7 @@ function frame(now) {
       waypointMark();
       if (!cinema&&t > ui) {
         const hudStart = performance.now();
-        hud();
+        hud(true);
         workHud = performance.now() - hudStart;
         ui = t + 0.1;
       }
@@ -8852,6 +8877,7 @@ function parseSave(raw) {
   s.town = readTown(data.town, s.b, bad); // 5.3.0
   s.runs = readRuns(data.runs, bad); // 5.4.0
   s.lights = readLights(data.lights, s.crowned, bad); // 5.5.0
+  if (s.side.hat === 4 && !s.lights.done) s.side.hat = 0; // 5.5.2: čepice strážce majáku jen po finále
   if (data.timers !== undefined) {
     if (!Array.isArray(data.timers) || data.timers.length > 10000)
       bad("časovače");
@@ -9389,6 +9415,13 @@ const guideSections = [
    ["Otáčet","Táhni myší","Táhni prstem"],["Přiblížit","Kolečko","+ / −"],["Pohyb a výška","WASD a E / Q","Táhni pro oblet"],
    ["Skrýt lištu","H","Skrýt lištu"],["Uložit snímek","P","Uložit snímek"],["Zpět do pauzy","Esc","Pauza"],["Přeskočit film","Mezerník","Přeskočit"]]],
 
+  ["Co dál","Vesnice, výzvy a majáky","Vedle hlavního příběhu můžeš stavět vesnici, sbírat medaile na tratích a po korunovaci opravit osm majáků. Všechno najdeš v pauze.",[
+   ["Vesnice: stavby a jejich výhody","Esc → Vesnice","Pauza → Vesnice","Start → Vesnice"],
+   ["Tratě, medaile a denní výzva","Esc → Výzvy a odměny","Pauza → Výzvy a odměny","Start → Výzvy a odměny"],
+   ["Majáky (po korunovaci)","Esc → Majáky","Pauza → Majáky","Start → Majáky"],
+   ["Úlomek čočky","Doběhni k němu","Doběhni k němu","Doběhni k němu"],
+   ["Lucerna od ohniště","E u ohniště, pak běž","Akce u ohniště, pak běž","X u ohniště, pak běž"],
+   ["Cestování mezi ostrovy","Esc → Souostroví","Pauza → Souostroví","Start → Souostroví"]]],
 ];
 let guideDevice = null;
 function guideVisible() {
