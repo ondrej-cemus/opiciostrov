@@ -1,5 +1,5 @@
 let backupURL=null;
-const GAME_VERSION="5.4.3";
+const GAME_VERSION="5.4.4";
 // Fixed coordinates keep the original village and its saved positions intact.
 const realms = [
   ["Opičí ostrov", 0, 0, 0x68b843, 0x39844a, "Domov, safari a Gorilí hora"],
@@ -5056,6 +5056,10 @@ addEventListener("orientationchange",resizeView);
 globalThis.screen?.orientation?.addEventListener?.("change",resizeView);
 globalThis.visualViewport?.addEventListener("resize",resizeView);
 size(true);
+// 5.4.4: měření práce prohlížeče po snímku
+let afterStamp = 0;
+const afterChannel = new MessageChannel(), afterPort = afterChannel.port2;
+afterChannel.port1.onmessage = () => diagnostics.after(performance.now() - afterStamp);
 function nextFrame(){
  if(!hiddenTab)raf=requestAnimationFrame(frame);
 }
@@ -8422,7 +8426,7 @@ function frame(now) {
   if(hiddenTab)return;
   if(contextLost){prev=now;nextFrame();return}
   diagnostics.frameStart(now - prev);
-  const workStart = performance.now(); let workRender = 0, workHud = 0; // 5.4.1: čas kódu hry v tomto snímku
+  const workStart = performance.now(); let workRender = 0, workHud = 0, workShadow = false; // 5.4.1: čas kódu hry v tomto snímku
   // 4.7.0: regulátor grafiky měří skutečný čas snímku; jen když hra běží (ne nabídka, pauza, film, fotorežim)
   graphics.frame((now - prev) / 1000, state === "play" && !cinema && !photo && !chronicle.visible());
   if (qualityDirty) applyQuality();
@@ -8540,6 +8544,7 @@ function frame(now) {
     town.draw(eye);
     trials.draw(eye);
     renderSeq++;
+    workShadow = sun.shadow.needsUpdate; // 5.4.4: v tomto snímku se překresluje stínová mapa
     const renderStart = performance.now();
     postFx.render(); // 5.1.0: při vypnutém zpracování obrazu kreslí přímo jako dřív
     workRender = performance.now() - renderStart;
@@ -8547,7 +8552,9 @@ function frame(now) {
     diagnostics.rendered();
   }
   chronicle.advance();
-  diagnostics.work(performance.now() - workStart, workRender, workHud);
+  diagnostics.work(performance.now() - workStart, workRender, workHud, (workHud > 0 ? 1 : 0) | (workShadow ? 2 : 0));
+  // 5.4.4: zpráva se doručí až poté, co prohlížeč po tomto snímku přepočítá a překreslí stránku
+  afterStamp = performance.now(); afterPort.postMessage(0);
   nextFrame();
 }
 $("load").hidden = true;

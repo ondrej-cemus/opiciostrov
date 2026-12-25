@@ -2,7 +2,12 @@
 #diagnostics{position:fixed;left:8px;top:50%;transform:translateY(-50%);z-index:60;max-width:min(560px,calc(100vw - 16px));
  padding:10px 12px;border-radius:10px;background:rgba(10,22,30,.86);color:#e9f7ef;font:12px/1.45 ui-monospace,Consolas,monospace;
  box-shadow:0 6px 24px rgba(0,0,0,.35);text-align:left}
-#diagnostics pre{margin:0 0 8px;white-space:pre-wrap;word-break:break-word;font:inherit}
+/* 5.4.4: panel s přibývajícími řádky zakrýval ovládání pod sebou. Text proto nezachytává dotyky (hra i tlačítka
+   pod ním zůstávají ovladatelné) a na nízké obrazovce se ořízne, aby tlačítka panelu nevyjela mimo; „Kopírovat“
+   vždy zkopíruje celý text. */
+#diagnostics{pointer-events:none}
+#diagnostics button{pointer-events:auto}
+#diagnostics pre{margin:0 0 8px;white-space:pre-wrap;word-break:break-word;font:inherit;max-height:calc(100vh - 92px);max-height:calc(100dvh - 92px);overflow:hidden}
 #diagnostics button{font:600 13px/1 system-ui,sans-serif;padding:8px 12px;border-radius:8px;border:0;background:#ffd35c;color:#1d2a20;cursor:pointer}
 #diagnostics .close{margin-left:8px;background:#e9f7ef}
 #diagnostics small{margin-left:10px;opacity:.7}

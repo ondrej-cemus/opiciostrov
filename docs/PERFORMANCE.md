@@ -166,3 +166,7 @@ pomalé snímky: hra pomalá 0 %, vypadlé při včasné hře 7,7 %.
 
 5.4.2 na telefonu: kód hry průměr 6,3–6,9 ms, P99 15,7 ms; hra pomalá 1,3 %, vypadlé 19,3–21,3 %.
 Dvě hodnoty volání kreslení na stejném místě (23 a 53) odpovídají snímku bez překreslení stínové mapy a s ním.
+| Mali-G615 MC2, 433×814 | 5.4.3 | Mrazivé štíty, souš | 55,0 | 33,4 ms | 9,0 % | 79 / 106 tis. | Střední |
+| Mali-G615 MC2, 433×814 | 5.4.3 | Mrazivé štíty, souš | 56,2 | 33,4 ms | 6,7 % | 42 / 73 tis. | Střední, ubráno 3/11 |
+
+5.4.3 na telefonu: klidnější stíny nepomohly (6 % → 8 %); hra pomalá 0 %, vypadlé 6,7–9 %; kód hry 6–6,8 ms.
