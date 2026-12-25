@@ -8292,13 +8292,14 @@ const lights=(()=>{
  }
  function draw(eye){
   const on=state==="play",s=p?.lights,night=skyUniforms.night.value;
-  let best=null,bestD=260;
+  // Věž se kreslí do 100 m: z domovské vesnice tak nepřidá žádné volání kreslení (rozpočet hlídají testy); paprsek o kus dál.
+  let best=null,bestD=130;
   for(const a of towers){
    const d=Math.hypot(a.x-eye.x,a.z-eye.z);
-   a.o.visible=on&&d<330;
+   a.o.visible=on&&d<100;
    const kind=s?beamOf(s,a.i,!!p.crowned&&!free):"up";
    a.kind=kind;a.lamp.material=kind==="dark"?dim:glow;
-   if(a.o.visible&&kind!=="dark"&&d<bestD){best=a;bestD=d}
+   if(on&&kind!=="dark"&&d<bestD){best=a;bestD=d}
    const show=on&&active()&&!s.lit[a.i]&&d<170;
    a.shards.forEach((q,k)=>{q.m.visible=q.ray.visible=show&&!hasShard(s,a.i,k);if(q.m.visible){q.m.position.y=q.y+.9+.14*sin(t*2.4+k*2);q.m.rotation.y=t*1.6+k}});
   }
