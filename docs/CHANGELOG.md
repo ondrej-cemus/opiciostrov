@@ -1,5 +1,16 @@
 # Změny
 
+## 5.4.4 – po čem snímky vypadávají (vývoj)
+Měření z telefonu (Mali-G615, 5.4.3, souš): „klidnější stíny nepomohly (6 % → 8 %)“, vypadlých 6,7–9 %, hra pomalá
+0 %. Předpoklad z 5.4.3, že vypadávají snímky s překreslením stínové mapy, se tedy **nepotvrdil**. Páka zůstává
+(sama se vrátila), příčina je jinde. Hra samotná se v této verzi nemění.
+
+**Doplněno do diagnostiky**
+- „Prohlížeč po snímku“: jak dlouho prohlížeč po kódu hry přepočítává a překresluje stránku (průměr, P99, zvlášť po
+  snímku s přepisem ukazatelů a po ostatních). Měří se zprávou poslanou na konci snímku.
+- „Po čem snímky vypadávají“: podíl vypadlých snímků po snímku s přepisem ukazatelů (běží 10× za vteřinu),
+  po snímku s překreslením stínů a po ostatních.
+
 ## 5.4.3 – klidnější stíny proti cukání (vývoj)
 Měření z telefonu (Mali-G615, 5.4.2, otevřené moře, noc): 48 FPS, pomalých snímků 21–23 %, z toho „hra pomalá“
 1,3 % a „vypadlé“ 19–21 %; kód hry 6,3–6,9 ms. Dva snímky po sobě na stejném místě: 23 a 53 volání kreslení
