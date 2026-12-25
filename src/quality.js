@@ -40,9 +40,13 @@ export const STEPS = [
 export const FIRST_RESOLUTION_STEP = STEPS.findIndex((s) => s.key === "rozliseni");
 
 // Výsledné parametry: úroveň + prvních `pressure` kroků ubírání.
-export function params(level, pressure = 0) {
-  const p = { ...LEVELS[level], resolution: 1, level, pressure };
+// 5.4.3: calm = „klidnější stíny“ (0–2): stínová mapa se překresluje 2× / 4× řidčeji. Je to zvláštní páka
+// proti cukání, mimo pořadí kroků: překreslení stínů je celý průchod navíc jen v některých snímcích.
+export const CALM_MAX = 2;
+export function params(level, pressure = 0, calm = 0) {
+  const p = { ...LEVELS[level], resolution: 1, level, pressure, calm };
   for (let i = 0; i < Math.min(pressure, STEPS.length); i++) STEPS[i].apply(p);
+  for (let i = 0; i < Math.min(calm, CALM_MAX); i++) p.shadowEvery *= 2;
   p.range = Math.round(p.range);
   p.actors = Math.round(p.actors);
   p.shadowEvery = Math.round(p.shadowEvery);
@@ -85,6 +89,9 @@ export const GOVERNOR = {
   futileGain: 0.7, // pomohlo to, jen když podíl pomalých snímků klesl pod 70 % výchozího
   futileWait: 80, // kolik oken (2 minuty) pak regulátor cukání přehlíží
   futileWaitMax: 640, // nejdelší přestávka (16 minut); po každém marném pokusu se zdvojnásobí
+  // 5.4.3: proti cukání se nejdřív zkusí klidnější stíny; teprve když nepomohou, běžné kroky
+  calmRestoreAfter: 40, // po kolika dobrých oknech (1 minuta) se klidnější stíny zkusí vrátit
+  calmRestoreMax: 640,
 };
 
 export function createGovernor(level = "medium", options = {}) {
@@ -104,6 +111,12 @@ export function createGovernor(level = "medium", options = {}) {
     futileUntil: 0, // do kterého okna se cukání přehlíží
     futileWait: o.futileWait,
     futile: 0, // kolikrát se ubírání kvůli cukání ukázalo jako marné
+    calm: 0, // 5.4.3: klidnější stíny (0–2)
+    calmTrial: null, // běžící zkouška { slow, from }
+    calmFailed: false, // klidnější stíny cukání nepomohly – znovu se nezkoušejí
+    calmNote: "", // poslední výsledek pro diagnostiku
+    calmWait: o.calmRestoreAfter,
+    calmRestoredAt: -1,
   };
   const idx = () => ORDER.indexOf(s.level);
   // fps: průměr okna; target: cílové FPS; slow: podíl pomalých snímků v okně (0–1)
@@ -125,6 +138,33 @@ export function createGovernor(level = "medium", options = {}) {
       s.good = 0;
       s.bad++;
       if (s.bad >= o.dropAfter) {
+        if (onlyJitter && !s.calmFailed) {
+          // 5.4.3: nejdřív klidnější stíny, s vyhodnocením účinku po každém stupni
+          const pct = (v) => Math.round(v * 100) + " %";
+          if (s.calmTrial) {
+            const helped = slow < s.calmTrial.slow * o.futileGain;
+            if (!helped) {
+              s.calm = s.calmTrial.from;
+              s.calmFailed = true;
+              s.calmNote = "klidnější stíny nepomohly (" + pct(s.calmTrial.slow) + " → " + pct(slow) + ")";
+              s.lastChange = "vráceno: klidnější stíny";
+              s.calmTrial = null;
+              s.bad = 0;
+              return true;
+            }
+            s.calmNote = "klidnější stíny pomohly (" + pct(s.calmTrial.slow) + " → " + pct(slow) + ")";
+            s.calmTrial = null;
+          }
+          if (s.calm < CALM_MAX) {
+            // cukání krátce po návratu stínů = návrat byl chyba: příště čekat déle
+            if (s.calmRestoredAt >= 0 && s.windows - s.calmRestoredAt <= 4) s.calmWait = Math.min(o.calmRestoreMax, s.calmWait * 2);
+            s.calmTrial = { slow, from: s.calm };
+            s.calm++;
+            s.lastChange = "klidnější stíny " + s.calm + "/" + CALM_MAX;
+            s.bad = 0;
+            return true;
+          }
+        }
         if (onlyJitter) {
           if (!s.jitter) s.jitter = { slow, pressure: s.pressure, steps: 0 };
           else if (s.jitter.steps >= o.futileSteps) {
@@ -176,7 +216,16 @@ export function createGovernor(level = "medium", options = {}) {
           s.good = 0;
           changed = true;
         }
-      } else if (s.good >= o.promoteAfter && idx() < ORDER.length - 1 && s.windows >= s.promoteBlockedUntil) {
+      } else if (s.calm > 0 && s.good >= s.calmWait) {
+        // dlouhý klid: zkusit stíny zase častěji (když se cukání vrátí, páka se znovu utáhne a čekání prodlouží)
+        s.calm--;
+        s.calmTrial = null;
+        s.calmRestoredAt = s.windows;
+        s.lastChange = "vráceno: klidnější stíny " + s.calm + "/" + CALM_MAX;
+        s.good = 0;
+        changed = true;
+      } else if (s.calm === 0 && s.good >= o.promoteAfter && idx() < ORDER.length - 1 && s.windows >= s.promoteBlockedUntil) {
+        // (s klidnějšími stíny se vyšší úroveň nezkouší: zařízení cuká už na téhle)
         // zkusit vyšší úroveň; když to nevyjde, regulátor ji zase ubere a další pokus odloží
         s.level = ORDER[idx() + 1];
         s.lastChange = "úroveň zvýšena na " + LEVELS[s.level].name;
@@ -204,8 +253,14 @@ export function createGovernor(level = "medium", options = {}) {
     s.futileUntil = 0;
     s.futileWait = o.futileWait;
     s.futile = 0;
+    s.calm = 0;
+    s.calmTrial = null;
+    s.calmFailed = false;
+    s.calmNote = "";
+    s.calmWait = o.calmRestoreAfter;
+    s.calmRestoredAt = -1;
   };
-  return { state: s, feed, reset, params: () => params(s.level, s.pressure) };
+  return { state: s, feed, reset, params: () => params(s.level, s.pressure, s.calm) };
 }
 
 // ---------- správce: režim (auto / ruční), měření oken, předání parametrů hře ----------
@@ -268,6 +323,8 @@ export function createQuality({ mode = "auto", device = {}, onChange }) {
       return (
         MODE_NAMES[m.mode] +
         (m.mode === "auto" ? " → " + LEVELS[p.level].name + (p.pressure ? ", ubráno " + p.pressure + "/" + STEPS.length + (g.lastChange ? " (" + g.lastChange + ")" : "") : "") +
+          (p.calm ? " · klidnější stíny " + p.calm + "/" + CALM_MAX : "") +
+          (g.calmNote ? " · " + g.calmNote : "") +
           (g.futile && g.windows < g.futileUntil ? " · cukání ponecháno: ubírání nepomohlo (" + g.futile + "×)" : "") : "")
       );
     },

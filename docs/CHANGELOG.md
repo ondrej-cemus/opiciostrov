@@ -1,5 +1,24 @@
 # Změny
 
+## 5.4.3 – klidnější stíny proti cukání (vývoj)
+Měření z telefonu (Mali-G615, 5.4.2, otevřené moře, noc): 48 FPS, pomalých snímků 21–23 %, z toho „hra pomalá“
+1,3 % a „vypadlé“ 19–21 %; kód hry 6,3–6,9 ms. Dva snímky po sobě na stejném místě: 23 a 53 volání kreslení
+(43 a 78 tisíc trojúhelníků). Rozdíl je překreslení stínové mapy, které na Střední běží každý třetí snímek, i když
+se nic nemění. Nejméně vypadlých snímků (2,7 %) bylo dřív naměřeno ve stavu, kdy byly stíny ubrané.
+
+**PŘEDPOKLAD:** vypadlé snímky jsou ty, ve kterých se překresluje stínová mapa (průchod navíc na grafické kartě,
+který se do času kódu hry nepočítá). Potvrdit to může jen telefon, proto si to hra ověří sama.
+
+**Změněno**
+- Regulátor grafiky má novou páku „klidnější stíny“ (stínová mapa 2× a 4× řidčeji). Při cukání ji zkusí jako první,
+  před jakýmkoli ubráním vzhledu, a po každém stupni vyhodnotí účinek. Když pomůže, zůstane; když ne, vrátí ji
+  a pokračuje běžnými kroky (ty se od 5.4.2 také vyhodnocují).
+- Po minutě bez cukání zkusí stíny vrátit; když se cukání vrátí, páku znovu utáhne a další pokus čeká dvakrát déle.
+- S klidnějšími stíny se nezkouší vyšší úroveň grafiky.
+- Diagnostika v řádku „Grafika“ ukáže stav páky a výsledek zkoušky, např. „klidnější stíny pomohly (21 % → 4 %)“.
+
+**Cena:** stíny pohybujících se postav se při klidnějších stínech obnovují 10× nebo 5× za vteřinu místo 20×.
+
 ## 5.4.2 – automatika pozná marné ubírání (vývoj)
 Měření z telefonu (Mali-G615, 5.4.1, otevřené moře): kód hry 5,9 ms na snímek (P99 11,3 ms), pomalých snímků 7,7 %,
 z toho „hra pomalá“ 0 % a „vypadlé, i když hra skončila včas“ 7,7 %. Cukání tedy nevzniká v kódu hry ani

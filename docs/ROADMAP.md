@@ -43,6 +43,7 @@ a regresní test ke každé opravě. Do `main` (= nasazení) jen na pokyn.
 | 5.3.0 | Vesnice roste – stavby za banány a materiál, výhody, průvodce Pírko (`src/town.js`) | nasazeno |
 | 5.4.0 | Výzvy – časovka na každém ostrově, medaile, denní výzva, těžší svět (`src/trials.js`) | nasazeno |
 | 5.4.1 | Měření záseků – čas kódu hry a příčiny pomalých snímků v diagnostice, hra beze změny | nasazeno |
-| 5.4.2 | Regulátor grafiky pozná, že ubírání cukání nepomáhá, a kroky vrátí | vývoj |
+| 5.4.2 | Regulátor grafiky pozná, že ubírání cukání nepomáhá, a kroky vrátí | nasazeno |
+| 5.4.3 | Klidnější stíny – první páka regulátoru proti cukání, s vyhodnocením účinku | vývoj |
 | 5.5.0 | Druhá kapitola na stejných ostrovech | plánováno |
 | 5.0 | Živý svět – integrace a revize | plán |
