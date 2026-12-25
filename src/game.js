@@ -1,5 +1,5 @@
 let backupURL=null;
-const GAME_VERSION="5.5.0";
+const GAME_VERSION="5.5.1";
 // Fixed coordinates keep the original village and its saved positions intact.
 const realms = [
   ["Opičí ostrov", 0, 0, 0x68b843, 0x39844a, "Domov, safari a Gorilí hora"],
@@ -129,7 +129,7 @@ import * as T from "three";
 import { createPostFx, clampPost } from "./postfx.js";
 import { BUILDINGS, BUILDER, freshTown, readTown, budget, levelOf, builtCount, totalLevels, nextLevel, missing, canBuild, build as buildTown, fistBoost, stoneBonus, healthBoost, bananaHeal, showsTreasures, guideOf, priceText, missingText, peckTarget, hoverSpot } from "./town.js";
 import { MEDALS, MEDAL_ICONS, medalFor, medalGain, timesFromPar, timesFromLimit, PAR, TRACK_NAMES, ROUTE, findTrack, dayKey, dailyFor, isNextDay, dailyReward, dailyProgress, HARD, freshRuns, readRuns } from "./trials.js";
-import { ISLES as LIGHT_ISLES, SHARDS, SITES, LIGHT_NAMES, TOWER, SHARD_REACH, REWARD as LIGHT_REWARD, freshLights, readLights, hasShard, shardCount, canLight, litCount, allLit, takeShard, light as lightUp, beamOf, lightStatus, beamYaw } from "./lights.js";
+import { ISLES as LIGHT_ISLES, SHARDS, SITES, LIGHT_NAMES, TOWER, SHARD_REACH, REWARD as LIGHT_REWARD, freshLights, readLights, hasShard, shardCount, canLight, litCount, allLit, takeShard, light as lightUp, beamOf, lightStatus, beamYaw, LANTERN, PITS, lanternLimit, lanternWet, finaleDue, finish as finishLights } from "./lights.js";
 import { needFor, phaseOf, signFor, surgeFor, applySign, waveView, fadeHits, canEnter, SIGNS, SIGN_NAMES, SIGN_HINTS } from "./duel.js";
 import samplesUrl from "./assets/samples.mp3?url";
 import { offsets, notes } from "./music-notes.js";
@@ -1578,7 +1578,7 @@ function drawLoot(eye, menu, time) {
 
 // Vertex-coloured shallows and a moving sun over the horizon.
 const skyUniforms = {
-  eclipse: { value: 0 },night:{value:0},
+  eclipse: { value: 0 },night:{value:0},polaris:{value:0},
   sunDir: { value: V(0.6, 0.52, -0.65).normalize() },
   zenith: { value: new T.Color() },
   horizon: { value: new T.Color() },
@@ -1591,7 +1591,7 @@ const sky = new T.Mesh(
     depthWrite: false,
     vertexShader:
       "varying vec3 dir; void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-    fragmentShader: `varying vec3 dir; uniform vec3 zenith,horizon,sunDir; uniform float eclipse,night;
+    fragmentShader: `varying vec3 dir; uniform vec3 zenith,horizon,sunDir; uniform float eclipse,night,polaris;
  void main(){vec3 d=normalize(dir);float s=max(dot(d,sunDir),0.);
  vec3 rgb=mix(horizon,zenith,smoothstep(-.05,.72,d.y)) + vec3(1.,.72,.38)*(.42*pow(s,24.)+1.3*pow(s,850.));
  float corona=smoothstep(.991,.995,s);
@@ -1600,6 +1600,8 @@ const sky = new T.Mesh(
  vec2 star=d.xz*172./max(.16,d.y+.57);
  float sparkle=fract(sin(dot(floor(star),vec2(127.1,311.7)))*43758.5453);
  rgb+=night*smoothstep(.15,.55,d.y)*step(.984,sparkle)*(1.-smoothstep(.02,.23,length(fract(star)-.5)));
+ float pole=max(dot(d,vec3(0.,.6,-.8)),0.); // 5.5.1: Severka po finále druhé kapitoly
+ rgb+=polaris*night*vec3(.92,.96,1.)*(1.6*pow(pole,9000.)+.35*pow(pole,900.));
  gl_FragColor=vec4(rgb,1.);
  #include <colorspace_fragment>
  }`,
@@ -2410,6 +2412,7 @@ function travel(i) {
   resetSmoothing();
   side.travelReset();
   trials.cancel();
+  lights.cancel();
   arrive();fx.clear();let { x, z } = a.spawn;
   P.set(x, height(x, z) + 0.1, z);
   mode = "";
@@ -4184,6 +4187,19 @@ const chronicle = (() => {
         "</div><small>Po korunovaci můžeš dál hrát a získat osm hvězd.</small></div>",
     );
   }
+  function harbour() {
+    screen(
+      "film dawn",
+      landscape(false) +
+        '<div class="script">' +
+        tag("SKLOPENÁ SVĚTLA　 /　 8 MAJÁKŮ") +
+        "<h2>Světla<br><em>k vlnám</em></h2><p>Osm paprsků se sklonilo k moři. Z tmy za útesy se vynořila plachta a po ní druhá. První loď po letech našla přístav sama, bez krkavčího hlasu.</p>" +
+        "<p><strong>„Podívej,“ řekne Šero a ukáže křídlem nad vesnici. Na nebi svítí Severka.</strong></p>" +
+        '<div class="commands">' +
+        back() +
+        "</div><small>Loď kotví u domovského ostrova. Severku uvidíš každou noc.</small></div>",
+    );
+  }
   // Artwork uses only deterministic coordinates, without touching the world's seed.
   function mirror(half) {
     return half + '<g transform="scale(-1 1)">' + half + "</g>";
@@ -4924,7 +4940,9 @@ const chronicle = (() => {
   function dialogue(i) {
     if (free || i !== 0) return talk[i];
     if (p.crowned)
-      return p.lights&&!allLit(p.lights)
+      return p.lights?.done&&stars()===8
+        ? "Lodě zase nacházejí přístav a nad vesnicí svítí Severka. Lepšího vládce si souostroví nemohlo přát."
+        : p.lights&&!allLit(p.lights)
         ? "Šero zase drží noční hlídku, jenže lampy majáků po letech vyhasly. Na každém ostrově leží tři úlomky čočky. Posbírej je a majáky rozsviť."
         : "Šero zase drží noční hlídku. Když zvládneš všech osm hvězdných zkoušek v deníku, tvá koruna zazáří jako moře.";
     if (allies() >= 6)
@@ -4965,6 +4983,7 @@ const chronicle = (() => {
     village,
     exit,
     ending,
+    harbour,
     fight,
     leap,
     lane,
@@ -8212,7 +8231,7 @@ const lights=(()=>{
  const STONE=0x8d8f94,WHITE=0xf1ede2,DARK=0x3b3d45,ROOF=0xc4472e;
  const BANDS=[0xc4472e,0x3a8fd0,0xe07aa8,0xd0703a,0x22b8b0,0x8a55c8,0xe0a52e,0x6a6ad8]; // pruh podle ostrova
  const glow=new T.MeshBasicMaterial({color:0xffe9a3}),dim=new T.MeshBasicMaterial({color:0x59616e});
- const shardMat=new T.MeshBasicMaterial({color:0xbdf6ff});
+ const shardMat=new T.MeshBasicMaterial({color:0xbdf6ff}),flameMat=new T.MeshBasicMaterial({color:0xffb03a});
  const rayMat=new T.MeshBasicMaterial({color:0xbdf6ff,transparent:true,opacity:.3,blending:T.AdditiveBlending,depthWrite:false,fog:false});
  const towers=LIGHT_ISLES.map((id,i)=>{
   const [x,z]=SITES[id].tower,y=height(x,z),a=realms[id],o=group(scene,x,y-.3,z),band=BANDS[i];
@@ -8230,16 +8249,33 @@ const lights=(()=>{
   const shards=SITES[id].shards.map(([sx,sz])=>{const sy=height(sx,sz),m=put(scene,new T.Mesh(newGem,shardMat),sx,sy+.9,sz);m.scale.set(.34,.52,.15);m.visible=false;
    const ray=put(scene,new T.Mesh(rod,rayMat),sx,sy+3.4,sz);ray.scale.set(.07,5,.07);ray.visible=false; // sloupek světla, aby byl úlomek vidět z dálky
    return {x:sx,y:sy,z:sz,m,ray}});
-  return {id,i,x,y,z,o,lamp,shards,name:LIGHT_NAMES[id],realm:a};
+  // 5.5.1: ohniště, odkud se k majáku nosí oheň v lucerně
+  const [px,pz]=PITS[id],py=height(px,pz),po=group(scene,px,py,pz);
+  for(let k=0;k<7;k++)mesh(po,sphere,k%2?STONE:0x74767c,cos(k*.9)*.62,.12,sin(k*.9)*.62,.2,.16,.2);
+  for(let k=0;k<3;k++)mesh(po,rod,0x6b3f22,0,.2,0,.07,.9,.07).rotation.set(1.25,k*2.1,0);
+  packParts(po,"lightPit");po.visible=false;
+  const flame=put(po,new T.Mesh(cone,flameMat),0,.62,0);flame.scale.set(.26,.7,.26);
+  return {id,i,x,y,z,o,lamp,shards,name:LIGHT_NAMES[id],realm:a,pit:{x:px,y:py,z:pz,o:po,flame,name:"Ohniště · "+LIGHT_NAMES[id]}};
  });
+ // lucerna v ruce: jeden svítící díl, který se drží u hráče
+ const lantern=put(scene,new T.Mesh(sphere,flameMat),0,-99,0);lantern.scale.set(.2,.26,.2);lantern.visible=false;
+ // loď v přístavu po finále: nejbližší hlubší voda u domovského přistání
+ const dock=(()=>{const s=realms[0].spawn;for(let d=18;d<120;d+=3)for(let k=0;k<24;k++){const x=s.x+sin(k*.262)*d,z=s.z+cos(k*.262)*d;
+   if(height(x,z)<-.5&&[[4,0],[-4,0],[0,4],[0,-4]].every(([dx,dz])=>height(x+dx,z+dz)<-.3))return {x,z}}return {x:s.x,z:s.z+60}})();
+ const ship=group(scene,dock.x,0,dock.z);
+ mesh(ship,cube,0x7a4a2b,0,.45,0,1.9,.9,5.2);mesh(ship,cube,0x9a6238,0,.95,0,2.1,.12,5.4);mesh(ship,cube,0x7a4a2b,0,.6,3,1.2,.7,1.2).rotation.y=PI/4;
+ mesh(ship,rod,0x5a3a22,0,3.4,-.3,.09,5,.09);mesh(ship,cube,0xf1ede2,0,3.6,.35,.06,3.2,2.6);mesh(ship,cube,0xc4472e,0,6.05,-.3,.05,.3,.7);
+ mesh(ship,sphere,0xffe9a3,0,1.5,2.4,.16,.2,.16);
+ packParts(ship,"harbourShip");ship.visible=false;
  // jeden sdílený paprsek: kreslí se jen v noci u nejbližšího majáku
  const beamGeo=new T.ConeGeometry(1,1,10,1,true);beamGeo.translate(0,-.5,0);beamGeo.rotateX(-PI/2);
  const beamMat=new T.MeshBasicMaterial({color:0xfff0b0,transparent:true,opacity:0,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide,fog:false});
  const beam=put(scene,new T.Mesh(beamGeo,beamMat),0,-99,0);beam.visible=false;beam.frustumCulled=false;beam.rotation.order="YXZ";
- let goal=-1;
+ let goal=-1,run=null,finaleAt=0;
  const active=()=>!free&&!!p?.crowned;
  const near=(a,r)=>dist(P,a)<r&&abs(P.y-a.y)<4.5;
- function reset(){p.lights??=freshLights();goal=-1}
+ function reset(){p.lights??=freshLights();goal=-1;run=null;finaleAt=0;lantern.visible=false}
+ function cancel(text){if(!run)return;run=null;lantern.visible=false;if(text){msg(text,4);tone(220,.3,110,"sawtooth")}}
  function open(){
   const s=p.lights;
   let body='<section id="extra" class="town lights">';
@@ -8247,38 +8283,64 @@ const lights=(()=>{
   else{
    body+='<p>Světla jste se Šerem obrátili k moři, jenže lampy po letech svícení vzhůru vyhasly. Na každém ostrově leží tři úlomky čočky. Posbírej je a maják rozsviť, ať lodě najdou přístav.</p>'+
     '<p class="purse"><b>Svítí '+litCount(s)+' / '+towers.length+' majáků</b>'+(showsTreasures(p.town)?" · rozhledna ukazuje úlomky na mapě":" · rozhledna ve vesnici by úlomky ukázala na mapě")+'</p>';
-   for(const a of towers)body+='<article><div><b>'+a.name+'</b><span>'+a.realm.name+' · '+lightStatus(s,a.i)+'</span></div>'+
+   for(const a of towers)body+='<article><div><b>'+a.name+'</b><span>'+a.realm.name+' · '+(canLight(s,a.i)?"Čočka je celá · dones oheň z ohniště ("+lanternLimit(a.id)+" s)":lightStatus(s,a.i))+'</span></div>'+
     (s.lit[a.i]?'<em>✓</em>':btn(goal===a.i?"Zrušit navigaci":"Navigovat","lightGo:"+a.i))+'</article>';
-   if(allLit(s))body+='<p><b>Všech osm majáků svítí k moři.</b> Pokračování příběhu přijde v další verzi.</p>';
+   if(s.done)body+='<p><b>Všech osm majáků svítí k moři.</b> Lodě nacházejí přístav a nad vesnicí svítí Severka.</p>'+btn("Přehrát finále","lightsEnding");
+   else if(allLit(s))body+='<p><b>Všech osm majáků svítí k moři.</b></p>';
   }
   page("Majáky",body+'</section>');
  }
  function go(i){goal=goal===i?-1:i;play();hud();msg(goal<0?"Navigace k majáku zrušena":"Sleduj šipku · "+towers[i].name)}
- function pointer(){return goal<0?null:towers[goal]}
+ function pointer(){return run?towers[run.i]:goal<0?null:canLight(p.lights,goal)?towers[goal].pit:towers[goal]}
+ function atPit(){return towers.find(a=>!p.lights.lit[a.i]&&near(a.pit,LANTERN.reach))}
  function at(){return towers.find(a=>near(a,TOWER.reach))}
+ function lightNow(a){
+  const time=run?t-run.t0:0;run=null;lantern.visible=false;
+  p.lights=lightUp(p.lights,a.i);if(goal===a.i)goal=-1;
+  reward(LIGHT_REWARD.light,LIGHT_REWARD.xpLight);burst({x:a.x,y:a.y+9,z:a.z},50);tone(392,.5,1175,"triangle");
+  save();msg(a.name+" svítí k moři · "+litCount(p.lights)+" / "+towers.length+(time?" · "+time.toFixed(1)+" s":""),5);
+  if(finaleDue(p.lights))finaleAt=t+3;
+ }
+ function take(a){
+  if(trials.run)return msg("Nejdřív dokonči časovku.",3);
+  run={i:a.i,t0:t,limit:lanternLimit(a.id)};goal=-1;tone(660,.2,990,"triangle");burst({x:a.pit.x,y:a.pit.y+.8,z:a.pit.z},16);
+  msg("Dones oheň k majáku · "+run.limit+" s · do vody s ním nesmíš",5);
+ }
  function nearbyAction(act){
   if(mode||free)return "";
+  const s=p.lights,pit=active()&&!run?atPit():null;
+  if(pit){
+   const can=canLight(s,pit.i);
+   if(act){if(can)take(pit);else msg("Oheň je k ničemu, dokud není čočka celá · "+lightStatus(s,pit.i),4)}
+   return can?"Vzít lucernu":"Ohniště";
+  }
   const a=at();
   if(!a)return "";
-  const s=p.lights,can=active()&&canLight(s,a.i);
+  const can=active()&&canLight(s,a.i);
   if(act){
    if(!p.crowned)msg("Světlo míří vzhůru. Na dveřích je zobákem vyryto: „Sklopte světla k vlnám.“",5);
-   else if(can){
-    p.lights=lightUp(s,a.i);if(goal===a.i)goal=-1;
-    reward(LIGHT_REWARD.light,LIGHT_REWARD.xpLight);burst({x:a.x,y:a.y+9,z:a.z},50);tone(392,.5,1175,"triangle");
-    save();msg(a.name+" svítí k moři · "+litCount(p.lights)+" / "+towers.length+(allLit(p.lights)?" · všechny majáky svítí!":""),5);
-   }
+   else if(can){goal=a.i;msg("Čočka je celá, chybí oheň · vezmi lucernu u ohniště (šipka)",5)}
    else if(s.lit[a.i])msg(a.name+" svítí k moři.",3);
    else msg(a.name+" · "+lightStatus(s,a.i)+(showsTreasures(p.town)?" · podívej se na mapu":""),4);
   }
-  return can?"Rozsvítit maják":"Maják";
+  return "Maják";
  }
- function hint(){const what=nearbyAction(false);if(what)hintBox.textContent="E • "+what}
+ function hint(){const what=nearbyAction(false);if(what)hintBox.textContent="E • "+what;
+  if(run){const a=towers[run.i];$("route").textContent="Lucerna · "+max(0,run.limit-(t-run.t0)).toFixed(1)+" s · maják "+Math.round(dist(P,a))+" m"}}
  function step(){
   if(!active())return;
   const s=p.lights;
   if(!s.told&&!cinema&&!tutorial.running){p.lights={...s,told:true};msg("Lampy majáků vyhasly · Pauza → Majáky",6);save();return}
-  if(goal>=0&&(s.lit[goal]||near(towers[goal],TOWER.reach)))goal=-1;
+  if(finaleAt&&t>finaleAt&&state==="play"&&!cinema){finaleAt=0;const next=finishLights(p.lights);if(next){p.lights=next;reward(LANTERN.finale,LANTERN.finaleXp);save();chronicle.harbour();return}}
+  if(!finaleAt&&finaleDue(s))finaleAt=t+3; // i pro hru, kde všech osm svítí už z 5.5.0
+  if(run){
+   const a=towers[run.i];
+   if(trials.run||s.lit[a.i])cancel();
+   else if(lanternWet(height(P.x,P.z),P.y,surf))cancel("Lucerna zhasla ve vodě · vrať se k ohništi");
+   else if(t-run.t0>run.limit)cancel("Lucerna dohořela · vrať se k ohništi");
+   else if(near(a,TOWER.reach))lightNow(a);
+  }
+  if(goal>=0&&(s.lit[goal]||(!canLight(s,goal)&&near(towers[goal],TOWER.reach))))goal=-1;
   for(const a of towers){
    if(s.lit[a.i]||abs(P.x-a.realm.x)>130||abs(P.z-a.realm.z)>130)continue;
    a.shards.forEach((q,k)=>{
@@ -8300,9 +8362,18 @@ const lights=(()=>{
    const kind=s?beamOf(s,a.i,!!p.crowned&&!free):"up";
    a.kind=kind;a.lamp.material=kind==="dark"?dim:glow;
    if(on&&kind!=="dark"&&d<bestD){best=a;bestD=d}
+   const pd=Math.hypot(a.pit.x-eye.x,a.pit.z-eye.z);
+   a.pit.o.visible=on&&active()&&!s.lit[a.i]&&pd<100;
+   if(a.pit.o.visible){a.pit.flame.scale.y=.7+.14*sin(t*9+a.i);a.pit.flame.position.y=.3+a.pit.flame.scale.y/2}
    const show=on&&active()&&!s.lit[a.i]&&d<170;
    a.shards.forEach((q,k)=>{q.m.visible=q.ray.visible=show&&!hasShard(s,a.i,k);if(q.m.visible){q.m.position.y=q.y+.9+.14*sin(t*2.4+k*2);q.m.rotation.y=t*1.6+k}});
   }
+  lantern.visible=on&&!!run&&!first;
+  if(lantern.visible){const sc=player.scale.x;lantern.position.set(P.x+cos(yaw)*.8*sc,P.y+1.15*sc+.05*sin(t*8),P.z-sin(yaw)*.8*sc)}
+  const done=!!s?.done&&!free;
+  skyUniforms.polaris.value=done?1:0;
+  ship.visible=on&&done&&Math.hypot(dock.x-eye.x,dock.z-eye.z)<110;
+  if(ship.visible){ship.position.y=-.25+.08*sin(t*1.3);ship.rotation.z=.03*sin(t*1.1)}
   beam.visible=!!best&&night>.12;
   if(!beam.visible)return;
   beam.position.set(best.x,best.y+8.85,best.z);beamMat.opacity=.17*night;
@@ -8314,10 +8385,11 @@ const lights=(()=>{
    const lit=p.lights?.lit[a.i];
    g.fillStyle=!p.crowned||lit?"#fff3b0":"#8b93a3";g.strokeStyle="#392210";g.lineWidth=.7;
    g.beginPath();g.moveTo(a.x,a.z-3.2);g.lineTo(a.x+2,a.z+2.2);g.lineTo(a.x-2,a.z+2.2);g.closePath();g.fill();g.stroke();
+   if(active()&&!lit&&canLight(p.lights,a.i)){dot(a.pit,1.7,"#392210");dot(a.pit,1.2,"#ffb03a")}
    if(active()&&!lit&&showsTreasures(p.town))a.shards.forEach((q,k)=>{if(!hasShard(p.lights,a.i,k)){dot(q,1.5,"#392210");dot(q,1,"#bdf6ff")}});
   }
  }
- return {open,go,reset,nearbyAction,hint,step,draw,pointer,mapMarks,towers,active,get goal(){return goal}};
+ return {open,go,reset,cancel,nearbyAction,hint,step,draw,pointer,mapMarks,towers,active,dock,ship,get goal(){return goal},get run(){return run}};
 })();
 
 // 5.4.0: Výzvy – časovka na každém ostrově, medaile, denní výzva, těžší svět. Pravidla jsou v src/trials.js.
@@ -9440,7 +9512,7 @@ function openGuide() {
 const actions=new Map(Object.entries({
  extras:side.open,flag:side.flag,job:side.job,wear:side.equip,race:side.begin,
  trialGo:i=>trials.go(i),trialStart:i=>trials.begin(i),trialStop:()=>{trials.cancel("Časovka ukončena");play()},hardWorld:()=>trials.toggleHard(),
- lightsOpen:()=>lights.open(),lightGo:i=>lights.go(+i),
+ lightsOpen:()=>lights.open(),lightsEnding:()=>chronicle.harbour(),lightGo:i=>lights.go(+i),
  townOpen:()=>town.open(),townBuild:i=>town.buy(i),townGo:()=>town.go(),
  startPhoto,start,newAdventure,library,page,mute,atlas,openGuide,pause,play,home,travel,
  jukebox:()=>score.show(),song:i=>score.choose(i),switchSong:()=>score.toggle(),

@@ -129,3 +129,7 @@ Smysl: dát hře pokračování po korunovaci, které není další souboj, a uk
 
 Zásady: úlomky se sbírají bez boje a bez časového tlaku; nic z kapitoly není potřeba k původnímu příběhu ani
 k hvězdným zkouškám; odměnou je hlavně viditelná změna světa. Čísla jsou v `src/lights.js` (`REWARD`, `SITES`).
+
+**Lucerna a finále (od 5.5.1).** Maják rozsvítí až donesený oheň: lucerna od ohniště na druhém konci ostrova,
+na čas a bez vody. Je to záměrně opak časovek z 5.4.0, které končí surfem. Po osmém majáku přijde finále; trvalou
+odměnou je Severka na noční obloze a loď u domova, tedy to, co slíbil konec první kapitoly.

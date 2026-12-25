@@ -1,6 +1,30 @@
 # Změny
 
-## 5.5.0 – druhá kapitola „Sklopená světla“, 1. část: majáky a úlomky čoček (vývoj)
+## 5.5.1 – druhá kapitola „Sklopená světla“, 2. část: lucerna a finále (vývoj)
+V 5.5.0 stačilo s celou čočkou stisknout u majáku Akci a po osmém majáku se nestalo nic.
+
+**Změněno**
+- Maják se už nerozsvítí klávesou. S celou čočkou je potřeba donést oheň: na druhém konci ostrova je ohniště,
+  kde si opice vezme lucernu, a musí ji donést k majáku včas a suchou nohou. Ve vodě (i na surfu) lucerna zhasne,
+  po limitu dohoří; pak se jde znovu od ohniště. Maják s celou čočkou ukáže šipkou k ohništi.
+- Limit je 1,9násobek času testovacího robota (stejné pravidlo jako bronz u časovek): 22–30 s podle ostrova,
+  cesta měří zhruba 100–130 m. Cestování a časovka lucernu zruší.
+
+**Přidáno**
+- Finále: po osmém majáku scéna „Světla k vlnám“, 100 banánů, na noční obloze trvale svítí Severka (na severu)
+  a u domovského ostrova kotví loď. Finále jde přehrát ze stránky Majáky. Děda Banán na ně reaguje.
+- Ohniště je na mapě, jakmile je čočka celá.
+
+**Technicky**
+- `src/lights.js`: `PITS` (pevná místa ohnišť, vybrala je `planPit`), `LANTERN_PAR` (změřené časy robota),
+  `lanternWet`, `finaleDue`, `finish`. Uložená hra má navíc `lights.done`; finále bez osmi majáků se odmítne.
+- Hry z 5.5.0 se načtou beze změny: rozsvícené majáky zůstávají rozsvícené, a pokud už svítí všech osm, finále
+  se spustí samo.
+- Severka je jeden výraz ve stínovači oblohy, loď jeden model viditelný do 110 m až po finále.
+
+**Zatím chybí:** slíbená čepice do Šatníku za finále (odměnou jsou banány, Severka a loď).
+
+## 5.5.0 – druhá kapitola „Sklopená světla“, 1. část: majáky a úlomky čoček (nasazeno 25. 12. 2026)
 Příběh končil větou, že se světla majáků obrátí k moři. Majáky ale ve světě nestály a po korunovaci zbývaly jen
 hvězdné zkoušky. Kapitola to dohání na stávajících ostrovech, bez nových soubojů.
 

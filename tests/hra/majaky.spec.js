@@ -1,8 +1,8 @@
-// 5.5.0: druhá kapitola „Sklopená světla“ – majáky a úlomky čoček (src/lights.js).
+// 5.5.0 a 5.5.1: druhá kapitola „Sklopená světla“ – majáky, úlomky čoček, lucerna a finále (src/lights.js).
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { openGame, noErrors } from "../helpers.js";
-import { ISLES, SHARDS, SITES, REWARD, freshLights, readLights, hasShard, shardCount, canLight, litCount, allLit, takeShard, light, beamOf, lightStatus, survey, planSite, checkSite } from "../../src/lights.js";
+import { ISLES, SHARDS, SITES, REWARD, freshLights, readLights, hasShard, shardCount, canLight, litCount, allLit, takeShard, light, beamOf, lightStatus, survey, planSite, checkSite, PITS, LANTERN, LANTERN_PAR, lanternLimit, lanternWet, finaleDue, finish, planPit, pitPath } from "../../src/lights.js";
 
 test("pravidla: úlomky se sbírají jednou, maják jde rozsvítit jen se třemi, stav se čte bezpečně", () => {
   let s = freshLights();
@@ -110,7 +110,7 @@ test("ve hře: před korunovací svítí vzhůru a nic se nesbírá; po ní úlo
     out.fresh=JSON.stringify(p.lights);
     // před korunovací
     go(a.shards[0]);out.before=JSON.stringify(p.lights);out.shardHidden=!a.shards[0].m.visible;out.kindBefore=a.kind;
-    go(a,2.6);out.labelBefore=lights.nearbyAction(false);lights.nearbyAction(true);out.msgBefore=$("msg")?.textContent||"";out.stillFresh=JSON.stringify(p.lights);
+    go(a,2.6);out.labelBefore=lights.nearbyAction(false);lights.nearbyAction(true);out.msgBefore=$("toast").innerText;out.stillFresh=JSON.stringify(p.lights);
     // po korunovaci
     p.seals.fill(true);p.guardians.fill(true);p.crowned=true;P.set(0,height(0,17),17);for(let i=0;i<3;i++)tick(prev+16);
     out.told=p.lights.told;const b0=p.b;
@@ -118,8 +118,12 @@ test("ve hře: před korunovací svítí vzhůru a nic se nesbírá; po ní úlo
     go(a.shards[0]);out.one=p.lights.shards[2];out.b1=p.b-b0;out.shardGone=!a.shards[0].m.visible;
     go(a,2.6);out.labelPart=lights.nearbyAction(false);lights.nearbyAction(true);out.notLit=!p.lights.lit[2];
     go(a.shards[1]);go(a.shards[2]);out.all=p.lights.shards[2];out.b3=p.b-b0;
-    go(a,2.6);out.labelFull=lights.nearbyAction(false);lights.go(2);out.goal=lights.goal;play();interact();
-    out.lit=p.lights.lit[2];out.b4=p.b-b0;out.goalAfter=lights.goal;for(let i=0;i<3;i++)tick(prev+16);out.kindLit=a.kind;out.labelLit=lights.nearbyAction(false);
+    // 5.5.1: s celou čočkou maják ukáže k ohništi; oheň se nese v lucerně
+    go(a.pit);out.pitLabel=lights.nearbyAction(false);
+    go(a,2.6);out.labelFull=lights.nearbyAction(false);interact();out.stillDark=!p.lights.lit[2];out.goal=lights.goal;out.pointsToPit=lights.pointer()===a.pit;
+    go(a.pit);interact();for(let i=0;i<14;i++)tick(prev+16);out.carrying=!!lights.run;out.limit=lights.run.limit;out.route=$("route").textContent;out.pointsToTower=lights.pointer()===a;
+    go(a,2.6);
+    out.lit=p.lights.lit[2];out.b4=p.b-b0;out.goalAfter=lights.goal;out.runAfter=!!lights.run;for(let i=0;i<3;i++)tick(prev+16);out.kindLit=a.kind;out.labelLit=lights.nearbyAction(false);
     // stránka a tlačítko v pauze
     pause();out.pauseButton=!!document.querySelector('[data-action="lightsOpen"]');lights.open();out.page=$("extra").textContent;play();
     // uložení a načtení
@@ -145,9 +149,17 @@ test("ve hře: před korunovací svítí vzhůru a nic se nesbírá; po ní úlo
   expect(r.notLit, "s jedním úlomkem maják nerozsvítí").toBe(true);
   expect(r.all).toBe(7);
   expect(r.b3).toBe(REWARD.shard * 3);
-  expect(r.labelFull).toBe("Rozsvítit maják");
+  expect(r.pitLabel).toBe("Vzít lucernu");
+  expect(r.labelFull).toBe("Maják");
+  expect(r.stillDark, "bez ohně maják nerozsvítí").toBe(true);
   expect(r.goal).toBe(2);
-  expect(r.lit, "klávesa Akce maják rozsvítí").toBe(true);
+  expect(r.pointsToPit, "šipka vede k ohništi").toBe(true);
+  expect(r.carrying).toBe(true);
+  expect(r.limit).toBe(lanternLimit(3));
+  expect(r.route).toContain("Lucerna");
+  expect(r.pointsToTower, "s lucernou šipka vede k majáku").toBe(true);
+  expect(r.lit, "donesená lucerna maják rozsvítí").toBe(true);
+  expect(r.runAfter).toBe(false);
   expect(r.b4).toBe(REWARD.shard * 3 + REWARD.light);
   expect(r.goalAfter).toBe(-1);
   expect(r.kindLit).toBe("sea");
@@ -162,7 +174,7 @@ test("ve hře: před korunovací svítí vzhůru a nic se nesbírá; po ní úlo
   noErrors(errors);
 });
 
-test("robot dojde od přistání ke všem úlomkům a rozsvítí všech osm majáků", async ({ page }) => {
+test("robot dojde od přistání ke všem úlomkům, donese lucernu a rozsvítí všech osm majáků", async ({ page }) => {
   test.setTimeout(600000);
   const { ev, errors } = await openGame(page);
   await ev("()=>{localStorage.setItem('opiceVycvik','1');" + readFileSync(new URL("../bot-majaky.js", import.meta.url), "utf8") + ";start(0);renderer.render=()=>{};immortal=true;p.seals.fill(true);p.guardians.fill(true);p.crowned=true;p.lights.told=true}");
@@ -170,10 +182,87 @@ test("robot dojde od přistání ke všem úlomkům a rozsvítí všech osm maj�
     const r = await ev(`()=>lightBot(${id})`);
     console.log("maják " + id + ": " + JSON.stringify(r));
     r.shards.forEach((q, k) => expect(q.ok, "ostrov " + id + ", úlomek " + (k + 1) + ": " + JSON.stringify(q)).toBe(true));
-    expect(r.tower.ok, "ostrov " + id + ", cesta k majáku: " + JSON.stringify(r.tower)).toBe(true);
+    expect(r.label, "ostrov " + id + ": ohniště nabízí lucernu").toBe("Vzít lucernu");
+    expect(r.tower.ok, "ostrov " + id + ", lucerna k majáku: " + JSON.stringify(r.tower)).toBe(true);
+    expect(r.limit).toBe(lanternLimit(id));
+    expect(Math.abs(r.tower.time - LANTERN_PAR[id]) / LANTERN_PAR[id], "ostrov " + id + ": uložený čas lucerny odpovídá měření (" + r.tower.time + " s)").toBeLessThan(0.1);
     expect(r.lit, "ostrov " + id + ": maják svítí").toBe(true);
   }
   expect(await ev("()=>p.lights.lit.every(Boolean)&&p.lights.shards.every(v=>v===7)")).toBe(true);
+  // finále: po chvíli se samo spustí, jednou
+  const f = JSON.parse(await ev(`()=>{const b=p.b;for(let i=0;i<260;i++)tick(prev+16.7);const out={done:p.lights.done,gain:p.b-b,card:$("saga")?.textContent||"",state};
+    chronicle.exit();P.set(lights.dock.x+6,0,lights.dock.z);const b2=p.b;for(let i=0;i<260;i++)tick(prev+16.7);out.again=p.b-b2;out.polaris=skyUniforms.polaris.value;out.ship=lights.ship.visible;
+    out.dockDeep=+height(lights.dock.x,lights.dock.z).toFixed(1);pause();lights.open();out.page=$("extra").textContent;out.replay=!!document.querySelector('[data-action="lightsEnding"]');
+    const raw=snapshot();out.saved=parseSave(raw).lights.done;const bad=JSON.parse(raw);bad.lights.lit[0]=false;bad.lights.shards[0]=3;try{parseSave(JSON.stringify(bad));out.cheat="prošlo"}catch{out.cheat="odmítnuto"}
+    return JSON.stringify(out)}`));
+  expect(f.done, "finále proběhlo").toBe(true);
+  expect(f.gain).toBe(LANTERN.finale);
+  expect(f.card).toContain("Severka");
+  expect(f.again, "finále se neopakuje").toBe(0);
+  expect(f.polaris, "Severka svítí").toBe(1);
+  expect(f.ship, "loď kotví u domova").toBe(true);
+  expect(f.dockDeep, "loď stojí ve vodě").toBeLessThan(-0.4);
+  expect(f.page).toContain("Severka");
+  expect(f.replay).toBe(true);
+  expect(f.saved).toBe(true);
+  expect(f.cheat, "finále bez osmi majáků se odmítne").toBe("odmítnuto");
   expect(SITES[8].shards.length).toBe(SHARDS);
+  noErrors(errors);
+});
+
+test("lucerna: zhasne ve vodě, dohoří po limitu, při cestování zmizí; bez celé čočky ji ohniště nedá", async ({ page }) => {
+  expect(lanternWet(-1, 0.2, false)).toBe(true);
+  expect(lanternWet(3, 3, false)).toBe(false);
+  expect(lanternWet(3, 3, true), "surf lucernu zhasne").toBe(true);
+  expect(lanternWet(-1, 2.5, false), "skok nad vodou ne").toBe(false);
+  let s = freshLights();
+  expect(finaleDue(s)).toBe(false);
+  s = { ...s, shards: Array(8).fill(7), lit: Array(8).fill(true) };
+  expect(finaleDue(s)).toBe(true);
+  expect(finish(s).done).toBe(true);
+  expect(finish(finish(s)), "finále jen jednou").toBeNull();
+  expect(Object.keys(PITS).length).toBe(8);
+  for (const id of ISLES) { expect(LANTERN_PAR[id], "změřený čas pro ostrov " + id).toBeGreaterThan(4); expect(lanternLimit(id)).toBe(Math.ceil(LANTERN_PAR[id] * LANTERN.factor)); }
+  // hledání ohniště na umělém ostrově
+  const world = { height: (x, z) => 6 - Math.hypot(x, z) * 0.12, blocked: (x, z, r) => Math.hypot(x - 10, z) < 6 + r };
+  const site = planSite({ x: 0, z: 30 }, world), pit = planPit(site, world);
+  expect(pit).not.toBeNull();
+  expect(pit.path.length).toBeGreaterThan(40);
+  expect(pitPath(pit.pit, site.tower, world).length).toBe(pit.path.length);
+
+  const { ev, errors } = await openGame(page);
+  const r = JSON.parse(await ev(`()=>{localStorage.setItem('opiceVycvik','1');start(0);renderer.render=()=>{};immortal=true;p.seals.fill(true);p.guardians.fill(true);p.crowned=true;p.lights.told=true;
+    const out={},a=lights.towers[0],go=(x,z,n=4)=>{P.set(x,Math.max(height(x,z),0),z);vy=0;ground=true;nearby();for(let i=0;i<n;i++)tick(prev+16)};
+    out.pits=lights.towers.map(a=>({id:a.id,y:+a.pit.y.toFixed(1),tower:+Math.hypot(a.pit.x-a.x,a.pit.z-a.z).toFixed(0),loot:+Math.min(...loot.map(q=>Math.hypot(q.x-a.pit.x,q.z-a.pit.z))).toFixed(1),
+      wall:solidWalls.some(w=>Math.abs(a.pit.x-w.x)<(w.rx||w.r)+1&&Math.abs(a.pit.z-w.z)<(w.rz||w.r)+1)}));
+    go(a.pit.x,a.pit.z);out.early=lights.nearbyAction(false);interact();out.earlyRun=!!lights.run;
+    p.lights.shards[0]=7;
+    go(a.pit.x,a.pit.z);interact();out.run1=!!lights.run;
+    // voda
+    let wx=a.pit.x,wz=a.pit.z;for(let d=5;d<140&&height(wx,wz)>-.6;d+=3){wx=a.pit.x+(a.realm.spawn.x-a.realm.x)/67*d;wz=a.pit.z+(a.realm.spawn.z-a.realm.z)/67*d}
+    out.waterH=+height(wx,wz).toFixed(1);go(wx,wz,6);out.afterWater=!!lights.run;out.msgWater=$("toast").innerText;
+    // limit
+    go(a.pit.x,a.pit.z);interact();out.run2=!!lights.run;const lim=lights.run.limit;for(let i=0;i<(lim+1)*60&&lights.run;i++)tick(prev+16.7);out.afterLimit=!!lights.run;out.msgLimit=$("toast").innerText;
+    // cestování
+    go(a.pit.x,a.pit.z);interact();out.run3=!!lights.run;travel(2);out.afterTravel=!!lights.run;out.lit=p.lights.lit[0];
+    return JSON.stringify(out)}`));
+  for (const q of r.pits) {
+    expect(q.y, "ohniště " + q.id + " je na souši").toBeGreaterThan(1.2);
+    expect(q.tower, "ohniště " + q.id + " je přes kus ostrova od majáku").toBeGreaterThan(80);
+    expect(q.loot, "ohniště " + q.id + " nezakrývá sbíranou věc").toBeGreaterThan(2.5);
+    expect(q.wall, "ohniště " + q.id + " není v překážce").toBe(false);
+  }
+  expect(r.early).toBe("Ohniště");
+  expect(r.earlyRun, "bez celé čočky lucernu nedostane").toBe(false);
+  expect(r.run1).toBe(true);
+  expect(r.waterH).toBeLessThan(-0.5);
+  expect(r.afterWater, "ve vodě lucerna zhasne").toBe(false);
+  expect(r.msgWater).toContain("zhasla ve vodě");
+  expect(r.run2).toBe(true);
+  expect(r.afterLimit, "po limitu lucerna dohoří").toBe(false);
+  expect(r.msgLimit).toContain("dohořela");
+  expect(r.run3).toBe(true);
+  expect(r.afterTravel, "cestování lucernu zruší").toBe(false);
+  expect(r.lit).toBe(false);
   noErrors(errors);
 });

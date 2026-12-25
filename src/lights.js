@@ -8,6 +8,15 @@ export const SHARDS = 3;
 export const REWARD = { shard: 5, light: 40, xpShard: 10, xpLight: 60 };
 export const TOWER = { radius: 1.7, height: 10.5, reach: 4.2 }; // kolize, výška lampy, dosah klávesy E
 export const SHARD_REACH = 1.9;
+// 5.5.1: oheň do majáku se nosí v lucerně od ohniště. limit = změřený čas robota × factor (stejně jako bronz u časovek).
+export const LANTERN = { factor: 1.9, reach: 2.6, finale: 100, finaleXp: 150 };
+// Ohniště [x, z] pro každý ostrov; vybrala je funkce planPit (25. 12. 2026), test hlídá schůdnost.
+export const PITS = {
+  1: [87, -204], 2: [181, -233], 3: [214, -73], 4: [282, 219], 5: [-37, 217], 6: [-215, 129], 7: [-194, -80], 8: [-204, -235],
+};
+// Změřený čas robota od ohniště k majáku (sekundy, běh, úroveň 0). Test hlídá, že odpovídá skutečnosti.
+export const LANTERN_PAR = { 1: 15.5, 2: 13.7, 3: 13.5, 4: 14.6, 5: 11.4, 6: 11.6, 7: 12.1, 8: 15.1 }; // změřeno 25. 12. 2026
+export const lanternLimit = (id) => Math.ceil((LANTERN_PAR[id] || 30) * LANTERN.factor);
 
 // Rozmístění: tower = [x, z] majáku, shards = tři místa úlomků. Vygenerováno funkcí planSite (25. 12. 2026)
 // a zapsáno napevno, aby se s úpravami světa neposouvalo. Test ověřuje schůdnost a volné místo.
@@ -28,7 +37,7 @@ export const LIGHT_NAMES = {
 };
 
 // ---- stav v uložené hře ----
-export const freshLights = () => ({ shards: Array(ISLES.length).fill(0), lit: Array(ISLES.length).fill(false), told: false });
+export const freshLights = () => ({ shards: Array(ISLES.length).fill(0), lit: Array(ISLES.length).fill(false), told: false, done: false });
 
 export function readLights(raw, crowned, bad = () => { throw Error("majáky"); }) {
   const s = freshLights();
@@ -40,7 +49,9 @@ export function readLights(raw, crowned, bad = () => { throw Error("majáky"); }
   if (raw.told !== undefined && typeof raw.told !== "boolean") bad("majáky");
   if (raw.lit.some((v, i) => v && raw.shards[i] !== full)) bad("světla"); // rozsvítit jde jen se všemi úlomky
   if (!crowned && (raw.shards.some(Boolean) || raw.lit.some(Boolean))) bad("majáky"); // kapitola začíná až po korunovaci
-  s.shards = raw.shards.slice(); s.lit = raw.lit.slice(); s.told = raw.told === true;
+  if (raw.done !== undefined && typeof raw.done !== "boolean") bad("majáky");
+  if (raw.done && !raw.lit.every(Boolean)) bad("finále"); // finále až po osmi majácích
+  s.shards = raw.shards.slice(); s.lit = raw.lit.slice(); s.told = raw.told === true; s.done = raw.done === true;
   return s;
 }
 
@@ -63,6 +74,13 @@ export function light(s, i) {
   const lit = s.lit.slice(); lit[i] = true;
   return { ...s, lit };
 }
+
+// Finále: smí se spustit jednou, až svítí všech osm.
+export const finaleDue = (s) => allLit(s) && !s.done;
+export const finish = (s) => (finaleDue(s) ? { ...s, done: true } : null);
+
+// Lucerna zhasne ve vodě: hráč surfuje, plave, nebo stojí pod hladinou.
+export const lanternWet = (groundHeight, y, surfing) => !!surfing || (groundHeight < -0.05 && y < 0.45);
 
 // Co maják právě dělá: "up" svítí vzhůru (před korunovací), "dark" vyhaslý, "sea" svítí k moři.
 export const beamOf = (s, i, crowned) => (!crowned ? "up" : s.lit[i] ? "sea" : "dark");
@@ -154,6 +172,40 @@ export function planSite(start, world, avoid = () => false, o = SITE) {
     picked.push(pick);
   }
   return { tower: [tower.x, tower.z], shards: picked.map((c) => [c.x, c.z]) };
+}
+
+// Ohniště se hledá ve větším okolí majáku, aby cesta s lucernou vedla přes kus ostrova.
+export const PIT_SITE = { ...SITE, half: 95 };
+
+// Navrhne ohniště: schůdné místo co nejblíž `walk` krokům chůze od majáku (na malém ostrově nejdál, kam to jde). Vrací { pit: [x, z], path } nebo null.
+// path vede od ohniště k majáku (pro testovacího robota).
+export function planPit(site, world, avoid = () => false, o = PIT_SITE, walk = 120) {
+  let from = null;
+  for (const [dx, dz] of [[3, 0], [-3, 0], [0, 3], [0, -3], [2, 2], [-2, 2], [2, -2], [-2, -2]]) {
+    const x = site.tower[0] + dx, z = site.tower[1] + dz;
+    if (world.height(x, z) > 0.75 && !world.blocked(x, z, 1.1)) { from = { x, z }; break; }
+  }
+  if (!from) return null;
+  const map = survey(from, world, o);
+  let pick = null, best = Infinity;
+  for (const c of map.cells) {
+    if (c.h < 1.3 || c.h > 10 || c.d < 45 || c.d > walk + 15 || world.blocked(c.x, c.z, 2) || avoid(c.x, c.z, 6)) continue;
+    if (site.shards.some(([x, z]) => Math.hypot(x - c.x, z - c.z) < 6)) continue;
+    const score = Math.abs(c.d - walk);
+    if (score < best) { best = score; pick = c; }
+  }
+  return pick && { pit: [pick.x, pick.z], path: map.path(pick.x, pick.z).reverse() };
+}
+
+// Cesta od ohniště k majáku pro hotové rozmístění (prázdné pole = nedosažitelné).
+export function pitPath(pit, tower, world, o = PIT_SITE) {
+  for (const [dx, dz] of [[3, 0], [-3, 0], [0, 3], [0, -3], [2, 2], [-2, 2], [2, -2], [-2, -2]]) {
+    const x = tower[0] + dx, z = tower[1] + dz;
+    if (!(world.height(x, z) > 0.75) || world.blocked(x, z, 1.1)) continue;
+    const path = survey({ x, z }, world, o).path(pit[0], pit[1]);
+    if (path.length) return path.reverse();
+  }
+  return [];
 }
 
 // Ověří hotové rozmístění: vše je na schůdné pevnině dosažitelné od místa přistání. Vrací seznam závad (prázdný = v pořádku).
