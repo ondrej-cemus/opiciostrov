@@ -173,6 +173,8 @@ Priorita: P0 = nejvyšší. Cílová verze podle ROADMAP.md.
 | P1 | 5.2.0: obtížnost soubojů se strážci (více sluncí, druhá fáze) nikdo nehrál; čísla jsou návrh. Zvlášť hvězdné zkoušky bez chyby s podpisem | NEOVĚŘENO – potřebuje člověka, nejlépe i dítě |
 | P1 | 5.3.0: ceny staveb a síla výhod jsou odhad, nikdo je nehrál. Hráč s dohranou hrou koupí vše naráz | NEOVĚŘENO – potřebuje člověka |
 | P2 | 5.3.0: staveniště je asi 55 m od místa startu, mimo náves; jinde na ostrově není volné místo pro čtyři parcely | známá mez |
+| P1 | 5.4.0: hranice medailí vychází z robota, ne z člověka; u dvou původních tratí jsou odhad. Těžší svět nikdo nehrál | NEOVĚŘENO – potřebuje člověka |
+| P2 | 5.4.0: denní výzva se řídí hodinami zařízení a dá se obejít jejich přestavením; nové tratě jsou jednodušší než ruční | známá mez |
 | P2 | Telefon u vody: zadrhávání změřené ve 4.7.0, po odlehčení vody ve 4.7.1 nezměřeno | NEOVĚŘENO |
 | P2 | Obtížnost souboje po 4.9.1 při skutečném hraní | NEOVĚŘENO |
 | P2 | `game.js` má ≈ 9 100 řádků a stovky sdílených proměnných | technický dluh |

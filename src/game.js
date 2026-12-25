@@ -1,5 +1,5 @@
 let backupURL=null;
-const GAME_VERSION="5.3.0";
+const GAME_VERSION="5.4.0";
 // Fixed coordinates keep the original village and its saved positions intact.
 const realms = [
   ["Opičí ostrov", 0, 0, 0x68b843, 0x39844a, "Domov, safari a Gorilí hora"],
@@ -128,6 +128,7 @@ function altitude(x, z) {
 import * as T from "three";
 import { createPostFx, clampPost } from "./postfx.js";
 import { BUILDINGS, BUILDER, freshTown, readTown, budget, levelOf, builtCount, totalLevels, nextLevel, missing, canBuild, build as buildTown, fistBoost, stoneBonus, healthBoost, bananaHeal, showsTreasures, guideOf, priceText, missingText, peckTarget, hoverSpot } from "./town.js";
+import { MEDALS, MEDAL_ICONS, medalFor, medalGain, timesFromPar, timesFromLimit, PAR, TRACK_NAMES, ROUTE, findTrack, dayKey, dailyFor, isNextDay, dailyReward, dailyProgress, HARD, freshRuns, readRuns } from "./trials.js";
 import { needFor, phaseOf, signFor, surgeFor, applySign, waveView, fadeHits, canEnter, SIGNS, SIGN_NAMES, SIGN_HINTS } from "./duel.js";
 import samplesUrl from "./assets/samples.mp3?url";
 import { offsets, notes } from "./music-notes.js";
@@ -2407,6 +2408,7 @@ function travel(i) {
   if (!free && !completed(a)) return;
   resetSmoothing();
   side.travelReset();
+  trials.cancel();
   arrive();fx.clear();let { x, z } = a.spawn;
   P.set(x, height(x, z) + 0.1, z);
   mode = "";
@@ -2519,7 +2521,7 @@ function atlas(i = p.destination) {
 }
 // 4.8.2: jeden zdroj cíle pro text navigace, šipku na minimapě i pás kompasu
 function navGoal() {
-  const s = town.pointer() || side.pointer(); // 5.3.0: navigace ke staviteli má přednost, dokud ji hráč nezruší
+  const s = trials.pointer() || town.pointer() || side.pointer(); // 5.3.0: navigace ke staviteli má přednost, dokud ji hráč nezruší
   return gate && !s ? gates[gate] : s || locate();
 }
 // 4.8.3: značka cíle přímo v obraze (kosočtverec se vzdáleností); volá se každý snímek po nastavení kamery
@@ -3273,7 +3275,7 @@ function oceanMaterial(){
   const h=meshHeight(((x+.5)/N-.5)*768,((y+.5)/N-.5)*768);
   map[y*N+x]=Math.round(255*clamp((h+5)/6,0,1));
  }
- const coast=new T.DataTexture(map,N,N,renderer.capabilities.isWebGL2?T.RedFormat:T.LuminanceFormat);
+ const coast=new T.DataTexture(map,N,N,T.RedFormat);
  coast.magFilter=coast.minFilter=T.LinearFilter;
  coast.needsUpdate=true;
  return new T.ShaderMaterial({
@@ -5866,6 +5868,7 @@ function start(i, intro = false) {
   chronicle.reset();
   side.reset();
   town.reset();
+  trials.reset();
   p.visited ??= [true];
   gate = 0;
   moveX = moveZ = grace = buffer = 0;
@@ -6100,6 +6103,7 @@ function finish(i) {
 function interact() {
   if(side.nearbyAction(true))return;
   if(town.nearbyAction(true))return;
+  if(trials.nearbyAction(true))return;
   if (chronicle.finalAction()) return;
   if (mode) {
     mode = "";
@@ -6318,7 +6322,7 @@ const combat=(()=>{
 function bite(a) {
   combat.hurt(a);
   if (immortal) return;
-  const hit = 12 + a.k * 2;
+  const hit = Math.round((12 + a.k * 2) * (p.runs?.hard ? HARD.biteBoost : 1)); // 5.4.0: těžší svět
   p.hp = max(0, p.hp - hit);
   mood.set("hurt", t);
   tone(105, 0.44, 34, "sawtooth");
@@ -6339,7 +6343,7 @@ function damage(a, n) {
   if(a.dead)return;
   // 4.9.1: každý třetí zásah v sérii je kritický (×1,5 a krátké omráčení)
   const critical=isCritical(nextSeries(fightCombo.state.count,fightCombo.state.last,t,HUD.comboWindow));
-  const amount=hitDamage(n*(gift(1)?1.3:1),critical),before=a.hp;
+  const amount=hitDamage(n*(gift(1)?1.3:1),critical)/(p.runs?.hard?HARD.toughness:1),before=a.hp; // 5.4.0: těžší svět
   a.hp=max(0,a.hp-amount);combat.hit(a,before,critical);
   burst(a.o.position, critical?14:5);
   a.fear = max(0.45, a.fear);a.windup=0;
@@ -6351,6 +6355,7 @@ function damage(a, n) {
     p.bag[1] += 4;
     p.bag[3]++;
     reward(8, 20);
+    if (p.runs?.hard) { reward(HARD.bonusBananas, HARD.bonusXp); msg("Těžší svět · +" + HARD.bonusBananas + " banány navíc", 2); }
     combat.win(a);
     action("win", 1.1);mood.set("joy",t);
   }
@@ -6950,6 +6955,7 @@ function physics(dt) {
   expeditionStep();
   side.step(dt);
   town.step(dt);
+  trials.step(dt);
   if (p.b >= 5) finish(0);
   if (p.q[3] === 1) {
     p.race -= dt;
@@ -7622,6 +7628,7 @@ function hud() {
                   : "";
   side.hint();
   town.hint();
+  trials.hint();
   if (
     hintBox.textContent &&
     (matchMedia("(pointer:coarse)").matches || lastGamepad.length)
@@ -7868,7 +7875,8 @@ const side=(()=>{
    const s=p.side;
    const link=(i,title,detail,done=false)=>'<article><div><b>'+title+'</b><span>'+detail+'</span></div>'+(done?'<em>✓</em>':btn(s.goal===i?"Sledovat ›":"Navigovat","flag:"+i))+'</article>';
    let body='<section id="extra"><p>Vyber cíl. Šipka nahoře tě k němu dovede.</p>'+btn(s.track>=0?"Ukončit časovku":"Sledovat hlavní příběh","flag:9")+'<h3>Opičí stezka</h3>';
-   routes.forEach((r,i)=>{body+=link(i,r.title,realms[r.id].name+" · "+r.limit+" s · "+(s.best[i]?"Rekord "+s.best[i].toFixed(1)+" s":"Zlatý banán (+25)"))});
+   routes.forEach((r,i)=>{body+=link(i,r.title,realms[r.id].name+" · "+r.limit+" s · "+(s.best[i]?"Rekord "+s.best[i].toFixed(1)+" s":"Zlatý banán (+25)")+trials.medalText(i))});
+   body+=trials.section();
    body+='<h3>Pomoc obyvatelům</h3>'+link(7,"Pošta přes moře",s.mail===1?"Doruč dopis Perle · "+Math.ceil(s.seconds)+" s":"Děda Banán · Opičí ostrov",s.mail===2)+link(8,"Ztracené objektivy","Tobi · Kvetoucí háj · "+[1,2,4].filter(i=>s.pieces&i).length+"/3",s.pearls===2);
    body+='<h3>Mapy pokladů · '+s.dug.filter(Boolean).length+'/5</h3>';
    digs.forEach(([id,,,hint],i)=>{body+=link(i+2,realms[id].name,hint,s.dug[i])});
@@ -7948,7 +7956,7 @@ const side=(()=>{
      tone(470+s.gate*80,.22,960);burst(P,9);s.gate++;
      if(s.gate===r.nodes.length){
        const time=max(.01,r.limit-s.left),firstWin=!s.best.some(Boolean);
-       s.best[s.track]=min(time,s.best[s.track]||Infinity);endRace();prizeEnd=t+2;reward(25,90);burst(P,36);save();
+       const done=s.track;s.best[s.track]=min(time,s.best[s.track]||Infinity);endRace();trials.finished(done,time);prizeEnd=t+2;reward(25,90);burst(P,36);save();
        msg("Cíl · "+time.toFixed(1)+" s · Zlatý banán (+25)"+(firstWin?" · čepice a delší skluz!":""),5);
      }
     }
@@ -8184,6 +8192,159 @@ const town=(()=>{
  return {open,buy,go,reset,mount,nearbyAction,hint,step,draw,pointer,mapMarks,builder,plots,bird,get model(){return model},get goal(){return goal}};
 })();
 
+// 5.4.0: Výzvy – časovka na každém ostrově, medaile, denní výzva, těžší svět. Pravidla jsou v src/trials.js.
+// Pořadí tratí: 0 a 1 jsou původní ruční (modul side), 2–8 nové podle ostrovů 1, 2, 3, 4, 6, 7, 8.
+const trials=(()=>{
+ const ISLES=[1,2,3,4,6,7,8];
+ // překážky se předem vyberou jen z okolí místa přistání, aby hledání při startu nezdržovalo
+ const worldNear=a=>{
+  const near=q=>abs(q.x-a.spawn.x)<80&&abs(q.z-a.spawn.z)<80,ws=solidWalls.filter(near),ts=trees.filter(near);
+  return {height,blocked:(x,z,r)=>{
+   for(const w of ws)if(abs(x-w.x)<(w.rx||w.r)+r&&abs(z-w.z)<(w.rz||w.r)+r)return true;
+   for(const q of ts)if(abs(x-q.x)<r+.7&&abs(z-q.z)<r+.7)return true;
+   return false}};
+ };
+ const ringMat=new T.MeshBasicMaterial({color:0x42ffdb}),surfMat=new T.MeshBasicMaterial({color:0xffe569}),postMark=new T.MeshBasicMaterial({color:0x42ffdb});
+ const tracks=[];
+ // místa, kde už klávesa E něco dělá: totem k nim nesmí být blíž než 6,5 m
+ const busy=[...side.spots,...side.treasures,...side.shells,...side.routes.map(r=>r.start),...npcs,town.builder,...town.plots,...realms.flatMap(a=>a.stones||[])];
+ ISLES.forEach((id,k)=>{
+  const a=realms[id],world=worldNear(a),blocked=world.blocked;
+  // start: nejbližší schůdné místo u přistání ostrova
+  let start=null;
+  for(let j=0;j<160&&!start;j++){const f=j*2.39,d=2.5+.35*Math.sqrt(j)*2,x=a.spawn.x+cos(f)*d,z=a.spawn.z+sin(f)*d;if(height(x,z)>.8&&!blocked(x,z,2.2)&&!loot.some(q=>hypot(q.x-x,q.z-z)<2)&&!busy.some(q=>q&&hypot(q.x-x,q.z-z)<6.5))start={x,z}}
+  // strmé ostrovy (stolové hory) potřebují povolit vyšší schod mezi sousedními metry
+  const found=start&&(findTrack(start,a,world)||findTrack(start,a,world,{...ROUTE,climb:1.2}));
+  if(!found)return; // ostrov bez schůdné trati (test hlídá, že se to nestane)
+  const gates=found.gates;
+  start.y=height(start.x,start.z);start.name=TRACK_NAMES[id];
+  const times=PAR[id]?timesFromPar(PAR[id]):{par:0,limit:99,silver:0,gold:0};
+  const o=group(scene,start.x,start.y,start.z);
+  for(let j=0;j<3;j++)mesh(o,rod,j===1?0x1c6f9a:0x8e4828,0,.31+.53*j,0,.36,.52,.36);
+  for(const s of [-1,1])box(o,0x42ffdb,s*.55,1.3,0,.77,.21,.23).rotation.z=s*.36;
+  packParts(o,"trialPost540");
+  const mark=put(o,new T.Mesh(newGem,postMark),0,2.5,0);mark.scale.set(.22,.38,.22);
+  const nodes=gates.map(([x,z,kind],j)=>{
+   const y=max(.27,height(x,z)),ring=put(scene,new T.Mesh(ringGeo,kind===4?surfMat:ringMat),x,y+1.75,z);
+   ring.scale.setScalar(1.76);ring.visible=false;
+   return {x,y,z,kind,ring,name:(kind===4?"Surfuj":"Proběhni")+" "+(j+1)+"/"+gates.length};
+  });
+  tracks.push({id,index:tracks.length+2,slot:tracks.length,title:TRACK_NAMES[id],start,o,mark,nodes,gates,path:found.path,...times});
+ });
+ let run=null,goal=-1,medalToday=false;
+ const all=()=>[...side.routes.map((r,i)=>({title:r.title,index:i,...timesFromLimit(r.limit)})),...tracks];
+ const today=()=>dayKey(new Date());
+ const challenge=()=>dailyFor(p.runs.day,all().map(a=>a.title));
+ function counter(c){return c.type==="beasts"?p.kills:c.type==="bananas"?p.b:0}
+ function rollDay(){
+  const r=p.runs,key=today();
+  if(r.day===key)return;
+  // nový den: řada pokračuje jen po splnění včerejší výzvy
+  if(!(r.done&&isNextDay(r.day,key))&&!(r.lastDone&&isNextDay(r.lastDone,key)))r.streak=0;
+  r.day=key;r.done=false;medalToday=false;r.base=counter(dailyFor(key,all().map(a=>a.title)));
+ }
+ function reset(){p.runs??=freshRuns();run=null;goal=-1;medalToday=false;for(const a of tracks)for(const n of a.nodes)n.ring.visible=false;rollDay()}
+ function cancel(text){if(!run)return;for(const n of run.track.nodes)n.ring.visible=false;run=null;if(text)msg(text,2)}
+ function award(index,time,track){
+  const r=p.runs,got=medalFor(time,track),had=r.medals[index]||0;
+  if(got>had){const gain=medalGain(had,got);r.medals[index]=got;reward(gain,gain);return got}
+  return 0;
+ }
+ // dojetí původní ruční trati (volá modul side)
+ function finished(index,time){
+  const track=all()[index],got=award(index,time,track);
+  if(medalFor(time,track)>0&&challenge().type==="medal"&&challenge().track===index)medalToday=true;
+  if(got)msg(MEDAL_ICONS[got]+" "+MEDALS[got]+" · "+track.title,4);
+  save();
+ }
+ function begin(k){
+  const a=tracks[k];
+  if(!a||run||p.side.track>=0||dist(P,a.start)>3.8)return;
+  run={track:a,gate:0,left:a.limit};goal=-1;autoRun=false;moveX=moveZ=0;
+  play();film(a.title);hud();tone(523,.2,784);
+ }
+ function near(a,r=2.8){return dist(P,a)<r&&abs(P.y-a.y)<3.4}
+ function nearbyAction(act){
+  if(mode||run||p.side.track>=0)return "";
+  for(const a of tracks)if(near(a.start)){
+   if(act){
+    const m=p.runs.medals[a.index]||0,best=p.runs.best[a.slot];
+    page(a.title,"<p>"+realms[a.id].name+" · limit "+a.limit+" s · "+a.nodes.length+" bran</p><p>Proběhni tyrkysovými branami. Poslední, žlutou bránu projeď na surfu.</p>"+
+     "<p>🥉 dojeď v limitu · 🥈 do "+a.silver.toFixed(1)+" s · 🥇 do "+a.gold.toFixed(1)+" s</p>"+
+     (best?"<p>Rekord "+best.toFixed(1)+" s"+(m?" · "+MEDAL_ICONS[m]+" "+MEDALS[m]:"")+"</p>":"")+btn("Spustit časovku","trialStart:"+a.slot));
+   }
+   return "Časovka · "+a.title;
+  }
+  return "";
+ }
+ function hint(){
+  const what=nearbyAction(false);
+  if(what)hintBox.textContent="E • "+what;
+  if(run)$("route").textContent="Časovka · "+run.left.toFixed(1)+" s · brána "+(run.gate+1)+"/"+run.track.nodes.length;
+ }
+ function step(dt){
+  rollDay();
+  // denní výzva
+  const r=p.runs,c=challenge();
+  if(!r.done){
+   const now=c.type==="medal"?(medalToday?1:0):counter(c);
+   if(dailyProgress(c,c.type==="medal"?0:r.base,now)>=c.target){
+    r.done=true;r.streak=(r.lastDone&&isNextDay(r.lastDone,r.day)?r.streak:0)+1;r.lastDone=r.day;
+    const gain=dailyReward(r.streak);reward(gain,gain);r.base=counter(c);
+    msg("Denní výzva splněna · +"+gain+" banánů"+(r.streak>1?" · "+r.streak+". den v řadě":""),5);tone(660,.4,1320,"triangle");burst(P,30);save();
+   }
+  }
+  if(goal>=0&&near(tracks[goal].start,4))goal=-1;
+  if(!run)return;
+  const a=run.track,n=a.nodes[run.gate];
+  run.left=max(0,run.left-dt);
+  if(!run.left){cancel("Čas vypršel · vrať se k totemu");return}
+  if(dist(P,n)<ROUTE.reach&&(n.kind!==4||surf)){
+   tone(470+run.gate*80,.22,960);burst(P,9);run.gate++;
+   if(run.gate===a.nodes.length){
+    const time=max(.01,a.limit-run.left),slot=a.slot;
+    p.runs.best[slot]=min(time,p.runs.best[slot]||Infinity);
+    const got=award(a.index,time,a);
+    if(c.type==="medal"&&c.track===a.index)medalToday=true;
+    cancel();burst(P,36);
+    msg("Cíl · "+time.toFixed(1)+" s"+(got?" · "+MEDAL_ICONS[got]+" "+MEDALS[got]+" (+"+medalGain(0,got)+" banánů celkem)":" · "+(MEDALS[p.runs.medals[a.index]]||"")),5);save();
+   }
+  }
+ }
+ function draw(eye){
+  const active=state==="play";
+  for(const a of tracks){
+   a.o.visible=active&&dist(a.start,eye)<56;
+   if(a.o.visible){a.mark.position.y=2.5+.13*sin(t*4);a.mark.rotation.y=t*2}
+   for(let j=0;j<a.nodes.length;j++){
+    const n=a.nodes[j];n.ring.visible=active&&!!run&&run.track===a&&j>=run.gate&&j<=run.gate+1;
+    if(n.ring.visible){n.ring.scale.setScalar(j===run.gate?1.83+.066*sin(t*6):1.24);n.ring.rotation.y=Math.atan2(P.x-n.x,P.z-n.z)}
+   }
+  }
+ }
+ function pointer(){return run?run.track.nodes[run.gate]:goal>=0?tracks[goal].start:null}
+ function go(k){goal=goal===k?-1:k;play();hud();msg(goal>=0?"Sleduj šipku · "+tracks[k].title:"Navigace zrušena")}
+ function toggleHard(){if(!p.crowned)return;p.runs.hard=!p.runs.hard;save();side.open();msg(p.runs.hard?"Těžší svět zapnut":"Těžší svět vypnut",3)}
+ function medalText(index){const m=p.runs.medals[index]||0;return m?" · "+MEDAL_ICONS[m]+" "+MEDALS[m]:""}
+ // část stránky „Výzvy a odměny“
+ function section(){
+  const r=p.runs,c=challenge();
+  const now=c.type==="medal"?(medalToday||r.done?1:0):dailyProgress(c,r.base,counter(c));
+  let body='<h3>Denní výzva</h3><article><div><b>'+c.text+'</b><span>'+(r.done?"Splněno · zítra přijde další":"Postup "+now+" / "+c.target+" · odměna "+dailyReward((r.lastDone&&isNextDay(r.lastDone,r.day)?r.streak:0)+1)+" banánů")+
+   (r.streak?" · dní v řadě: "+r.streak:"")+'</span></div>'+(r.done?"<em>✓</em>":"")+'</article>';
+  body+='<h3>Časovky na ostrovech · medaile '+r.medals.filter(Boolean).length+' / '+all().length+'</h3>';
+  for(const a of tracks){
+   const best=r.best[a.slot],m=r.medals[a.index]||0;
+   body+='<article><div><b>'+a.title+'</b><span>'+realms[a.id].name+" · limit "+a.limit+" s · 🥇 do "+a.gold.toFixed(1)+" s"+(best?" · rekord "+best.toFixed(1)+" s":"")+(m?" · "+MEDAL_ICONS[m]+" "+MEDALS[m]:"")+'</span></div>'+
+    btn(goal===a.slot?"Sledovat ›":"Navigovat","trialGo:"+a.slot)+'</article>';
+  }
+  if(run)body+=btn("Ukončit časovku","trialStop");
+  if(p.crowned)body+='<h3>Těžší svět</h3><article><div><b>'+(r.hard?"Zapnuto":"Vypnuto")+'</b><span>Šelmy vydrží o polovinu víc a koušou o polovinu silněji. Za každou poraženou jsou 4 banány navíc.</span></div>'+btn(r.hard?"Vypnout":"Zapnout","hardWorld")+'</article>';
+  return body;
+ }
+ return {reset,cancel,finished,begin,nearbyAction,hint,step,draw,pointer,go,toggleHard,medalText,section,tracks,all,challenge,get run(){return run},set medalToday(v){medalToday=v}};
+})();
+
 let sample = 0,
   frames = 0;
 let prev = performance.now(),
@@ -8374,6 +8535,7 @@ function frame(now) {
     weather(eye);
     side.draw(eye);
     town.draw(eye);
+    trials.draw(eye);
     renderSeq++;
     postFx.render(); // 5.1.0: při vypnutém zpracování obrazu kreslí přímo jako dřív
     restoreSmoothing();
@@ -8478,6 +8640,7 @@ function parseSave(raw) {
   chronicle.validate(data, s, bad, flags);
   side.validate(data,s,bad);
   s.town = readTown(data.town, s.b, bad); // 5.3.0
+  s.runs = readRuns(data.runs, bad); // 5.4.0
   if (data.timers !== undefined) {
     if (!Array.isArray(data.timers) || data.timers.length > 10000)
       bad("časovače");
@@ -9137,6 +9300,7 @@ function openGuide() {
 // Fixed action table. No code is interpreted from markup or save files.
 const actions=new Map(Object.entries({
  extras:side.open,flag:side.flag,job:side.job,wear:side.equip,race:side.begin,
+ trialGo:i=>trials.go(i),trialStart:i=>trials.begin(i),trialStop:()=>{trials.cancel("Časovka ukončena");play()},hardWorld:()=>trials.toggleHard(),
  townOpen:()=>town.open(),townBuild:i=>town.buy(i),townGo:()=>town.go(),
  startPhoto,start,newAdventure,library,page,mute,atlas,openGuide,pause,play,home,travel,
  jukebox:()=>score.show(),song:i=>score.choose(i),switchSong:()=>score.toggle(),

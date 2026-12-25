@@ -1,5 +1,29 @@
 # Změny
 
+## 5.4.0 – Výzvy (vývoj)
+Časovku měly jen dva ostrovy z devíti, bez medailí; denní výzva nebyla. Pravidla jsou v novém modulu `src/trials.js`.
+
+**Doplněno**
+- Sedm nových časovek, jedna na každém ostrově bez ruční trati (Sopka, Mrazivé štíty, Kvetoucí háj, Rudé kaňony,
+  Houbový les, Jantarové duny, Křišťálový hřbet). Dohromady 9 tratí. Každá má 5 bran na souši a závěr na surfu.
+  Trať hledá program po metrové mřížce (obchází překážky, hlídá sklon), start je u místa přistání.
+- Medaile bronz / stříbro / zlato na všech 9 tratích, jednorázově 10 / 20 / 40 banánů.
+  Nové tratě: limit = 1,9 × čas testovacího robota, stříbro 1,45 ×, zlato 1,2 ×.
+  Změřené časy robota (běh s výdrží, 1. úroveň): 18,7 · 20,7 · 16,8 · 19,4 · 17,2 · 25,5 · 19,7 s.
+- Denní výzva podle data (poraž 3 šelmy / nasbírej 40 banánů / získej medaili na určené trati), odměna 30 banánů
+  a +5 za každý další den v řadě (nejvýš 55).
+- Těžší svět po korunovaci (přepínač ve Výzvách): šelmy vydrží 1,5× víc, koušou 1,5× silněji, za poraženou +4 banány.
+- Stránka „Výzvy a odměny“: denní výzva, všechny tratě s medailemi a rekordy, navigace k totemu.
+
+**Změněno**
+- Původní dvě tratě dostávají medaile také; jejich hranice jsou podíl limitu (stříbro 85 %, zlato 72 %) – ODHAD,
+  robot je neumí projet (skok, klouzání).
+- Odstraněna mrtvá větev s `LuminanceFormat` (v Three.js 0.188 neexistuje; build na ni upozorňoval).
+
+**Proti návrhu**
+- Nových tratí je sedm, ne šest: ostrovů bez trati bylo sedm.
+- Denní výzva „kamínky“ vypuštěna: hra nemá počítadlo nasbíraných kamínků, jen stav batohu.
+
 ## 5.3.0 – Vesnice roste (vývoj)
 Banány dosud sloužily jen k evoluci a nikdy se neutrácely; materiál byl jen střelivo. Teď je za co stavět.
 Pravidla a ceny jsou v novém čistém modulu `src/town.js`.
