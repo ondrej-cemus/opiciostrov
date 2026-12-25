@@ -11,6 +11,10 @@ Měření z telefonu (Mali-G615, 5.4.3, souš): „klidnější stíny nepomohly
 - „Po čem snímky vypadávají“: podíl vypadlých snímků po snímku s přepisem ukazatelů (běží 10× za vteřinu),
   po snímku s překreslením stínů a po ostatních.
 
+**Opraveno**
+- Panel diagnostiky s přibývajícími řádky přerostl nízkou obrazovku a tlačítka „Kopírovat“ a „Zavřít“ vyjela mimo.
+  Text se teď posouvá uvnitř panelu (zachytil existující test).
+
 ## 5.4.3 – klidnější stíny proti cukání (vývoj)
 Měření z telefonu (Mali-G615, 5.4.2, otevřené moře, noc): 48 FPS, pomalých snímků 21–23 %, z toho „hra pomalá“
 1,3 % a „vypadlé“ 19–21 %; kód hry 6,3–6,9 ms. Dva snímky po sobě na stejném místě: 23 a 53 volání kreslení
