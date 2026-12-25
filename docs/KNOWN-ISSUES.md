@@ -192,4 +192,5 @@ Priorita: P0 = nejvyšší. Cílová verze podle ROADMAP.md.
 | P3 | 5.5.0: maják je vidět jen do 100 m (paprsek do 130 m), aby z domovské vesnice nepřidal volání kreslení; z větší dálky se neukáže | po měření na telefonu | K ROZHODNUTÍ |
 | P2 | 5.5.1: limit lucerny (22–30 s) vychází z robota, který zná nejkratší cestu; člověk ji hledá podle šipky. Jestli je limit příliš přísný nebo volný, nikdo nezkoušel | po hraní | NEOVĚŘENO |
 | P3 | 5.5.1: lucernu nezhasí zásah šelmy ani pád, jen voda a čas; běh je tedy hlavně o cestě | po hraní | K ROZHODNUTÍ |
-| P3 | 5.5.1: loď v přístavu je jednoduchý model bez kolize (dá se jí proplout) a finále nedává čepici do Šatníku, jak stálo v návrhu | později | PLÁNOVÁNO |
+| P3 | 5.5.1: loď v přístavu byla bez kolize a finále nedávalo čepici do Šatníku | 5.5.2 | OPRAVENO (OVĚŘENO testem) |
+| P1 | 5.5.2: úspornější přepis ukazatelů je oprava naslepo; příčina cukání na telefonu (Mali-G615) není potvrzená | po diagnostice z telefonu | NEOVĚŘENO |

@@ -47,5 +47,6 @@ a regresní test ke každé opravě. Do `main` (= nasazení) jen na pokyn.
 | 5.4.3 | Klidnější stíny – první páka regulátoru proti cukání, s vyhodnocením účinku | nasazeno |
 | 5.4.4 | Diagnostika: po čem snímky vypadávají a práce prohlížeče po snímku, hra beze změny | nasazeno |
 | 5.5.0 | Druhá kapitola „Sklopená světla“, 1. část: osm majáků a úlomky čoček | nasazeno |
-| 5.5.1 | Druhá kapitola, 2. část: běh s lucernou a finále | vývoj |
+| 5.5.1 | Druhá kapitola, 2. část: běh s lucernou a finále | nasazeno |
+| 5.5.2 | Čepice za finále, pevná loď, téma „Co dál“ v návodu, úspornější přepis ukazatelů | vývoj |
 | 5.0 | Živý svět – integrace a revize | plán |

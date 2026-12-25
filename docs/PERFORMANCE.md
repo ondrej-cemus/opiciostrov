@@ -170,3 +170,13 @@ Dvě hodnoty volání kreslení na stejném místě (23 a 53) odpovídají sním
 | Mali-G615 MC2, 433×814 | 5.4.3 | Mrazivé štíty, souš | 56,2 | 33,4 ms | 6,7 % | 42 / 73 tis. | Střední, ubráno 3/11 |
 
 5.4.3 na telefonu: klidnější stíny nepomohly (6 % → 8 %); hra pomalá 0 %, vypadlé 6,7–9 %; kód hry 6–6,8 ms.
+
+## 5.5.2 – zápisy ukazatelů do stránky (test, SwiftShader, 2 s stání)
+
+| Co | 5.5.1 | 5.5.2 |
+|---|---|---|
+| Přepis řádku pod kompasem | 20 | 0 |
+| Zápis popisku navigace | 20 | 0 |
+| Překreslení malé mapy | 20 | 10 |
+
+Je to počet zápisů, ne čas. Dopad na vypadlé snímky na skutečném telefonu je NEOVĚŘENO.
