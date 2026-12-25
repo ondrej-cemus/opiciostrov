@@ -12,8 +12,9 @@ Měření z telefonu (Mali-G615, 5.4.3, souš): „klidnější stíny nepomohly
   po snímku s překreslením stínů a po ostatních.
 
 **Opraveno**
-- Panel diagnostiky s přibývajícími řádky přerostl nízkou obrazovku a tlačítka „Kopírovat“ a „Zavřít“ vyjela mimo.
-  Text se teď posouvá uvnitř panelu (zachytil existující test).
+- Panel diagnostiky s přibývajícími řádky zakryl ovládání pod sebou (zachytil existující test: tlačítko v Nastavení
+  nešlo stisknout). Text panelu už nezachytává dotyky; na nízké obrazovce se ořízne, aby tlačítka panelu zůstala
+  vidět, a „Kopírovat“ dál zkopíruje celý text.
 
 ## 5.4.3 – klidnější stíny proti cukání (vývoj)
 Měření z telefonu (Mali-G615, 5.4.2, otevřené moře, noc): 48 FPS, pomalých snímků 21–23 %, z toho „hra pomalá“
