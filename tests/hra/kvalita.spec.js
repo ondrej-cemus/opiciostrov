@@ -140,7 +140,15 @@ test("4.7.1: cukání při dobrém průměru (měření z telefonu: 56 FPS, 5 % 
   // průměr 56 FPS je 93 % cíle – podle samotného průměru by se nedělo nic
   run(g, [[56, 10]]);
   expect(g.state.pressure, "bez pomalých snímků se nic neubírá").toBe(0);
-  // stejný průměr, ale 5 % pomalých snímků → každá dvě okna jeden krok, první je voda
+  // 5.4.3: stejný průměr, ale 5 % pomalých snímků → nejdřív klidnější stíny (stínová mapa 2× řidčeji), bez ubrání vzhledu
+  for (let i = 0; i < 2; i++) g.feed(56, 60, 0.05);
+  expect([g.state.calm, g.state.pressure]).toEqual([1, 0]);
+  expect(g.params()).toMatchObject({ shadowEvery: 6, water: 2, range: 130, resolution: 1 });
+  expect(g.state.lastChange).toBe("klidnější stíny 1/2");
+  // když to nepomůže, stíny se vrátí a teprve pak přijdou běžné kroky, první je voda
+  for (let i = 0; i < 2; i++) g.feed(56, 60, 0.05);
+  expect([g.state.calm, g.state.pressure, g.state.calmFailed]).toEqual([0, 0, true]);
+  expect(g.params().shadowEvery).toBe(3);
   for (let i = 0; i < 2; i++) g.feed(56, 60, 0.05);
   expect(g.state.pressure).toBe(1);
   expect(g.params()).toMatchObject({ water: 1, range: 130, resolution: 1 });
@@ -155,8 +163,8 @@ test("4.7.1: cukání při dobrém průměru (měření z telefonu: 56 FPS, 5 % 
   const q = createQuality({ mode: "auto", device: { gpu: "Mali-G615 MC2", mobile: true, memory: 8, cores: 8 } });
   expect(q.params.level).toBe("medium");
   // 5.4.2: prvních 6 s se ubírá (dřív se tu kontrolovalo až po 35 s, kdy už regulátor nově ví, že ubírání nepomáhá)
-  for (let i = 0; i < 360; i++) q.frame(i % 20 === 0 ? 1 / 30 : 1 / 60, true);
-  expect(q.params.pressure, "po 6 s takového běhu je ubráno").toBeGreaterThan(0);
+  for (let i = 0; i < 600; i++) q.frame(i % 20 === 0 ? 1 / 30 : 1 / 60, true);
+  expect(q.params.pressure, "po 10 s takového běhu je ubráno (prvních 6 s se zkoušely klidnější stíny)").toBeGreaterThan(0);
   expect(q.params.water).toBeLessThan(2);
 });
 
@@ -165,8 +173,9 @@ test("5.4.2: když ubírání cukání nepomůže, regulátor kroky vrátí a d�
   // telefon: průměr 56 FPS, 7 % vypadlých snímků, ať se ubere cokoli
   let peak = 0, windows = 0;
   while (g.state.futile === 0 && windows < 40) { g.feed(56, 60, 0.07); peak = Math.max(peak, g.state.pressure); windows++; }
-  expect(peak, "nejdřív zkusí tři kroky").toBe(3);
-  expect(windows, "vyhodnotí to do 12 s").toBe(8);
+  expect(peak, "zkusí tři kroky").toBe(3);
+  expect(windows, "vyhodnotí to do 18 s (6 s klidnější stíny, 12 s kroky)").toBe(12);
+  expect(g.state.calm, "ani klidnější stíny nezůstanou").toBe(0);
   expect(g.state.pressure, "kroky se vrátí").toBe(0);
   expect(g.state.lastChange).toBe("vráceno: ubírání cukání nepomohlo");
   expect(g.params()).toMatchObject({ water: 2, resolution: 1 });
@@ -191,5 +200,34 @@ test("5.4.2: když ubírání cukání nepomůže, regulátor kroky vrátí a d�
   const q = createQuality({ mode: "auto", device: { gpu: "Mali-G615 MC2", mobile: true, memory: 8, cores: 8 } });
   for (let i = 0; i < 1400; i++) q.frame(i % 14 === 0 ? 1 / 30 : 1 / 60, true);
   expect(q.params.pressure).toBe(0);
-  expect(q.describe()).toBe("Automaticky → Střední · cukání ponecháno: ubírání nepomohlo (1×)");
+  expect(q.describe()).toBe("Automaticky → Střední · klidnější stíny nepomohly (7 % → 7 %) · cukání ponecháno: ubírání nepomohlo (1×)");
+});
+
+test("5.4.3: proti cukání se nejdřív zkusí klidnější stíny; když pomohou, zůstanou a vzhled se neubírá", () => {
+  expect(params("medium", 0, 0).shadowEvery).toBe(3);
+  expect(params("medium", 0, 1)).toMatchObject({ shadowEvery: 6, shadowSize: 1024, water: 2, range: 130, calm: 1 });
+  expect(params("medium", 0, 2).shadowEvery).toBe(12);
+  expect(params("medium", 0, 9).shadowEvery, "nejvýš dva stupně").toBe(12);
+  expect(params("high", 8, 1).shadowEvery, "sčítá se s běžným krokem stínů").toBe(8);
+  // telefon: 20 % vypadlých snímků; se stíny 2× řidčeji 9 %, se 4× řidčeji 1 %
+  const g = createGovernor("medium"), share = [0.2, 0.09, 0.01];
+  for (let i = 0; i < 12; i++) g.feed(52, 60, share[g.state.calm]);
+  expect([g.state.calm, g.state.pressure, g.state.calmFailed]).toEqual([2, 0, false]);
+  expect(g.state.calmNote).toBe("klidnější stíny pomohly (20 % → 9 %)");
+  expect(g.params()).toMatchObject({ shadowEvery: 12, water: 2, range: 130, resolution: 1 });
+  // po minutě klidu zkusí stíny vrátit; cukání se vrátí → páka se znovu utáhne a příští pokus čeká dvakrát déle
+  for (let i = 0; i < 40; i++) g.feed(60, 60, share[g.state.calm]);
+  expect(g.state.calm).toBe(1);
+  for (let i = 0; i < 2; i++) g.feed(56, 60, share[g.state.calm]);
+  expect([g.state.calm, g.state.calmWait]).toEqual([2, 80]);
+  for (let i = 0; i < 79; i++) g.feed(60, 60, share[g.state.calm]);
+  expect(g.state.calm, "dřív než za 80 oken se nevrací").toBe(2);
+  // skutečně nízké FPS se řeší běžnými kroky i s klidnějšími stíny
+  for (let i = 0; i < 2; i++) g.feed(40, 60, 0);
+  expect(g.state.pressure).toBeGreaterThan(0);
+  // popis v diagnostice
+  const q = createQuality({ mode: "auto", device: { gpu: "Mali-G615 MC2", mobile: true, memory: 8, cores: 8 } });
+  for (let i = 0; i < 400; i++) q.frame(i % 5 === 0 && q.params.calm < 1 ? 1 / 30 : 1 / 60, true);
+  expect(q.params.calm).toBe(1);
+  expect(q.describe()).toBe("Automaticky → Střední · klidnější stíny 1/2");
 });

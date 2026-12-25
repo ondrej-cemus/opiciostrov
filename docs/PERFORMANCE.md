@@ -161,3 +161,8 @@ zmenšených krocích, úroveň 3 navíc dva průchody zastínění. Softwarové
 
 5.4.1 na telefonu: kód hry průměr 5,88 ms, P99 11,3 ms (AI + fyzika 0,9 · kreslení 2,2 · ukazatele 2,55 · panel 0,7);
 pomalé snímky: hra pomalá 0 %, vypadlé při včasné hře 7,7 %.
+| Mali-G615 MC2, 433×814 | 5.4.2 | otevřené moře, surf, noc | 48,6 | 50 ms | 20,7 % | 23 / 43 tis. | Střední, ubráno 4/11 |
+| Mali-G615 MC2, 433×814 | 5.4.2 | totéž o 2 s dřív | 47,9 | 50 ms | 22,7 % | 53 / 78 tis. | Střední, ubráno 3/11 |
+
+5.4.2 na telefonu: kód hry průměr 6,3–6,9 ms, P99 15,7 ms; hra pomalá 1,3 %, vypadlé 19,3–21,3 %.
+Dvě hodnoty volání kreslení na stejném místě (23 a 53) odpovídají snímku bez překreslení stínové mapy a s ním.
