@@ -3,11 +3,27 @@
 // Panel nic nemění na hře a když je zavřený, stojí jen zápis času snímku do kruhové paměti.
 
 const HISTORY = 300;
+
+// 5.4.1: Proč byl snímek pomalý? Snímek delší než `limit` ms se počítá jako „hra pomalá“, když kód hry
+// v předchozím snímku zabral víc než `share` obvyklého intervalu; jinak hra skončila včas a snímek
+// přesto vypadl (prohlížeč, skládání obrazu, grafická karta) – to ubíráním grafiky ve hře opravit nejde.
+// intervals[i] = čas mezi snímky, works[i] = čas kódu hry ve snímku, který tomu intervalu předcházel.
+export function slowCauses(intervals, works, limit = 25, share = 0.8) {
+  const n = Math.min(intervals.length, works.length);
+  if (!n) return { busy: 0, dropped: 0, usual: 0 };
+  const sorted = Array.from(intervals.slice(0, n)).sort((a, b) => a - b), usual = sorted[n >> 1];
+  let busy = 0, dropped = 0;
+  for (let i = 0; i < n; i++) if (intervals[i] > limit) { if (works[i] > usual * share) busy++; else dropped++; }
+  return { busy: busy / n, dropped: dropped / n, usual };
+}
 const SOFTWARE = /swiftshader|llvmpipe|softpipe|software rasterizer|microsoft basic render/i;
 
 export function createDiagnostics(renderer, readGame) {
   const frames = new Float64Array(HISTORY);
   const sorted = new Float64Array(HISTORY);
+  // 5.4.1: čas kódu hry na snímek a jeho části; before[i] = práce snímku, který předcházel intervalu frames[i]
+  const before = new Float64Array(HISTORY), work = new Float64Array(HISTORY);
+  let lastWork = 0, workCount = 0, workHead = 0, renderMs = 0, hudMs = 0, panelMs = 0;
   let count = 0,
     head = 0,
     stepsLast = 0,
@@ -53,6 +69,13 @@ export function createDiagnostics(renderer, readGame) {
     return count ? n / count : 0;
   }
 
+  function workStats() {
+    let sum = 0;
+    for (let i = 0; i < workCount; i++) { sum += work[i]; sorted[i] = work[i]; }
+    const view = sorted.subarray(0, workCount).sort();
+    return { mean: workCount ? sum / workCount : 0, p99: workCount ? view[Math.min(workCount - 1, Math.floor(0.99 * (workCount - 1) + 0.5))] : 0 };
+  }
+
   function stats() {
     let sum = 0;
     for (let i = 0; i < count; i++) sum += frames[i];
@@ -83,6 +106,11 @@ export function createDiagnostics(renderer, readGame) {
       misto: g.place ?? "",
       opice: g.hero ?? "",
       pomalychSnimkuProcent: +(100 * slowShare()).toFixed(1),
+      ...(() => {
+        const w = workStats(), c = slowCauses(frames.subarray(0, count), before.subarray(0, count));
+        return { kodHryMs: +w.mean.toFixed(2), kodHryP99Ms: +w.p99.toFixed(2), kresleniMs: +renderMs.toFixed(2), ukazateleMs: +hudMs.toFixed(2), panelMs: +panelMs.toFixed(2),
+          pomalaHraProcent: +(100 * c.busy).toFixed(1), vypadleProcent: +(100 * c.dropped).toFixed(1) };
+      })(),
       gpu: info.name,
       webgl: info.webgl,
       akcelerace: info.acceleration,
@@ -101,6 +129,8 @@ export function createDiagnostics(renderer, readGame) {
       "Rozlišení " + s.rozliseni + " · DPR hry " + s.dprHry + " (zařízení " + s.dprZarizeni + ", strop " + s.limitRozliseni + ")",
       "Grafika: " + s.kvalita,
       "Místo: " + s.misto + " · pomalých snímků (nad 25 ms) " + s.pomalychSnimkuProcent + " %",
+      "Kód hry na snímek: průměr " + s.kodHryMs + " ms · P99 " + s.kodHryP99Ms + " ms (AI + fyzika " + s.aiAFyzikaMs + " · kreslení " + s.kresleniMs + " · ukazatele " + s.ukazateleMs + " · tento panel " + s.panelMs + ")", // 5.4.1
+      "Pomalé snímky podle příčiny: hra pomalá " + s.pomalaHraProcent + " % · vypadlé, i když hra skončila včas " + s.vypadleProcent + " %",
       ...(s.opice ? ["Opice: " + s.opice] : []), // 5.0.1
       "GPU: " + s.gpu,
       s.webgl + " · hardwarová akcelerace: " + s.akcelerace,
@@ -111,7 +141,9 @@ export function createDiagnostics(renderer, readGame) {
   function paint(now) {
     if (!panel || panel.hidden || now - lastPaint < 250) return;
     lastPaint = now;
+    const start = performance.now();
     panel.querySelector("pre").textContent = text();
+    panelMs = performance.now() - start;
   }
 
   function build() {
@@ -147,8 +179,18 @@ export function createDiagnostics(renderer, readGame) {
     frameStart(ms) {
       if (!(ms > 0 && ms < 1000)) return;
       frames[head] = ms;
+      before[head] = lastWork;
       head = (head + 1) % HISTORY;
       count = Math.min(HISTORY, count + 1);
+    },
+    // 5.4.1: čas kódu hry v právě dokončeném snímku; kreslení = odeslání scény, ukazatele = přepis HUD (největší z poslední doby)
+    work(total, render, hud) {
+      lastWork = total;
+      work[workHead] = total;
+      workHead = (workHead + 1) % HISTORY;
+      workCount = Math.min(HISTORY, workCount + 1);
+      renderMs += (render - renderMs) * 0.1;
+      hudMs = Math.max(hud, hudMs * 0.98);
     },
     steps(n, ms) {
       stepsLast = n;

@@ -175,6 +175,7 @@ Priorita: P0 = nejvyšší. Cílová verze podle ROADMAP.md.
 | P2 | 5.3.0: staveniště je asi 55 m od místa startu, mimo náves; jinde na ostrově není volné místo pro čtyři parcely | známá mez |
 | P1 | 5.4.0: hranice medailí vychází z robota, ne z člověka; u dvou původních tratí jsou odhad. Těžší svět nikdo nehrál | NEOVĚŘENO – potřebuje člověka |
 | P2 | 5.4.0: denní výzva se řídí hodinami zařízení a dá se obejít jejich přestavením; nové tratě jsou jednodušší než ruční | známá mez |
+| P1 | Telefon (Mali-G615, 5.4.0): 4 % pomalých snímků i na otevřeném moři při 22 voláních kreslení – není to množství grafiky. Od 5.4.1 diagnostika měří čas kódu hry a příčinu pomalých snímků | NEOVĚŘENO – čeká se na měření z telefonu |
 | P2 | Telefon u vody: zadrhávání změřené ve 4.7.0, po odlehčení vody ve 4.7.1 nezměřeno | NEOVĚŘENO |
 | P2 | Obtížnost souboje po 4.9.1 při skutečném hraní | NEOVĚŘENO |
 | P2 | `game.js` má ≈ 9 100 řádků a stovky sdílených proměnných | technický dluh |

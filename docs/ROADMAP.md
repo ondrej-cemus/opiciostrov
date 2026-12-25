@@ -41,6 +41,7 @@ a regresní test ke každé opravě. Do `main` (= nasazení) jen na pokyn.
 | 5.1.0 | Studie grafiky – Three.js 0.188, zpracování obrazu za přepínačem `?obraz=`, výchozí vzhled beze změny | nasazeno |
 | 5.2.0 | Strážci – každý má podpis a druhou fázi (`src/duel.js`) | nasazeno |
 | 5.3.0 | Vesnice roste – stavby za banány a materiál, výhody, průvodce Pírko (`src/town.js`) | nasazeno |
-| 5.4.0 | Výzvy – časovka na každém ostrově, medaile, denní výzva, těžší svět (`src/trials.js`) | vývoj |
+| 5.4.0 | Výzvy – časovka na každém ostrově, medaile, denní výzva, těžší svět (`src/trials.js`) | nasazeno |
+| 5.4.1 | Měření záseků – čas kódu hry a příčiny pomalých snímků v diagnostice, hra beze změny | vývoj |
 | 5.5.0 | Druhá kapitola na stejných ostrovech | plánováno |
 | 5.0 | Živý svět – integrace a revize | plán |
