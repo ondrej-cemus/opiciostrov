@@ -1,5 +1,5 @@
 let backupURL=null;
-const GAME_VERSION="5.4.4";
+const GAME_VERSION="5.5.0";
 // Fixed coordinates keep the original village and its saved positions intact.
 const realms = [
   ["Opičí ostrov", 0, 0, 0x68b843, 0x39844a, "Domov, safari a Gorilí hora"],
@@ -129,6 +129,7 @@ import * as T from "three";
 import { createPostFx, clampPost } from "./postfx.js";
 import { BUILDINGS, BUILDER, freshTown, readTown, budget, levelOf, builtCount, totalLevels, nextLevel, missing, canBuild, build as buildTown, fistBoost, stoneBonus, healthBoost, bananaHeal, showsTreasures, guideOf, priceText, missingText, peckTarget, hoverSpot } from "./town.js";
 import { MEDALS, MEDAL_ICONS, medalFor, medalGain, timesFromPar, timesFromLimit, PAR, TRACK_NAMES, ROUTE, findTrack, dayKey, dailyFor, isNextDay, dailyReward, dailyProgress, HARD, freshRuns, readRuns } from "./trials.js";
+import { ISLES as LIGHT_ISLES, SHARDS, SITES, LIGHT_NAMES, TOWER, SHARD_REACH, REWARD as LIGHT_REWARD, freshLights, readLights, hasShard, shardCount, canLight, litCount, allLit, takeShard, light as lightUp, beamOf, lightStatus, beamYaw } from "./lights.js";
 import { needFor, phaseOf, signFor, surgeFor, applySign, waveView, fadeHits, canEnter, SIGNS, SIGN_NAMES, SIGN_HINTS } from "./duel.js";
 import samplesUrl from "./assets/samples.mp3?url";
 import { offsets, notes } from "./music-notes.js";
@@ -2521,7 +2522,7 @@ function atlas(i = p.destination) {
 }
 // 4.8.2: jeden zdroj cíle pro text navigace, šipku na minimapě i pás kompasu
 function navGoal() {
-  const s = trials.pointer() || town.pointer() || side.pointer(); // 5.3.0: navigace ke staviteli má přednost, dokud ji hráč nezruší
+  const s = trials.pointer() || lights.pointer() || town.pointer() || side.pointer(); // 5.3.0: navigace ke staviteli má přednost, dokud ji hráč nezruší
   return gate && !s ? gates[gate] : s || locate();
 }
 // 4.8.3: značka cíle přímo v obraze (kosočtverec se vzdáleností); volá se každý snímek po nastavení kamery
@@ -3142,6 +3143,8 @@ for(const a of walls){
 }
 // 5.3.0: parcely vesnice – na každé vždy něco stojí (staveniště nebo stavba), proto je překážka stálá
 for(const b of BUILDINGS)sideWalls.push({x:b.plot[0],z:b.plot[1],y:height(b.plot[0],b.plot[1])-1.5,h:5.5,r:1.75,town:b.id});
+// 5.5.0: majáky druhé kapitoly – pevná překážka na každém z osmi ostrovů
+for(const id of LIGHT_ISLES){const [x,z]=SITES[id].tower;sideWalls.push({x,z,y:height(x,z)-1.5,h:TOWER.height+2.5,r:TOWER.radius,light:id})}
 // 4.4.3: krajní hroty krystalů a věží kolidují stejně jako ostatní překážky
 // Hrot nesmí zavřít sbíraný předmět, bránu, místo přistání ani plošinu, po které se chodí.
 const sideSkipped=[];
@@ -4921,7 +4924,9 @@ const chronicle = (() => {
   function dialogue(i) {
     if (free || i !== 0) return talk[i];
     if (p.crowned)
-      return "Šero zase drží noční hlídku. Když zvládneš všech osm hvězdných zkoušek v deníku, tvá koruna zazáří jako moře.";
+      return p.lights&&!allLit(p.lights)
+        ? "Šero zase drží noční hlídku, jenže lampy majáků po letech vyhasly. Na každém ostrově leží tři úlomky čočky. Posbírej je a majáky rozsviť."
+        : "Šero zase drží noční hlídku. Když zvládneš všech osm hvězdných zkoušek v deníku, tvá koruna zazáří jako moře.";
     if (allies() >= 6)
       return "Kéž bychom si těch vzkazů na majácích všimli dřív. Až uvidíš Šera, řekni mu, že už víme, kam namířit světla.";
     if (allies() >= 2)
@@ -5872,6 +5877,7 @@ function start(i, intro = false) {
   chronicle.reset();
   side.reset();
   town.reset();
+  lights.reset();
   trials.reset();
   p.visited ??= [true];
   gate = 0;
@@ -5977,6 +5983,7 @@ function page(title, body = "") {
       '<button class="library" data-action="library">Uložené hry a zálohy</button></div><hr><div class="pauseGrid">' +
       btn("Výzvy a odměny","extras")+
       btn("Vesnice","townOpen")+
+      (p.crowned&&!free?btn("Majáky","lightsOpen"):"")+
       btn("Režim focení","startPhoto")+
       btn("Vzhled opice","outfit")+
       (free ? "" : btn("Deník výpravy", "chronicle.book")) +
@@ -6108,6 +6115,7 @@ function interact() {
   if(side.nearbyAction(true))return;
   if(town.nearbyAction(true))return;
   if(trials.nearbyAction(true))return;
+  if(lights.nearbyAction(true))return;
   if (chronicle.finalAction()) return;
   if (mode) {
     mode = "";
@@ -6959,6 +6967,7 @@ function physics(dt) {
   expeditionStep();
   side.step(dt);
   town.step(dt);
+  lights.step(dt);
   trials.step(dt);
   if (p.b >= 5) finish(0);
   if (p.q[3] === 1) {
@@ -7502,6 +7511,7 @@ function map(big = false) {
     dot(a.o.position, angry ? 1.55 : 1, "#ff5539");
   }
   for (let a of npcs) if (p.q[a.i] !== 2) { dot(a, 2.05, "#392210"); dot(a, 1.5, "#ffe32c"); }
+  lights.mapMarks(g, dot); // 5.5.0: majáky a (s rozhlednou) úlomky čoček
   town.mapMarks(g, dot); // 5.3.0: stavitel a (s rozhlednou) nevykopané poklady
   dot(P, 1.75, "white");
   g.translate(P.x, P.z);
@@ -7632,6 +7642,7 @@ function hud() {
                   : "";
   side.hint();
   town.hint();
+  lights.hint();
   trials.hint();
   if (
     hintBox.textContent &&
@@ -8196,6 +8207,119 @@ const town=(()=>{
  return {open,buy,go,reset,mount,nearbyAction,hint,step,draw,pointer,mapMarks,builder,plots,bird,get model(){return model},get goal(){return goal}};
 })();
 
+// 5.5.0: druhá kapitola „Sklopená světla“ – majáky a úlomky čoček. Pravidla a rozmístění jsou v src/lights.js.
+const lights=(()=>{
+ const STONE=0x8d8f94,WHITE=0xf1ede2,DARK=0x3b3d45,ROOF=0xc4472e;
+ const BANDS=[0xc4472e,0x3a8fd0,0xe07aa8,0xd0703a,0x22b8b0,0x8a55c8,0xe0a52e,0x6a6ad8]; // pruh podle ostrova
+ const glow=new T.MeshBasicMaterial({color:0xffe9a3}),dim=new T.MeshBasicMaterial({color:0x59616e});
+ const shardMat=new T.MeshBasicMaterial({color:0xbdf6ff});
+ const rayMat=new T.MeshBasicMaterial({color:0xbdf6ff,transparent:true,opacity:.3,blending:T.AdditiveBlending,depthWrite:false,fog:false});
+ const towers=LIGHT_ISLES.map((id,i)=>{
+  const [x,z]=SITES[id].tower,y=height(x,z),a=realms[id],o=group(scene,x,y-.3,z),band=BANDS[i];
+  mesh(o,rod,STONE,0,.5,0,1.65,1,1.65);
+  [[1.3,WHITE],[1.15,band],[1,WHITE]].forEach(([r,c],k)=>mesh(o,rod,c,0,2.2+2.4*k,0,r,2.4,r));
+  mesh(o,rod,STONE,0,8.3,0,1.5,.2,1.5);
+  for(let k=0;k<8;k++)mesh(o,rod,DARK,cos(k*PI/4)*1.42,8.75,sin(k*PI/4)*1.42,.04,.7,.04);
+  mesh(o,rod,DARK,0,9.1,0,1.46,.06,1.46);
+  for(let k=0;k<4;k++)mesh(o,rod,DARK,cos(k*PI/2+.8)*.72,9.15,sin(k*PI/2+.8)*.72,.06,1.5,.06);
+  mesh(o,cone,ROOF,0,10.4,0,1.15,1,1.15);mesh(o,sphere,DARK,0,11,0,.14,.14,.14);
+  mesh(o,cube,DARK,0,1.2,1.62,.8,1.6,.12);
+  packParts(o,"lightTower"+id);
+  for(const m of o.children)if(m.isMesh){m.castShadow=true;m.receiveShadow=true}
+  const lamp=put(o,new T.Mesh(rod,dim),0,9.15,0);lamp.scale.set(.6,1.3,.6);
+  const shards=SITES[id].shards.map(([sx,sz])=>{const sy=height(sx,sz),m=put(scene,new T.Mesh(newGem,shardMat),sx,sy+.9,sz);m.scale.set(.34,.52,.15);m.visible=false;
+   const ray=put(scene,new T.Mesh(rod,rayMat),sx,sy+3.4,sz);ray.scale.set(.07,5,.07);ray.visible=false; // sloupek světla, aby byl úlomek vidět z dálky
+   return {x:sx,y:sy,z:sz,m,ray}});
+  return {id,i,x,y,z,o,lamp,shards,name:LIGHT_NAMES[id],realm:a};
+ });
+ // jeden sdílený paprsek: kreslí se jen v noci u nejbližšího majáku
+ const beamGeo=new T.ConeGeometry(1,1,10,1,true);beamGeo.translate(0,-.5,0);beamGeo.rotateX(-PI/2);
+ const beamMat=new T.MeshBasicMaterial({color:0xfff0b0,transparent:true,opacity:0,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide,fog:false});
+ const beam=put(scene,new T.Mesh(beamGeo,beamMat),0,-99,0);beam.visible=false;beam.frustumCulled=false;beam.rotation.order="YXZ";
+ let goal=-1;
+ const active=()=>!free&&!!p?.crowned;
+ const near=(a,r)=>dist(P,a)<r&&abs(P.y-a.y)<4.5;
+ function reset(){p.lights??=freshLights();goal=-1}
+ function open(){
+  const s=p.lights;
+  let body='<section id="extra" class="town lights">';
+  if(!active())body+='<p>Osm majáků svítí vzhůru a přezáří hvězdy. Dokud se nevrátí koruna slunce, nikdo je nesklopí.</p>';
+  else{
+   body+='<p>Světla jste se Šerem obrátili k moři, jenže lampy po letech svícení vzhůru vyhasly. Na každém ostrově leží tři úlomky čočky. Posbírej je a maják rozsviť, ať lodě najdou přístav.</p>'+
+    '<p class="purse"><b>Svítí '+litCount(s)+' / '+towers.length+' majáků</b>'+(showsTreasures(p.town)?" · rozhledna ukazuje úlomky na mapě":" · rozhledna ve vesnici by úlomky ukázala na mapě")+'</p>';
+   for(const a of towers)body+='<article><div><b>'+a.name+'</b><span>'+a.realm.name+' · '+lightStatus(s,a.i)+'</span></div>'+
+    (s.lit[a.i]?'<em>✓</em>':btn(goal===a.i?"Zrušit navigaci":"Navigovat","lightGo:"+a.i))+'</article>';
+   if(allLit(s))body+='<p><b>Všech osm majáků svítí k moři.</b> Pokračování příběhu přijde v další verzi.</p>';
+  }
+  page("Majáky",body+'</section>');
+ }
+ function go(i){goal=goal===i?-1:i;play();hud();msg(goal<0?"Navigace k majáku zrušena":"Sleduj šipku · "+towers[i].name)}
+ function pointer(){return goal<0?null:towers[goal]}
+ function at(){return towers.find(a=>near(a,TOWER.reach))}
+ function nearbyAction(act){
+  if(mode||free)return "";
+  const a=at();
+  if(!a)return "";
+  const s=p.lights,can=active()&&canLight(s,a.i);
+  if(act){
+   if(!p.crowned)msg("Světlo míří vzhůru. Na dveřích je zobákem vyryto: „Sklopte světla k vlnám.“",5);
+   else if(can){
+    p.lights=lightUp(s,a.i);if(goal===a.i)goal=-1;
+    reward(LIGHT_REWARD.light,LIGHT_REWARD.xpLight);burst({x:a.x,y:a.y+9,z:a.z},50);tone(392,.5,1175,"triangle");
+    save();msg(a.name+" svítí k moři · "+litCount(p.lights)+" / "+towers.length+(allLit(p.lights)?" · všechny majáky svítí!":""),5);
+   }
+   else if(s.lit[a.i])msg(a.name+" svítí k moři.",3);
+   else msg(a.name+" · "+lightStatus(s,a.i)+(showsTreasures(p.town)?" · podívej se na mapu":""),4);
+  }
+  return can?"Rozsvítit maják":"Maják";
+ }
+ function hint(){const what=nearbyAction(false);if(what)hintBox.textContent="E • "+what}
+ function step(){
+  if(!active())return;
+  const s=p.lights;
+  if(!s.told&&!cinema&&!tutorial.running){p.lights={...s,told:true};msg("Lampy majáků vyhasly · Pauza → Majáky",6);save();return}
+  if(goal>=0&&(s.lit[goal]||near(towers[goal],TOWER.reach)))goal=-1;
+  for(const a of towers){
+   if(s.lit[a.i]||abs(P.x-a.realm.x)>130||abs(P.z-a.realm.z)>130)continue;
+   a.shards.forEach((q,k)=>{
+    if(hasShard(p.lights,a.i,k)||dist(P,q)>SHARD_REACH||abs(P.y-q.y)>3)return;
+    const next=takeShard(p.lights,a.i,k);if(!next)return;
+    p.lights=next;reward(LIGHT_REWARD.shard,LIGHT_REWARD.xpShard);burst({x:q.x,y:q.y+.9,z:q.z},22);toneAt(q,1320,.25,1980,"triangle");
+    const n=shardCount(next,a.i);save();
+    msg(n===SHARDS?"Čočka je celá · dones ji k majáku ("+a.name+")":"Úlomek čočky "+n+" / "+SHARDS+" · "+a.name,4);
+   });
+  }
+ }
+ function draw(eye){
+  const on=state==="play",s=p?.lights,night=skyUniforms.night.value;
+  // Věž se kreslí do 100 m: z domovské vesnice tak nepřidá žádné volání kreslení (rozpočet hlídají testy); paprsek o kus dál.
+  let best=null,bestD=130;
+  for(const a of towers){
+   const d=Math.hypot(a.x-eye.x,a.z-eye.z);
+   a.o.visible=on&&d<100;
+   const kind=s?beamOf(s,a.i,!!p.crowned&&!free):"up";
+   a.kind=kind;a.lamp.material=kind==="dark"?dim:glow;
+   if(on&&kind!=="dark"&&d<bestD){best=a;bestD=d}
+   const show=on&&active()&&!s.lit[a.i]&&d<170;
+   a.shards.forEach((q,k)=>{q.m.visible=q.ray.visible=show&&!hasShard(s,a.i,k);if(q.m.visible){q.m.position.y=q.y+.9+.14*sin(t*2.4+k*2);q.m.rotation.y=t*1.6+k}});
+  }
+  beam.visible=!!best&&night>.12;
+  if(!beam.visible)return;
+  beam.position.set(best.x,best.y+8.85,best.z);beamMat.opacity=.17*night;
+  if(best.kind==="up"){beam.rotation.set(-PI/2,0,0);beam.scale.set(7,7,70)}
+  else{beam.rotation.set(.1,beamYaw([best.x,best.z],best.realm,t,best.i),0);beam.scale.set(5,5,60)}
+ }
+ function mapMarks(g,dot){
+  for(const a of towers){
+   const lit=p.lights?.lit[a.i];
+   g.fillStyle=!p.crowned||lit?"#fff3b0":"#8b93a3";g.strokeStyle="#392210";g.lineWidth=.7;
+   g.beginPath();g.moveTo(a.x,a.z-3.2);g.lineTo(a.x+2,a.z+2.2);g.lineTo(a.x-2,a.z+2.2);g.closePath();g.fill();g.stroke();
+   if(active()&&!lit&&showsTreasures(p.town))a.shards.forEach((q,k)=>{if(!hasShard(p.lights,a.i,k)){dot(q,1.5,"#392210");dot(q,1,"#bdf6ff")}});
+  }
+ }
+ return {open,go,reset,nearbyAction,hint,step,draw,pointer,mapMarks,towers,active,get goal(){return goal}};
+})();
+
 // 5.4.0: Výzvy – časovka na každém ostrově, medaile, denní výzva, těžší svět. Pravidla jsou v src/trials.js.
 // Pořadí tratí: 0 a 1 jsou původní ruční (modul side), 2–8 nové podle ostrovů 1, 2, 3, 4, 6, 7, 8.
 const trials=(()=>{
@@ -8542,6 +8666,7 @@ function frame(now) {
     weather(eye);
     side.draw(eye);
     town.draw(eye);
+    lights.draw(eye);
     trials.draw(eye);
     renderSeq++;
     workShadow = sun.shadow.needsUpdate; // 5.4.4: v tomto snímku se překresluje stínová mapa
@@ -8654,6 +8779,7 @@ function parseSave(raw) {
   side.validate(data,s,bad);
   s.town = readTown(data.town, s.b, bad); // 5.3.0
   s.runs = readRuns(data.runs, bad); // 5.4.0
+  s.lights = readLights(data.lights, s.crowned, bad); // 5.5.0
   if (data.timers !== undefined) {
     if (!Array.isArray(data.timers) || data.timers.length > 10000)
       bad("časovače");
@@ -9314,6 +9440,7 @@ function openGuide() {
 const actions=new Map(Object.entries({
  extras:side.open,flag:side.flag,job:side.job,wear:side.equip,race:side.begin,
  trialGo:i=>trials.go(i),trialStart:i=>trials.begin(i),trialStop:()=>{trials.cancel("Časovka ukončena");play()},hardWorld:()=>trials.toggleHard(),
+ lightsOpen:()=>lights.open(),lightGo:i=>lights.go(+i),
  townOpen:()=>town.open(),townBuild:i=>town.buy(i),townGo:()=>town.go(),
  startPhoto,start,newAdventure,library,page,mute,atlas,openGuide,pause,play,home,travel,
  jukebox:()=>score.show(),song:i=>score.choose(i),switchSong:()=>score.toggle(),

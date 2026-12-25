@@ -185,3 +185,8 @@ Priorita: P0 = nejvyšší. Cílová verze podle ROADMAP.md.
 | P3 | Regulátor plynulosti cílí jen na 60 FPS | známé od 4.7.0 |
 | P3 | Tlačítka na dotyku jsou jen textová; rozmístění nejde upravit | PLÁNOVÁNO |
 | P2 | Testy: po testu dlouhého běhu (10 minut hry v rychlém sledu) trvá v CI zavření prohlížeče 30 s (lokálně 0,1 s) a sdílený prohlížeč po něm 4 minuty neotevřel další stránku. Test proto běží ve vlastním prohlížeči. Příčina NEZJIŠTĚNA; týká se testovacího prostředí, ve hře při běžném hraní nepozorováno | NEOVĚŘENO – sledovat |
+| P2 | 5.5.0: odměny za úlomky a majáky (5 a 40 banánů) i rozmístění úlomků jsou odhady; schůdnost ověřil robot, zábavnost nikdo | po hraní | NEOVĚŘENO |
+| P3 | 5.5.0: úlomky leží volně na zemi se sloupkem světla, nejsou schované; hledání může být příliš snadné nebo jednotvárné | po hraní | NEOVĚŘENO |
+| P3 | 5.5.0: cena majáků a paprsku na telefonu není změřená (navíc nejvýš 1 věž, 1 lampa, 1 paprsek a 6 dílů úlomků v záběru) | po měření na telefonu | NEOVĚŘENO |
+| P3 | 5.5.0: po rozsvícení všech osmi majáků zatím nic nenásleduje (finále je v plánu 5.5.1) | 5.5.1 | PLÁNOVÁNO |
+| P3 | 5.5.0: maják je vidět jen do 100 m (paprsek do 130 m), aby z domovské vesnice nepřidal volání kreslení; z větší dálky se neukáže | po měření na telefonu | K ROZHODNUTÍ |
