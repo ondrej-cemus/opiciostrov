@@ -188,5 +188,8 @@ Priorita: P0 = nejvyšší. Cílová verze podle ROADMAP.md.
 | P2 | 5.5.0: odměny za úlomky a majáky (5 a 40 banánů) i rozmístění úlomků jsou odhady; schůdnost ověřil robot, zábavnost nikdo | po hraní | NEOVĚŘENO |
 | P3 | 5.5.0: úlomky leží volně na zemi se sloupkem světla, nejsou schované; hledání může být příliš snadné nebo jednotvárné | po hraní | NEOVĚŘENO |
 | P3 | 5.5.0: cena majáků a paprsku na telefonu není změřená (navíc nejvýš 1 věž, 1 lampa, 1 paprsek a 6 dílů úlomků v záběru) | po měření na telefonu | NEOVĚŘENO |
-| P3 | 5.5.0: po rozsvícení všech osmi majáků zatím nic nenásleduje (finále je v plánu 5.5.1) | 5.5.1 | PLÁNOVÁNO |
+| P3 | 5.5.0: po rozsvícení všech osmi majáků nic nenásledovalo | 5.5.1 | OPRAVENO (OVĚŘENO testem) |
 | P3 | 5.5.0: maják je vidět jen do 100 m (paprsek do 130 m), aby z domovské vesnice nepřidal volání kreslení; z větší dálky se neukáže | po měření na telefonu | K ROZHODNUTÍ |
+| P2 | 5.5.1: limit lucerny (22–30 s) vychází z robota, který zná nejkratší cestu; člověk ji hledá podle šipky. Jestli je limit příliš přísný nebo volný, nikdo nezkoušel | po hraní | NEOVĚŘENO |
+| P3 | 5.5.1: lucernu nezhasí zásah šelmy ani pád, jen voda a čas; běh je tedy hlavně o cestě | po hraní | K ROZHODNUTÍ |
+| P3 | 5.5.1: loď v přístavu je jednoduchý model bez kolize (dá se jí proplout) a finále nedává čepici do Šatníku, jak stálo v návrhu | později | PLÁNOVÁNO |
