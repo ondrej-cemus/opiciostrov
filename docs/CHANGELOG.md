@@ -1,5 +1,18 @@
 # Změny
 
+## 5.4.1 – měření záseků (vývoj)
+Telefon (Mali-G615) má na otevřeném moři 4 % pomalých snímků i při 22 voláních kreslení. Množstvím grafiky to tedy
+není; z dosavadní diagnostiky nešlo poznat, kde zásek vzniká. Hra samotná se nemění.
+
+**Doplněno**
+- Diagnostika: čas kódu hry na snímek (průměr, P99) a jeho části – AI + fyzika, kreslení (odeslání scény),
+  ukazatele (přepis HUD) a samotný panel diagnostiky.
+- Diagnostika: pomalé snímky podle příčiny – „hra pomalá“ (kód hry před pomalým snímkem zabral přes 80 % obvyklého
+  intervalu) a „vypadlé, i když hra skončila včas“ (prohlížeč, skládání obrazu, grafická karta).
+
+**Opraveno**
+- Řádek „Opice“ psal při surfu a klouzání „režim chůze“.
+
 ## 5.4.0 – Výzvy (vývoj)
 Časovku měly jen dva ostrovy z devíti, bez medailí; denní výzva nebyla. Pravidla jsou v novém modulu `src/trials.js`.
 

@@ -1,5 +1,5 @@
 let backupURL=null;
-const GAME_VERSION="5.4.0";
+const GAME_VERSION="5.4.1";
 // Fixed coordinates keep the original village and its saved positions intact.
 const realms = [
   ["Opičí ostrov", 0, 0, 0x68b843, 0x39844a, "Domov, safari a Gorilí hora"],
@@ -226,7 +226,7 @@ function heroState() {
   return {
     visible: player.visible, inScene: player.parent === scene, drawn: heroDrawnAt === renderSeq,
     meshes, shown, view: surf ? "Surf" : glide ? "Kluzák" : views[view][0], arm: camLength, hideBelow: scale * 1.48,
-    above: P.y - height(P.x, P.z), mode: mode || (ride ? "na vozidle" : ""), scale, finite: !bad, bad,
+    above: P.y - height(P.x, P.z), mode: surf ? "surf" : glide ? "kluzák" : mode || (ride ? "na vozidle" : ""), scale, finite: !bad, bad, // 5.4.1: surf a kluzák už nejsou „chůze“
   };
 }
 document.body.prepend(renderer.domElement);
@@ -8422,6 +8422,7 @@ function frame(now) {
   if(hiddenTab)return;
   if(contextLost){prev=now;nextFrame();return}
   diagnostics.frameStart(now - prev);
+  const workStart = performance.now(); let workRender = 0, workHud = 0; // 5.4.1: čas kódu hry v tomto snímku
   // 4.7.0: regulátor grafiky měří skutečný čas snímku; jen když hra běží (ne nabídka, pauza, film, fotorežim)
   graphics.frame((now - prev) / 1000, state === "play" && !cinema && !photo && !chronicle.visible());
   if (qualityDirty) applyQuality();
@@ -8482,7 +8483,9 @@ function frame(now) {
       camera(false);
       waypointMark();
       if (!cinema&&t > ui) {
+        const hudStart = performance.now();
         hud();
+        workHud = performance.now() - hudStart;
         ui = t + 0.1;
       }
     }
@@ -8537,11 +8540,14 @@ function frame(now) {
     town.draw(eye);
     trials.draw(eye);
     renderSeq++;
+    const renderStart = performance.now();
     postFx.render(); // 5.1.0: při vypnutém zpracování obrazu kreslí přímo jako dřív
+    workRender = performance.now() - renderStart;
     restoreSmoothing();
     diagnostics.rendered();
   }
   chronicle.advance();
+  diagnostics.work(performance.now() - workStart, workRender, workHud);
   nextFrame();
 }
 $("load").hidden = true;
