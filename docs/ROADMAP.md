@@ -49,4 +49,5 @@ a regresní test ke každé opravě. Do `main` (= nasazení) jen na pokyn.
 | 5.5.0 | Druhá kapitola „Sklopená světla“, 1. část: osm majáků a úlomky čoček | nasazeno |
 | 5.5.1 | Druhá kapitola, 2. část: běh s lucernou a finále | nasazeno |
 | 5.5.2 | Čepice za finále, pevná loď, téma „Co dál“ v návodu, úspornější přepis ukazatelů | nasazeno, uzavřeno |
+| 5.5.3 | Zmizelá opice (samooprava pózy) a hra jako výřez po přiblížení stránky na iPhonu | vývoj |
 | 5.0 | Živý svět – integrace a revize | plán |
