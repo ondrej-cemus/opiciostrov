@@ -24,7 +24,8 @@ export default defineConfig(({ mode }) => {
     base: "./",
     // CNAME patří jen k webu na GitHub Pages, ne do offline souboru.
     publicDir: single ? false : "public",
-    plugins: [testHook(), ...(single ? [viteSingleFile()] : [])],
+    // Offline soubor nemá vedle sebe ikony ani manifest; odkazy na ně by jen hlásily chybu.
+    plugins: [testHook(), ...(single ? [viteSingleFile(), { name: "opice-bez-manifestu", transformIndexHtml: (html) => html.replace(/<link rel="(manifest|apple-touch-icon)"[^>]*>/g, "") }] : [])],
     // Stejná úroveň minifikace jako původní build 4.2.0 (esbuild bez přejmenování proměnných).
     esbuild: { minifyIdentifiers: false, legalComments: "inline" },
     server: { port: 5199, strictPort: true },

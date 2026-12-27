@@ -111,3 +111,12 @@ export function layoutSize(innerW, innerH, scale = 1) {
   const s = Number.isFinite(scale) && scale > 1.01 ? scale : 1;
   return { w: Math.max(1, Math.round(innerW * s)), h: Math.max(1, Math.round(innerH * s)), zoomed: s > 1 };
 }
+
+// 5.5.4: co udělat po stisku „Celá obrazovka“.
+// supported = prohlížeč umí celou obrazovku pro stránku (Android, počítač; iPhone ne),
+// active = stránka je právě přes celou obrazovku, standalone = hra běží z ikony na ploše.
+export function fullscreenPlan({ supported, active, standalone }) {
+  if (active) return "exit";
+  if (standalone) return "already";
+  return supported ? "enter" : "homescreen";
+}
