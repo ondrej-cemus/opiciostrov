@@ -1,5 +1,5 @@
 let backupURL=null;
-const GAME_VERSION="5.5.4";
+const GAME_VERSION="5.6.0";
 // Fixed coordinates keep the original village and its saved positions intact.
 const realms = [
   ["Opičí ostrov", 0, 0, 0x68b843, 0x39844a, "Domov, safari a Gorilí hora"],
@@ -129,7 +129,8 @@ import * as T from "three";
 import { createPostFx, clampPost } from "./postfx.js";
 import { BUILDINGS, BUILDER, freshTown, readTown, budget, levelOf, builtCount, totalLevels, nextLevel, missing, canBuild, build as buildTown, fistBoost, stoneBonus, healthBoost, bananaHeal, showsTreasures, guideOf, priceText, missingText, peckTarget, hoverSpot } from "./town.js";
 import { MEDALS, MEDAL_ICONS, medalFor, medalGain, timesFromPar, timesFromLimit, PAR, TRACK_NAMES, ROUTE, findTrack, dayKey, dailyFor, isNextDay, dailyReward, dailyProgress, HARD, freshRuns, readRuns } from "./trials.js";
-import { roarPlan, driveCurve } from "./roar.js";
+import { roarPlan, renderRoar } from "./roar.js";
+import { expand, formOf } from "./music-form.js";
 import { ISLES as LIGHT_ISLES, SHARDS, SITES, LIGHT_NAMES, TOWER, SHARD_REACH, REWARD as LIGHT_REWARD, freshLights, readLights, hasShard, shardCount, canLight, litCount, allLit, takeShard, light as lightUp, beamOf, lightStatus, beamYaw, LANTERN, PITS, lanternLimit, lanternWet, finaleDue, finish as finishLights } from "./lights.js";
 import { needFor, phaseOf, signFor, surgeFor, applySign, waveView, fadeHits, canEnter, SIGNS, SIGN_NAMES, SIGN_HINTS } from "./duel.js";
 import samplesUrl from "./assets/samples.mp3?url";
@@ -5174,31 +5175,23 @@ function tone(hz, len = 0.15, end = hz, type = "sine", vol = 0.05) {
   a.start();
   a.stop(now + len);
 }
-// 5.5.4: řev opice – vrstvený zvuk podle src/roar.js (dva rozladěné hlasy, spodní tón, drsnost, zkreslení, šum dechu)
-let roarNoise=null,roarCurve=null;
+// 5.6.0: řev opice – hotové vzorky z modelu hlasu (src/roar.js), spočítané jednou pro každou velikost opice
+const roarCache=new Map();
+function roarBuffer(level=l){
+  if(!audio)return null;
+  const key=level+"@"+audio.sampleRate;
+  if(!roarCache.has(key)){
+    const data=renderRoar(level,audio.sampleRate),buffer=audio.createBuffer(1,data.length,audio.sampleRate);
+    buffer.getChannelData(0).set(data);roarCache.set(key,buffer);
+  }
+  return roarCache.get(key);
+}
 function roarSound(level=l){
   if(!audio||silent||document.hidden)return null;
-  const q=roarPlan(level),now=audio.currentTime,end=now+q.len;
-  const mix=audio.createGain(),shape=audio.createWaveShaper(),throat=audio.createBiquadFilter(),amp=audio.createGain(),out=audio.createGain();
-  mix.gain.value=.5;shape.curve=roarCurve??=driveCurve(q.drive);
-  throat.type="lowpass";throat.Q.value=4;throat.frequency.setValueAtTime(q.throat[0],now);throat.frequency.exponentialRampToValueAtTime(q.throat[1],end);
-  amp.gain.setValueAtTime(.0001,now);amp.gain.linearRampToValueAtTime(1,now+q.attack);amp.gain.setValueAtTime(1,now+q.len*.45);amp.gain.exponentialRampToValueAtTime(.0001,end);
-  out.gain.value=q.vol;
-  const voices=[["sawtooth",1,1],["sawtooth",q.detune,1],["square",.5,q.sub]].map(([type,ratio,vol])=>{
-    const o=audio.createOscillator(),g=audio.createGain();o.type=type;g.gain.value=vol;
-    o.frequency.setValueAtTime(q.base*ratio,now);o.frequency.linearRampToValueAtTime(q.peak*ratio,now+q.rise);o.frequency.exponentialRampToValueAtTime(q.end*ratio,end);
-    o.connect(g).connect(mix);o.start(now);o.stop(end);return o});
-  // drsnost: pomalý oscilátor chvěje hlasitostí
-  const lfo=audio.createOscillator(),depth=audio.createGain();lfo.type="sawtooth";lfo.frequency.value=q.rough;depth.gain.value=q.roughDepth;
-  lfo.connect(depth).connect(amp.gain);lfo.start(now);lfo.stop(end);
-  mix.connect(shape).connect(throat).connect(amp).connect(out).connect(score.fx);
-  // dech: šum přes pásmový filtr
-  if(!roarNoise){const n=Math.ceil(audio.sampleRate*1.7);roarNoise=audio.createBuffer(1,n,audio.sampleRate);const d=roarNoise.getChannelData(0);let seed=9173;for(let i=0;i<n;i++){seed=(seed*1664525+1013904223)>>>0;d[i]=seed/2147483648-1}}
-  const src=audio.createBufferSource(),band=audio.createBiquadFilter(),ng=audio.createGain();src.buffer=roarNoise;
-  band.type="bandpass";band.Q.value=.8;band.frequency.setValueAtTime(q.breathBand[0],now);band.frequency.exponentialRampToValueAtTime(q.breathBand[1],end);
-  ng.gain.setValueAtTime(.0001,now);ng.gain.linearRampToValueAtTime(q.breath,now+q.attack*1.5);ng.gain.exponentialRampToValueAtTime(.0001,end);
-  src.connect(band).connect(ng).connect(amp);src.start(now);src.stop(end);
-  return {plan:q,voices:voices.length};
+  const src=audio.createBufferSource(),gain=audio.createGain(),plan=roarPlan(level);
+  src.buffer=roarBuffer(level);gain.gain.value=plan.vol;
+  src.connect(gain).connect(score.fx);src.start();
+  return {plan,seconds:src.buffer.duration};
 }
 // 5.0.0: zvuk s místem ve světě – hlasitost podle vzdálenosti od kamery a strana podle směru pohledu
 const soundAhead = new T.Vector3();
@@ -5225,6 +5218,7 @@ function unlock() {
   if(!audio){
    try{audio=new AudioContext()}catch{return}
    score.create();buildSea();
+   setTimeout(()=>{try{roarBuffer()}catch{}},1500); // řev se spočítá předem, ať první stisk nezdrží snímek
   }
   if(audio.state!=="running")audio.resume().catch(()=>{});
   score.sync();
@@ -5241,12 +5235,18 @@ function mute() {
 // serialize rapid requests and keep only the current cue and its fading tail.
 const score=(()=>{
  const cues=[["Za obzorem", "Hlavní téma", 96, 40.0], ["Stezka v korunách", "Průzkum ostrovů", 100, 38.4], ["Po hřebenech vln", "Surf a otevřené moře", 114, 33.68421875], ["Červená země", "Sopka, kaňony a duny", 93, 41.2903125], ["Pod souhvězdím palem", "Noc, ledovce a příběh", 72, 53.33334375], ["Rytmus strážců", "Souboj v aréně", 128, 30.0], ["Stín nad vesnicí", "Finále se Šerem", 138, 27.82609375], ["Slunce se vrací", "Vítězství a korunovace", 102, 18.82353125]];
+  // 5.6.0: ?hudba=puvodni přehraje skladby v původní podobě (jedna smyčka, bez stavby a rozšíření do stran)
+ const plainMusic=new URLSearchParams(location.search).get("hudba")==="puvodni";
+ const barsOf=id=>Math.round(cues[id][3]/(240/cues[id][2]));
+ const lengthOf=id=>cues[id][3]*(plainMusic?1:formOf(id,barsOf(id)).passes);
   // Rebuild one stereo cue at a time from the shared 32 kHz instrument bank.
  // Yield between batches so the game can keep processing input during a transition.
  let instruments=null;
  const deferMix=()=>globalThis.scheduler?.yield?.()??new Promise(ok=>{setTimeout(ok,1)});
  async function arrange(id){
-   const rate=32000,N=Math.round(cues[id][3]*rate),beat=60/cues[id][2];
+   const rate=32000,N1=Math.round(cues[id][3]*rate),beat=60/cues[id][2];
+   // 5.6.0: z not jedné smyčky se staví delší forma se ztišením a návratem a nástroje se rozloží do stran (src/music-form.js)
+   const form=expand(notes[id],id,N1,barsOf(id),plainMusic),N=form.length;
    if(!instruments){
      const response=await fetch(samplesUrl);
      if(!response.ok)throw Error("HTTP "+response.status);
@@ -5259,7 +5259,7 @@ const score=(()=>{
    const mix=audio.createBuffer(2,N,rate),L=mix.getChannelData(0),R=mix.getChannelData(1);
    const send=new Float32Array(N);
    let stamp=performance.now();
-   for(const [sample,ix,length,l,r,wet,semitone] of notes[id]){
+   for(const [sample,ix,length,l,r,wet,semitone] of form.notes){
      const base=offsets[sample],speed=2**(semitone/12);
      for(let k=0;k<length;k++){
        const f=k*speed,i=f|0,j=ix+k<N?ix+k:ix+k-N;
@@ -5272,15 +5272,16 @@ const score=(()=>{
      }
    }
    let energy=0;
+   const ref0=Math.round(form.ref[0]),ref1=Math.round(form.ref[1]);
    const e1=1312,e2=1824,d1=Math.round(beat*.75*rate),d2=Math.round(beat*1.5*rate);
    for(let j=0;j<N;j++){
      L[j]+=.33*send[j<e1?j+N-e1:j-e1]+.32*send[j<d1?j+N-d1:j-d1];
      R[j]+=.33*send[j<e2?j+N-e2:j-e2]+.32*send[j<d2?j+N-d2:j-d2];
-     energy+=L[j]*L[j]+R[j]*R[j];
+     if(j>=ref0&&j<ref1)energy+=L[j]*L[j]+R[j]*R[j]; // hlasitost se rovná podle plného úseku
      if((j&32767)===0&&performance.now()-stamp>3){await deferMix();stamp=performance.now()}
    }
    if(!(energy>0))throw Error("Prázdná stopa");
-   const gain=.155/Math.sqrt(energy/(2*N));
+   const gain=.155/Math.sqrt(energy/(2*(ref1-ref0)));
    for(let j=0;j<N;j++){
      const x=gain*L[j],y=gain*R[j];
      L[j]=.887*x/Math.sqrt(1+x*x);
@@ -5329,7 +5330,7 @@ const score=(()=>{
  function start(id,buffer){
    const now=audio.currentTime,src=audio.createBufferSource(),gain=audio.createGain();
    src.buffer=buffer;src.loop=true;
-   const duration=Math.min(buffer.duration,cues[id][3]);src.loopEnd=duration;
+   const duration=Math.min(buffer.duration,lengthOf(id));src.loopEnd=duration;
    const from=inPlayer()?pausedOffset%duration:positions[id]%duration;
    const next={id,src,gain,duration,start:now,from};
    const fade=inPlayer()?.22:id>=5?.31:.85;
@@ -5396,7 +5397,7 @@ const score=(()=>{
    selection=playing?.id??0;previewPaused=false;pausedOffset=0;
    page("Hudba ostrova",'<section id="collection"><header><div class="record" aria-hidden="true"></div><div><small>UKRADENÝ ÚSVIT</small><strong id="trackTitle"></strong><span id="trackScene"></span></div><button id="switchSong" data-action="switchSong"></button></header><div id="timeline"><div></div></div>'+
     slider("songVolume","Hudba",songVolume)+
-    '<div class="tracks">'+cues.map(([title,desc,,d],i)=>'<button data-action="song:'+i+'" title="'+desc+'"><span>'+String(i+1).padStart(2,"0")+'</span><strong>'+title+'</strong><time>'+Math.floor(Math.round(d)/60)+':'+String(Math.round(d)%60).padStart(2,"0")+'</time></button>').join("")+
+    '<div class="tracks">'+cues.map(([title,desc],i)=>[title,desc,lengthOf(i)]).map(([title,desc,d],i)=>'<button data-action="song:'+i+'" title="'+desc+'"><span>'+String(i+1).padStart(2,"0")+'</span><strong>'+title+'</strong><time>'+Math.floor(Math.round(d)/60)+':'+String(Math.round(d)%60).padStart(2,"0")+'</time></button>').join("")+
     '</div><p>Ve hře se hudba mění automaticky podle místa a dění.</p></section>');
    sync();paint();
  }
@@ -5429,8 +5430,8 @@ const score=(()=>{
    }
    if(!previewPaused)$("timeline").firstChild.style.transform="scaleX("+(playing?.id===selection?offset(playing)/playing.duration:0)+")";
  }
- return {create,sync,mix,sliders,setVolume,show,choose,toggle,
-  get fx(){return effects},get current(){return playing?.id??-1}};
+ return {create,sync,mix,sliders,setVolume,show,choose,toggle,arrange,lengthOf,barsOf,plain:plainMusic,
+  get fx(){return effects},get current(){return playing?.id??-1},get length(){return playing?.duration??0},get buffer(){return playing?.src.buffer??null}};
 })();
 
 let noiseBuffer;
@@ -5633,6 +5634,7 @@ function outfitPage() {
   outfitRefresh();
 }
 function evolve() {
+  setTimeout(()=>{try{roarBuffer()}catch{}},400); // nová velikost opice = nový řev
   let next = levels.filter((a) => p.b >= a).length - 1;
   if (next === l && player) return;
   if(player){scene.remove(player);if(player.diadem){player.head.remove(player.diadem);player.diadem=null}}
