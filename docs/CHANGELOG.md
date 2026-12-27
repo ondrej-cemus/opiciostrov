@@ -1,6 +1,31 @@
 # Změny
 
-## 5.5.2 – dluhy druhé kapitoly a úspornější ukazatele (vývoj)
+## 5.5.3 – zmizelá opice a hra jako výřez na iPhonu (vývoj)
+Hlášení z iPhonu (Safari, iOS 18.7, 402 × 714) 27. 12. 2026: opice zmizela, hra zabírala jen levý pruh obrazovky
+a ukazatele byly useknuté. Diagnostika 5.5.2 k tomu ukázala „hodnoty NEPLATNÉ (tělo)“.
+
+**Opraveno**
+- **Zmizelá opice.** Póza opice se vyhlazuje z předchozího snímku, takže jediné neplatné číslo v ní zůstalo
+  napořád a opice byla neviditelná až do nového načtení. Hra teď po každém snímku čísla pózy zkontroluje;
+  při neplatném vrátí model do klidové pózy a pokračuje. Opice se tak nejvýš na jeden snímek „narovná“.
+- **Hra jako výřez.** iPhone dovolí stránku přiblížit prsty i přes zákaz v hlavičce a v přiblíženém stavu hlásí
+  jen velikost výřezu; hra podle toho zmenšila herní plochu do rohu. Teď velikost počítá i s měřítkem přiblížení,
+  gesto přiblížení odmítá, stránku nejde posunout a po přiblížení požádá prohlížeč o návrat na měřítko 1.
+
+**Diagnostika**
+- Řádek „Opice“ nově říká, kolikrát hra pózu opravila a co bylo první neplatnou hodnotou (název, režim pohybu,
+  čas), např. „póza opravena 1× (poprvé: rychlost=NaN · chůze · čas 12.0 s)“.
+
+**Testy**
+- Test majáků závisel na datu: ve dnech s denní výzvou „Nasbírej 40 banánů“ přičetl 30 banánů navíc a spadl
+  (27. 12. 2026 i na nezměněné verzi 5.5.2). Test si teď denní výzvu označí za splněnou; hra se nemění.
+
+**Co nevím**
+- Odkud se neplatné číslo vzalo. Náhodný test na 60 000 snímků (dotyk, nulové i dlouhé snímky, změny velikosti,
+  cestování, pauza, vývoj postavy) ho nevyvolal. Oprava řeší následek; příčinu ukáže nový řádek diagnostiky.
+- Návrat z přiblížení na iPhonu nejde tady vyzkoušet (testy běží v Chrome). Ověřit se dá jen na iPhonu.
+
+## 5.5.2 – dluhy druhé kapitoly a úspornější ukazatele (nasazeno 25. 12. 2026, etapa uzavřena 26. 12. 2026)
 
 **Opraveno / doplněno**
 - Finále druhé kapitoly odemkne v Šatníku slíbenou **čepici strážce majáku**. Bez finále se při načtení sundá.

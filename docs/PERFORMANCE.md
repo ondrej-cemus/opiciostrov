@@ -180,3 +180,9 @@ Dvě hodnoty volání kreslení na stejném místě (23 a 53) odpovídají sním
 | Překreslení malé mapy | 20 | 10 |
 
 Je to počet zápisů, ne čas. Dopad na vypadlé snímky na skutečném telefonu je NEOVĚŘENO.
+
+## 27. 12. 2026 – iPhone (Apple GPU, Safari iOS 18.7, 402 × 714, Střední), verze 5.5.2, souš, pauza
+
+61,7 FPS · P95 17 ms · P99 29 ms · pomalých snímků 2 % · kód hry 1,89 ms · hra pomalá 0 % · vypadlé 2 % ·
+prohlížeč po snímku 1,22 ms (po přepisu ukazatelů 2,4 ms, jinak 0,56 ms) · po přepisu ukazatelů vypadlo 0 %.
+Jiné zařízení než dřívější měření (Mali-G615), přímé srovnání s nimi není možné.

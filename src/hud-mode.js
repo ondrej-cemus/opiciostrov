@@ -86,7 +86,7 @@ export function placeLabel({ state, region, surf, y, ground, x, z }) {
 
 // 5.0.1: řádek „Opice“ v diagnostice – stav postavy hráče ve chvíli, kdy na obrazovce chybí.
 // Jen popis naměřeného stavu; nic neopravuje. Čistá funkce bez Three.js a bez DOM.
-export function heroLabel({ visible, inScene, drawn, meshes, shown, view, arm, hideBelow, above, mode, scale, finite, bad }) {
+export function heroLabel({ visible, inScene, drawn, meshes, shown, view, arm, hideBelow, above, mode, scale, finite, bad, heals = 0, cause = "" }) {
   const yes = (v) => (v ? "ano" : "NE");
   const num = (v, d = 2) => (Number.isFinite(v) ? v.toFixed(d).replace(".", ",") : "NEPLATNÉ");
   return (
@@ -94,6 +94,20 @@ export function heroLabel({ visible, inScene, drawn, meshes, shown, view, arm, h
     " · díly " + shown + "/" + meshes + " · pohled " + view +
     " · rameno " + num(arm) + " m (skrytí pod " + num(hideBelow) + ") · nad terénem " + num(above) + " m" +
     " · režim " + (mode || "chůze") + " · měřítko " + num(scale) +
-    " · hodnoty " + (finite ? "platné" : "NEPLATNÉ (" + (bad || "?") + ")")
+    " · hodnoty " + (finite ? "platné" : "NEPLATNÉ (" + (bad || "?") + ")") +
+    (heals ? " · póza opravena " + heals + "× (poprvé: " + (cause || "?") + ")" : "") // 5.5.3
   );
+}
+
+// 5.5.3: najde první neplatné číslo v pojmenovaných hodnotách pózy. Vrací "název=hodnota", nebo "" když je vše platné.
+export function firstInvalid(values) {
+  for (const k in values) if (!Number.isFinite(values[k])) return k + "=" + values[k];
+  return "";
+}
+
+// 5.5.3: velikost herní plochy. iPhone při přiblížení stránky hlásí v innerWidth/innerHeight jen viditelný výřez;
+// skutečná plocha je výřez × měřítko přiblížení. Bez přiblížení (měřítko ≈ 1) se hodnoty nemění.
+export function layoutSize(innerW, innerH, scale = 1) {
+  const s = Number.isFinite(scale) && scale > 1.01 ? scale : 1;
+  return { w: Math.max(1, Math.round(innerW * s)), h: Math.max(1, Math.round(innerH * s)), zoomed: s > 1 };
 }

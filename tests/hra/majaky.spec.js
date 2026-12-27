@@ -112,6 +112,7 @@ test("ve hře: před korunovací svítí vzhůru a nic se nesbírá; po ní úlo
     go(a.shards[0]);out.before=JSON.stringify(p.lights);out.shardHidden=!a.shards[0].m.visible;out.kindBefore=a.kind;
     go(a,2.6);out.labelBefore=lights.nearbyAction(false);lights.nearbyAction(true);out.msgBefore=$("toast").innerText;out.stillFresh=JSON.stringify(p.lights);
     // po korunovaci
+    p.runs.done=true; // denní výzva „nasbírej 40 banánů“ by v některé dny přidala 30 banánů navíc (test závisel na datu)
     p.seals.fill(true);p.guardians.fill(true);p.crowned=true;P.set(0,height(0,17),17);for(let i=0;i<3;i++)tick(prev+16);
     out.told=p.lights.told;const b0=p.b;
     go(a.shards[0],6);out.far=p.lights.shards[2];out.shardShown=a.shards[0].m.visible&&a.shards[0].ray.visible;out.kindDark=a.kind;
@@ -177,7 +178,7 @@ test("ve hře: před korunovací svítí vzhůru a nic se nesbírá; po ní úlo
 test("robot dojde od přistání ke všem úlomkům, donese lucernu a rozsvítí všech osm majáků", async ({ page }) => {
   test.setTimeout(600000);
   const { ev, errors } = await openGame(page);
-  await ev("()=>{localStorage.setItem('opiceVycvik','1');" + readFileSync(new URL("../bot-majaky.js", import.meta.url), "utf8") + ";start(0);renderer.render=()=>{};immortal=true;p.seals.fill(true);p.guardians.fill(true);p.crowned=true;p.lights.told=true}");
+  await ev("()=>{localStorage.setItem('opiceVycvik','1');" + readFileSync(new URL("../bot-majaky.js", import.meta.url), "utf8") + ";start(0);renderer.render=()=>{};immortal=true;p.seals.fill(true);p.guardians.fill(true);p.crowned=true;p.lights.told=true;p.runs.done=true}");
   for (const id of ISLES) {
     const r = await ev(`()=>lightBot(${id})`);
     console.log("maják " + id + ": " + JSON.stringify(r));

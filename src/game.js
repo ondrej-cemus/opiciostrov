@@ -1,5 +1,5 @@
 let backupURL=null;
-const GAME_VERSION="5.5.2";
+const GAME_VERSION="5.5.3";
 // Fixed coordinates keep the original village and its saved positions intact.
 const realms = [
   ["Opičí ostrov", 0, 0, 0x68b843, 0x39844a, "Domov, safari a Gorilí hora"],
@@ -154,7 +154,7 @@ import { ALIVE, blink, pickFocus, lookAngles, idleGlance, eyeOffset, weightShift
 import { createMood, faceFor, bodyFor } from "./emotion.js";
 import { FIGHT, nextSeries, isCritical, hitDamage, lungeHits, windupPose, hitReaction, comboTier, rewardChips } from "./fight.js";
 import { placeSound } from "./sound-space.js";
-import { createHudMode, createCombo, dangerArrow, promptHTML, placeLabel, heroLabel, HUD } from "./hud-mode.js";
+import { createHudMode, createCombo, dangerArrow, promptHTML, placeLabel, heroLabel, firstInvalid, layoutSize, HUD } from "./hud-mode.js";
 // 4.3.0: výškový opar se přidává do společné mlhy dřív, než se sestaví první materiál
 patchFog();
 const
@@ -227,7 +227,7 @@ function heroState() {
   return {
     visible: player.visible, inScene: player.parent === scene, drawn: heroDrawnAt === renderSeq,
     meshes, shown, view: surf ? "Surf" : glide ? "Kluzák" : views[view][0], arm: camLength, hideBelow: scale * 1.48,
-    above: P.y - height(P.x, P.z), mode: surf ? "surf" : glide ? "kluzák" : mode || (ride ? "na vozidle" : ""), scale, finite: !bad, bad, // 5.4.1: surf a kluzák už nejsou „chůze“
+    above: P.y - height(P.x, P.z), mode: surf ? "surf" : glide ? "kluzák" : mode || (ride ? "na vozidle" : ""), scale, finite: !bad, bad, heals: poseHeals, cause: poseCause, // 5.4.1: surf a kluzák už nejsou „chůze“
   };
 }
 document.body.prepend(renderer.domElement);
@@ -3540,7 +3540,42 @@ const weather=(()=>{
  };
 })();
 
+// 5.5.3: póza opice se vyhlazuje z předchozího snímku, takže jediné neplatné číslo (NaN) v ní zůstalo napořád
+// a opice zmizela až do nového načtení. Hlídač po každém snímku zkontroluje čísla pózy; při neplatném si zapíše
+// první příčinu pro diagnostiku a vrátí model do klidové pózy.
+let poseHeals=0,poseCause="";
+function poseRest(o){ // klidová poloha všech dílů modelu, uložená při prvním použití
+ if(o.userData.rest)return o.userData.rest;
+ const rest=[];
+ o.traverse(q=>{if(q!==o)rest.push([q,q.position.clone(),q.rotation.clone(),q.scale.clone()])});
+ return o.userData.rest=rest;
+}
+function poseNumbers(o,dt,speed){
+ const r=pose,b=o.body,h=o.head;
+ return {"krok času":dt,"rychlost pohybu":speed,rychlost:r.speed,krok:r.stride,otočení:r.turn,dopad:r.land,klid:r.idle,dech:r.breath,námaha:r.effort,
+  "pohled do strany":r.lookYaw,"pohled nahoru":r.lookPitch,"rychlost otáčení":r.turnRate,"ocas do strany":r.tailSide.x,"ocas dozadu":r.tailBack.x,
+  "přídavek hlavy":r.extra.headX,"přídavek těla Y":r.extra.bodyY,"přídavek těla X":r.extra.bodyX,"přídavek těla Z":r.extra.bodyZ,
+  "tělo X":b.position.x,"tělo Y":b.position.y,"tělo Z":b.position.z,"náklon těla X":b.rotation.x,"náklon těla Y":b.rotation.y,"náklon těla Z":b.rotation.z,
+  "hlava X":h.rotation.x,"hlava Y":h.rotation.y,"hlava Z":h.rotation.z,"otočení opice":o.rotation.y,"měřítko":o.scale.x,"přikrčení":duck};
+}
+function poseGuard(o,dt,speed){
+ let why=firstInvalid(poseNumbers(o,dt,speed));
+ if(!why)for(let j=0;j<4&&!why;j++){const a=o.limbs[j].rotation;why=firstInvalid({["končetina "+(j+1)]:a.x+a.y+a.z})}
+ if(!why)return false;
+ poseHeals++;
+ if(!poseCause)poseCause=why+" · "+(surf?"surf":glide?"kluzák":mode||(ground?"chůze":"ve vzduchu"))+" · čas "+(Number.isFinite(t)?t.toFixed(1):t)+" s";
+ for(const [q,pos,rot,sc] of poseRest(o)){q.position.copy(pos);q.rotation.copy(rot);q.scale.copy(sc)}
+ const r=pose;
+ r.stride=r.speed=r.turn=r.land=r.idle=r.effort=r.breath=r.lookYaw=r.lookPitch=r.eyeX=r.eyeY=r.turnRate=0;
+ r.limbs.fill(0);r.extra.headX=r.extra.bodyY=r.extra.bodyX=r.extra.bodyZ=0;r.tailSide={x:0,v:0};r.tailBack={x:0,v:0};r.focus=null;r.focusAt=0;
+ if(!Number.isFinite(o.rotation.y))o.rotation.y=0;
+ r.facing=o.rotation.y;if(!Number.isFinite(duck))duck=0;mood.reset();
+ if(o.eyes)faceUpdate(o);
+ return true;
+}
 function heroMotion(dt,speed){
+ poseRest(player);
+ if(!Number.isFinite(dt)||!Number.isFinite(speed)){poseGuard(player,dt,speed);dt=Number.isFinite(dt)?dt:0;speed=Number.isFinite(speed)?speed:0}
  const o=player,b=o.body,r=pose,k=1-Math.exp(-dt*13);
  const waterMove=surf||P.y<0, swimming=!surf&&P.y<0;
  r.speed+=(min(11,speed)-r.speed)*k;
@@ -3580,6 +3615,7 @@ function heroMotion(dt,speed){
  heroAlive(o,dt,swimming||glide||duck>0||(t<until&&act==="wave"));
  if(t<until&&act==="wave")o.head.rotation.z=.27;
  crouchPose(o);
+ poseGuard(o,dt,speed);
 }
 
 // Story screens run in the ordinary pause state. The duel uses its own clock.
@@ -5059,7 +5095,8 @@ let state = "menu",
   checkpoint = 0;
 let resizeRetry=0,lastW=0,lastH=0,raf=null,hiddenTab=document.hidden;
 function size(reset=false){
- const w=max(1,innerWidth),h=max(1,innerHeight);
+ // 5.5.3: při přiblížení stránky (iPhone) hlásí innerWidth jen viditelný výřez; plocha hry má zůstat přes celou stránku
+ const {w,h}=layoutSize(innerWidth,innerHeight,globalThis.visualViewport?.scale);
  // 4.7.0: strop poměru pixelů a celkový počet pixelů určuje úroveň grafiky; regulátor rozlišení ubírá až nakonec
  const ratio=min(devicePixelRatio||1,2,qp.dprCap,Math.sqrt(qp.pixels/(w*h)))*qp.resolution;
  if(reset||lastW!==w||lastH!==h||abs(renderer.getPixelRatio()-ratio)>.001){
@@ -5070,7 +5107,22 @@ function size(reset=false){
    if(reset)frameShadows();
  }
 }
+// 5.5.3: iPhone dovolí stránku přiblížit prsty i přes zákaz v hlavičce. Hra gesto přiblížení odmítá a když se
+// stránka přesto přiblíží, požádá prohlížeč o návrat na měřítko 1 (znovu zapíše nastavení zobrazení).
+for(const type of ["gesturestart","gesturechange","gestureend"])document.addEventListener(type,e=>e.preventDefault(),{passive:false});
+document.addEventListener("touchmove",e=>{if(e.scale!==undefined&&e.scale!==1)e.preventDefault()},{passive:false});
+let zoomFixAt=0,zoomFlip=false;
+function unzoom(){
+ const scale=globalThis.visualViewport?.scale;
+ if(!(scale>1.01)||performance.now()<zoomFixAt)return false;
+ zoomFixAt=performance.now()+800;zoomFlip=!zoomFlip;
+ const meta=document.querySelector('meta[name="viewport"]');
+ if(meta)meta.setAttribute("content","width=device-width, initial-scale="+(zoomFlip?"1.0":"1")+", maximum-scale=1, user-scalable=no");
+ scrollTo(0,0);
+ return true;
+}
 function resizeView(){
+ unzoom();
  size();
  clearTimeout(resizeRetry);
  resizeRetry=setTimeout(()=>size(),160);
@@ -5079,6 +5131,7 @@ addEventListener("resize",resizeView);
 addEventListener("orientationchange",resizeView);
 globalThis.screen?.orientation?.addEventListener?.("change",resizeView);
 globalThis.visualViewport?.addEventListener("resize",resizeView);
+globalThis.visualViewport?.addEventListener("scroll",resizeView); // posun přiblížené stránky
 size(true);
 // 5.4.4: měření práce prohlížeče po snímku
 let afterStamp = 0;
