@@ -1,5 +1,5 @@
 let backupURL=null;
-const GAME_VERSION="5.5.3";
+const GAME_VERSION="5.5.4";
 // Fixed coordinates keep the original village and its saved positions intact.
 const realms = [
   ["Opičí ostrov", 0, 0, 0x68b843, 0x39844a, "Domov, safari a Gorilí hora"],
@@ -129,6 +129,7 @@ import * as T from "three";
 import { createPostFx, clampPost } from "./postfx.js";
 import { BUILDINGS, BUILDER, freshTown, readTown, budget, levelOf, builtCount, totalLevels, nextLevel, missing, canBuild, build as buildTown, fistBoost, stoneBonus, healthBoost, bananaHeal, showsTreasures, guideOf, priceText, missingText, peckTarget, hoverSpot } from "./town.js";
 import { MEDALS, MEDAL_ICONS, medalFor, medalGain, timesFromPar, timesFromLimit, PAR, TRACK_NAMES, ROUTE, findTrack, dayKey, dailyFor, isNextDay, dailyReward, dailyProgress, HARD, freshRuns, readRuns } from "./trials.js";
+import { roarPlan, driveCurve } from "./roar.js";
 import { ISLES as LIGHT_ISLES, SHARDS, SITES, LIGHT_NAMES, TOWER, SHARD_REACH, REWARD as LIGHT_REWARD, freshLights, readLights, hasShard, shardCount, canLight, litCount, allLit, takeShard, light as lightUp, beamOf, lightStatus, beamYaw, LANTERN, PITS, lanternLimit, lanternWet, finaleDue, finish as finishLights } from "./lights.js";
 import { needFor, phaseOf, signFor, surgeFor, applySign, waveView, fadeHits, canEnter, SIGNS, SIGN_NAMES, SIGN_HINTS } from "./duel.js";
 import samplesUrl from "./assets/samples.mp3?url";
@@ -154,7 +155,7 @@ import { ALIVE, blink, pickFocus, lookAngles, idleGlance, eyeOffset, weightShift
 import { createMood, faceFor, bodyFor } from "./emotion.js";
 import { FIGHT, nextSeries, isCritical, hitDamage, lungeHits, windupPose, hitReaction, comboTier, rewardChips } from "./fight.js";
 import { placeSound } from "./sound-space.js";
-import { createHudMode, createCombo, dangerArrow, promptHTML, placeLabel, heroLabel, firstInvalid, layoutSize, HUD } from "./hud-mode.js";
+import { createHudMode, createCombo, dangerArrow, promptHTML, placeLabel, heroLabel, firstInvalid, layoutSize, fullscreenPlan, HUD } from "./hud-mode.js";
 // 4.3.0: výškový opar se přidává do společné mlhy dřív, než se sestaví první materiál
 patchFog();
 const
@@ -5173,6 +5174,32 @@ function tone(hz, len = 0.15, end = hz, type = "sine", vol = 0.05) {
   a.start();
   a.stop(now + len);
 }
+// 5.5.4: řev opice – vrstvený zvuk podle src/roar.js (dva rozladěné hlasy, spodní tón, drsnost, zkreslení, šum dechu)
+let roarNoise=null,roarCurve=null;
+function roarSound(level=l){
+  if(!audio||silent||document.hidden)return null;
+  const q=roarPlan(level),now=audio.currentTime,end=now+q.len;
+  const mix=audio.createGain(),shape=audio.createWaveShaper(),throat=audio.createBiquadFilter(),amp=audio.createGain(),out=audio.createGain();
+  mix.gain.value=.5;shape.curve=roarCurve??=driveCurve(q.drive);
+  throat.type="lowpass";throat.Q.value=4;throat.frequency.setValueAtTime(q.throat[0],now);throat.frequency.exponentialRampToValueAtTime(q.throat[1],end);
+  amp.gain.setValueAtTime(.0001,now);amp.gain.linearRampToValueAtTime(1,now+q.attack);amp.gain.setValueAtTime(1,now+q.len*.45);amp.gain.exponentialRampToValueAtTime(.0001,end);
+  out.gain.value=q.vol;
+  const voices=[["sawtooth",1,1],["sawtooth",q.detune,1],["square",.5,q.sub]].map(([type,ratio,vol])=>{
+    const o=audio.createOscillator(),g=audio.createGain();o.type=type;g.gain.value=vol;
+    o.frequency.setValueAtTime(q.base*ratio,now);o.frequency.linearRampToValueAtTime(q.peak*ratio,now+q.rise);o.frequency.exponentialRampToValueAtTime(q.end*ratio,end);
+    o.connect(g).connect(mix);o.start(now);o.stop(end);return o});
+  // drsnost: pomalý oscilátor chvěje hlasitostí
+  const lfo=audio.createOscillator(),depth=audio.createGain();lfo.type="sawtooth";lfo.frequency.value=q.rough;depth.gain.value=q.roughDepth;
+  lfo.connect(depth).connect(amp.gain);lfo.start(now);lfo.stop(end);
+  mix.connect(shape).connect(throat).connect(amp).connect(out).connect(score.fx);
+  // dech: šum přes pásmový filtr
+  if(!roarNoise){const n=Math.ceil(audio.sampleRate*1.7);roarNoise=audio.createBuffer(1,n,audio.sampleRate);const d=roarNoise.getChannelData(0);let seed=9173;for(let i=0;i<n;i++){seed=(seed*1664525+1013904223)>>>0;d[i]=seed/2147483648-1}}
+  const src=audio.createBufferSource(),band=audio.createBiquadFilter(),ng=audio.createGain();src.buffer=roarNoise;
+  band.type="bandpass";band.Q.value=.8;band.frequency.setValueAtTime(q.breathBand[0],now);band.frequency.exponentialRampToValueAtTime(q.breathBand[1],end);
+  ng.gain.setValueAtTime(.0001,now);ng.gain.linearRampToValueAtTime(q.breath,now+q.attack*1.5);ng.gain.exponentialRampToValueAtTime(.0001,end);
+  src.connect(band).connect(ng).connect(amp);src.start(now);src.stop(end);
+  return {plan:q,voices:voices.length};
+}
 // 5.0.0: zvuk s místem ve světě – hlasitost podle vzdálenosti od kamery a strana podle směru pohledu
 const soundAhead = new T.Vector3();
 function toneAt(q, hz, len = 0.15, end = hz, type = "sine", vol = 0.05) {
@@ -6056,6 +6083,7 @@ function page(title, body = "") {
       btn("Výzvy a odměny","extras")+
       btn("Vesnice","townOpen")+
       (p.crowned&&!free?btn("Majáky","lightsOpen"):"")+
+      btn(fullscreen.label(),"fullscreen")+
       btn("Režim focení","startPhoto")+
       btn("Vzhled opice","outfit")+
       (free ? "" : btn("Deník výpravy", "chronicle.book")) +
@@ -6547,7 +6575,7 @@ function press(c) {
   if (c === "KeyQ" && t >= roar) {
     roar = t + (gift(8) ? 2 : 4);
     action("roar", 1);
-    tone(170, 0.9, 35, "sawtooth", 0.09);
+    roarSound();buzz(90);
     let n = 0;
     for (let a of people)
       if (dist(P, a.o.position) < 8 && !a.guard) {
@@ -9601,6 +9629,7 @@ const actions=new Map(Object.entries({
  lightsOpen:()=>lights.open(),lightsEnding:()=>chronicle.harbour(),lightGo:i=>lights.go(+i),
  townOpen:()=>town.open(),townBuild:i=>town.buy(i),townGo:()=>town.go(),
  startPhoto,start,newAdventure,library,page,mute,atlas,openGuide,pause,play,home,travel,
+ fullscreen:()=>fullscreen.toggle(),
  jukebox:()=>score.show(),song:i=>score.choose(i),switchSong:()=>score.toggle(),
  manualSave,chooseView,toggleLife,quest,exportCode,copyCode,previewCode,previousBackup,
  renameBackup,selectBackup,storeBackup,closeGuide,guideTopic,
@@ -9630,6 +9659,7 @@ document.addEventListener("click",e=>{
  const [name,value]=el.dataset.action.split(":");
  const fn=actions.get(name);
  if(!fn)return;
+ if(name==="start"||name==="newAdventure")fullscreen.auto(); // 5.5.4: dotyk na HRÁT přepne telefon na celou obrazovku
  if(value===undefined)fn();
  else if(value==="true")fn(true);
  else if(/^\d+$/.test(value))fn(Number(value));
@@ -9650,6 +9680,38 @@ document.addEventListener("input",e=>{
  {const out=$(el.dataset.setting+"Number");if(out&&["lookSpeed","zoomFactor"].includes(el.dataset.setting))out.textContent=timesText(val);else if(out&&["firstFov","aimFov"].includes(el.dataset.setting))out.textContent=fovText(val)}
  storeSetting(el.dataset.setting,val);
 },true);
+// 5.5.4: celá obrazovka. Android a počítač ji umí přímo; iPhone jen když hra běží z ikony na ploše.
+const fullscreen=(()=>{
+ const root=document.documentElement;
+ const enter=root.requestFullscreen||root.webkitRequestFullscreen,leave=document.exitFullscreen||document.webkitExitFullscreen;
+ const supported=()=>!!enter&&(document.fullscreenEnabled??document.webkitFullscreenEnabled??true)&&!/iPhone|iPod/.test(navigator.userAgent);
+ const active=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
+ const standalone=()=>navigator.standalone===true||matchMedia("(display-mode: fullscreen),(display-mode: standalone)").matches;
+ const wanted=()=>readStored("opiceCelaObrazovka")!=="0";
+ const state=()=>({supported:supported(),active:active(),standalone:standalone()});
+ function go(){try{const r=enter.call(root,{navigationUI:"hide"});r?.catch?.(()=>{})}catch{}}
+ // při spuštění hry dotykem: jen na dotykovém zařízení a jen pokud to hráč nevypnul
+ function auto(){if(wanted()&&supported()&&!active()&&!standalone()&&matchMedia("(pointer: coarse)").matches)go()}
+ function toggle(){
+  const plan=fullscreenPlan(state());
+  if(plan==="exit"){writeStored("opiceCelaObrazovka","0");try{leave.call(document)?.catch?.(()=>{})}catch{}}
+  else if(plan==="enter"){writeStored("opiceCelaObrazovka","1");go()}
+  else if(plan==="already")msg("Hra už běží přes celou obrazovku.",3);
+  else help();
+  return plan;
+ }
+ function help(){
+  page("Celá obrazovka",'<section id="extra" class="town"><p>iPhone neumí přepnout stránku na celou obrazovku tlačítkem. Jde to přes ikonu na ploše:</p>'+
+   '<article><div><b>1. V Safari klepni na Sdílet</b><span>čtvereček se šipkou nahoru, dole na liště</span></div></article>'+
+   '<article><div><b>2. Vyber „Přidat na plochu“</b><span>v nabídce níž; potvrď Přidat</span></div></article>'+
+   '<article><div><b>3. Hru spouštěj z ikony Opičí ostrov</b><span>poběží bez lišt prohlížeče</span></div></article>'+
+   '<p>Uložená hra se do verze z ikony nepřenese sama. Vezmi si ji přes Uložené hry a zálohy → kód zálohy.</p></section>');
+ }
+ const label=()=>active()?"Ukončit celou obrazovku":"Celá obrazovka";
+ const relabel=()=>{for(const b of document.querySelectorAll('[data-action="fullscreen"]'))b.textContent=b.id==="fullscreenHome"?label().toUpperCase():label()};
+ for(const type of ["fullscreenchange","webkitfullscreenchange"])document.addEventListener(type,relabel);
+ return {toggle,auto,state,label,help};
+})();
 function focusPanel(title){
  const el=$("panel");
  el.setAttribute("aria-label",title);

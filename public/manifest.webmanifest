@@ -1,0 +1,16 @@
+{
+  "name": "Opičí ostrov",
+  "short_name": "Opičí ostrov",
+  "description": "3D hra v prohlížeči: opice, osm ostrovů a ukradené slunce.",
+  "lang": "cs",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "background_color": "#063f45",
+  "theme_color": "#063f45",
+  "icons": [
+    { "src": "ikona-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "ikona-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

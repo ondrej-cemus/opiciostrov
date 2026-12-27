@@ -1,6 +1,24 @@
 # Změny
 
-## 5.5.3 – zmizelá opice a hra jako výřez na iPhonu (vývoj)
+## 5.5.4 – celá obrazovka na telefonu a pořádný řev (vývoj)
+
+**Přidáno**
+- **Celá obrazovka.** Tlačítko „Celá obrazovka“ v hlavní nabídce a v pauze. Na dotykovém zařízení se hra přepne
+  sama při stisku HRÁT nebo POKRAČOVAT; kdo ji tlačítkem vypne, tomu se sama nezapíná (volba se pamatuje).
+- **iPhone.** Safari na iPhonu stránku na celou obrazovku přepnout neumí. Tlačítko tam ukáže návod
+  Sdílet → Přidat na plochu; hra spuštěná z ikony běží bez lišt prohlížeče. K tomu přibyla ikona hry
+  a popis aplikace (`manifest.webmanifest`), takže jde přidat na plochu i na Androidu.
+- **Řev.** Místo jednoho klesajícího pípnutí vrstvený zvuk: dva rozladěné hlasy, spodní tón, drsnost, zkreslení
+  a šum dechu. Větší opice řve hlouběji, déle a hlasitěji. Změřeno vykreslením zvuku: průměrná hlasitost
+  0,008 → 0,085 (mimino) až 0,126 (dospělá), špička 0,44–0,51, bez přebuzení. Recept je v `src/roar.js`.
+
+**Co nevím**
+- Jak řev zní vedle hudby na telefonu a jestli není moc hlasitý – to pozná jen ucho.
+- Přidání na plochu na iPhonu a automatické přepnutí na Androidu jsem na skutečném telefonu nezkoušel.
+- Uložená hra se na iPhonu do verze z ikony nepřenese sama (Safari a ikona mají oddělené úložiště);
+  návod na to upozorňuje a odkazuje na kód zálohy.
+
+## 5.5.3 – zmizelá opice a hra jako výřez na iPhonu (nasazeno 27. 12. 2026)
 Hlášení z iPhonu (Safari, iOS 18.7, 402 × 714) 27. 12. 2026: opice zmizela, hra zabírala jen levý pruh obrazovky
 a ukazatele byly useknuté. Diagnostika 5.5.2 k tomu ukázala „hodnoty NEPLATNÉ (tělo)“.
 
