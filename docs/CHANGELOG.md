@@ -16,6 +16,10 @@ a ukazatele byly useknuté. Diagnostika 5.5.2 k tomu ukázala „hodnoty NEPLATN
 - Řádek „Opice“ nově říká, kolikrát hra pózu opravila a co bylo první neplatnou hodnotou (název, režim pohybu,
   čas), např. „póza opravena 1× (poprvé: rychlost=NaN · chůze · čas 12.0 s)“.
 
+**Testy**
+- Test majáků závisel na datu: ve dnech s denní výzvou „Nasbírej 40 banánů“ přičetl 30 banánů navíc a spadl
+  (27. 12. 2026 i na nezměněné verzi 5.5.2). Test si teď denní výzvu označí za splněnou; hra se nemění.
+
 **Co nevím**
 - Odkud se neplatné číslo vzalo. Náhodný test na 60 000 snímků (dotyk, nulové i dlouhé snímky, změny velikosti,
   cestování, pauza, vývoj postavy) ho nevyvolal. Oprava řeší následek; příčinu ukáže nový řádek diagnostiky.
