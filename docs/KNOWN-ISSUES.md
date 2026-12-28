@@ -202,3 +202,4 @@ Priorita: P0 = nejvyšší. Cílová verze podle ROADMAP.md.
 | P2 | 5.6.0: nová stavba hudby a nový řev jsou ověřené jen měřením, ne poslechem | po poslechu | NEOVĚŘENO |
 | P2 | Hudba: jen čtyři skutečně různé motivy na celou hru; nové skladby jsou skladatelská práce (viz docs/MUSIC.md) | k rozhodnutí | NÁVRH |
 | P3 | 5.6.0: delší skladby berou dvojnásobek paměti a míchají se dvakrát déle; na telefonu neměřeno | po měření na telefonu | NEOVĚŘENO |
+| P2 | „Zmizelá opice“ má dvě příčiny: neplatné číslo v póze (5.5.3, samooprava) a nechtěný pohled z očí (5.6.1, pořadí a upozornění) | 5.6.1 | OPRAVENO (OVĚŘENO testem) |

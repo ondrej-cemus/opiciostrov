@@ -1,6 +1,20 @@
 # Změny
 
-## 5.6.0 – revize hudby a nový řev (vývoj)
+## 5.6.1 – „zmizelá opice“ z omylu: pohled z očí (vývoj)
+Hlášení z telefonu 28. 12. 2026 (Adreno 830, Samsung Internet): opice není vidět. Diagnostika: „pohled Vlastní
+oči · rameno 0,00 m“, hodnoty platné, žádná oprava pózy. Nebyla to chyba vykreslení, ale pohled z očí, ve kterém
+se opice schválně nekreslí – a ten byl hned druhý v pořadí, takže stačilo jedno klepnutí na Pohled.
+
+**Změněno**
+- Tlačítko Pohled (C) střídá pohledy v pořadí Za zády → Přes rameno → Široký záběr → Z výšky → Vlastní oči.
+  Seznam pohledů a uložené nastavení se nemění, jen pořadí střídání.
+- V pohledu z očí hra napíše „Pohled z očí · opice není vidět · zpět tlačítkem Pohled (C)“ a řádek pod kompasem
+  to drží po celou dobu.
+
+**Měření z téhož telefonu (5.6.0, Ultra, 720 × 1560):** 60 FPS, P99 16,8 ms, 0 % pomalých snímků, po přepisu
+ukazatelů 0 % vypadlých. Jiné zařízení než to, na kterém hra cukala (Mali-G615).
+
+## 5.6.0 – revize hudby a nový řev (nasazeno 28. 12. 2026)
 Podrobná revize hudby s čísly a návrhem je v `docs/MUSIC.md`.
 
 **Hudba**

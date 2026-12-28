@@ -1,5 +1,5 @@
 let backupURL=null;
-const GAME_VERSION="5.6.0";
+const GAME_VERSION="5.6.1";
 // Fixed coordinates keep the original village and its saved positions intact.
 const realms = [
   ["Opičí ostrov", 0, 0, 0x68b843, 0x39844a, "Domov, safari a Gorilí hora"],
@@ -156,7 +156,7 @@ import { ALIVE, blink, pickFocus, lookAngles, idleGlance, eyeOffset, weightShift
 import { createMood, faceFor, bodyFor } from "./emotion.js";
 import { FIGHT, nextSeries, isCritical, hitDamage, lungeHits, windupPose, hitReaction, comboTier, rewardChips } from "./fight.js";
 import { placeSound } from "./sound-space.js";
-import { createHudMode, createCombo, dangerArrow, promptHTML, placeLabel, heroLabel, firstInvalid, layoutSize, fullscreenPlan, HUD } from "./hud-mode.js";
+import { createHudMode, createCombo, dangerArrow, promptHTML, placeLabel, heroLabel, firstInvalid, layoutSize, fullscreenPlan, nextView, HUD } from "./hud-mode.js";
 // 4.3.0: výškový opar se přidává do společné mlhy dřív, než se sestaví první materiál
 patchFog();
 const
@@ -1800,7 +1800,9 @@ function chooseView(i) {
   if (state === "play") {
     camera(reduceMotion.matches);
     hud();
-    msg(views[i][0], 1);
+    // 5.6.1: v pohledu z očí se opice nekreslí – hra to řekne, ať to nevypadá jako chyba
+    if (first) msg("Pohled z očí · opice není vidět · zpět tlačítkem Pohled (C)", 4.5);
+    else msg(views[i][0], 1);
   } else page("Nastavení");
 }
 // 4.8.5: nastavení je rozdělené do čtyř skupin s rychlou navigací; volby HUD jsou nové
@@ -2608,7 +2610,7 @@ function compass() {
   nav.firstChild.style.transform="rotate("+(-PI/2-angle)+"rad)";
   if (nav.title !== "Mapa souostroví") nav.title = "Mapa souostroví"; // 5.5.2: nepřepisovat stejnou hodnotu
   $("route").textContent =
-    (surf ? "Surf" : glide ? "Kluzák" : views[view][0]) +
+    (surf ? "Surf" : glide ? "Kluzák" : first ? "Pohled z očí (opice není vidět)" : views[view][0]) +
     "  •  ◆ " +
     p.seals.filter(Boolean).length +
     "/24";
@@ -6552,7 +6554,7 @@ function press(c) {
   }
   if (c === "KeyS" || c === "ArrowDown") autoRun = false;
   if (c === "Tab") page("Inventář");
-  if (c === "KeyC") chooseView((view + 1) % views.length);
+  if (c === "KeyC") chooseView(nextView(view)); // 5.6.1: Vlastní oči až jako poslední
   if (c === "Home") resetZoom();
   if (c === "KeyE") interact();
   if (c === "KeyF") collect(2.6);
