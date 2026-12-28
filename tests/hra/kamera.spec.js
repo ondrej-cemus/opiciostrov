@@ -75,7 +75,7 @@ test("C přepíná pohledy, K otevře nastavení", async ({ page }) => {
   const { ev, errors } = await playing(page);
   const seen = [];
   for (let i = 0; i < 5; i++) { await page.keyboard.press("c"); seen.push(await ev("view")); }
-  expect(seen).toEqual([1, 2, 3, 4, 0]);
+  expect(seen, "5.6.1: pohled z očí (1) je v pořadí až poslední").toEqual([2, 3, 4, 1, 0]);
   await page.keyboard.press("k");
   await expect(page.locator("#panel")).toBeVisible();
   await expect(page.locator('#panel [data-setting="firstFov"]')).toBeVisible();

@@ -120,3 +120,11 @@ export function fullscreenPlan({ supported, active, standalone }) {
   if (standalone) return "already";
   return supported ? "enter" : "homescreen";
 }
+
+// 5.6.1: pořadí, ve kterém tlačítko Pohled střídá pohledy (čísla jsou místa v seznamu pohledů, ten se nemění,
+// aby platilo uložené nastavení). „Vlastní oči“ (1) jsou až poslední: jedno náhodné klepnutí opici neschová.
+export const VIEW_ORDER = [0, 2, 3, 4, 1];
+export function nextView(current, order = VIEW_ORDER) {
+  const at = order.indexOf(current);
+  return order[(at + 1) % order.length]; // neznámý pohled (at = −1) začne od prvního
+}
