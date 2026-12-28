@@ -198,4 +198,7 @@ Priorita: P0 = nejvyšší. Cílová verze podle ROADMAP.md.
 | P1 | Zmizelá opice (hlášeno 5.0.0 na Androidu, 5.5.2 na iPhonu): následek opraven v 5.5.3 samoopravou pózy; původ neplatného čísla neznámý, čeká na řádek „póza opravena“ z telefonu | po diagnostice z telefonu | OPRAVENO NÁSLEDEK, PŘÍČINA NEZNÁMÁ |
 | P1 | 5.5.3: návrat stránky z přiblížení na iPhonu (Safari) není ověřen na skutečném zařízení | po vyzkoušení na iPhonu | NEOVĚŘENO |
 | P2 | 5.5.4: celá obrazovka na iPhonu jde jen přes ikonu na ploše; uložená hra se do ní nepřenese sama | omezení iPhonu | ZNÁMÉ OMEZENÍ |
-| P3 | 5.5.4: hlasitost a barva nového řevu vedle hudby nejsou ověřené poslechem na telefonu | po poslechu | NEOVĚŘENO |
+| P3 | 5.5.4: řev byl podle majitele „děsně marnej“ (síla pod 400 Hz, na telefonu neslyšitelná); nahrazen v 5.6.0 | 5.6.0 | NAHRAZENO |
+| P2 | 5.6.0: nová stavba hudby a nový řev jsou ověřené jen měřením, ne poslechem | po poslechu | NEOVĚŘENO |
+| P2 | Hudba: jen čtyři skutečně různé motivy na celou hru; nové skladby jsou skladatelská práce (viz docs/MUSIC.md) | k rozhodnutí | NÁVRH |
+| P3 | 5.6.0: delší skladby berou dvojnásobek paměti a míchají se dvakrát déle; na telefonu neměřeno | po měření na telefonu | NEOVĚŘENO |

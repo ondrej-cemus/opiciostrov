@@ -50,5 +50,6 @@ a regresní test ke každé opravě. Do `main` (= nasazení) jen na pokyn.
 | 5.5.1 | Druhá kapitola, 2. část: běh s lucernou a finále | nasazeno |
 | 5.5.2 | Čepice za finále, pevná loď, téma „Co dál“ v návodu, úspornější přepis ukazatelů | nasazeno, uzavřeno |
 | 5.5.3 | Zmizelá opice (samooprava pózy) a hra jako výřez po přiblížení stránky na iPhonu | nasazeno |
-| 5.5.4 | Celá obrazovka na telefonu (tlačítko, automaticky při startu, ikona na plochu) a vrstvený řev | vývoj |
+| 5.5.4 | Celá obrazovka na telefonu (tlačítko, automaticky při startu, ikona na plochu) a vrstvený řev | nasazeno |
+| 5.6.0 | Revize hudby: delší forma se ztišením a návratem, širší stereo; řev jako model hlasu | vývoj |
 | 5.0 | Živý svět – integrace a revize | plán |

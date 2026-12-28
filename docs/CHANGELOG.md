@@ -1,6 +1,29 @@
 # Změny
 
-## 5.5.4 – celá obrazovka na telefonu a pořádný řev (vývoj)
+## 5.6.0 – revize hudby a nový řev (vývoj)
+Podrobná revize hudby s čísly a návrhem je v `docs/MUSIC.md`.
+
+**Hudba**
+- Skladby hrály 28–53 s stejné hudby dokola, stejně nahlas (rozdíl 2–3 dB) a skoro mono (korelace 0,97).
+- Z týchž not se teď staví **dvojnásobná forma** (56–107 s): úvod bez bicích, plná část, ztišení a návrat
+  s důrazem; akční skladby začínají naplno. Melodie hraje celou dobu, nic nového se neskládalo.
+- Hlasitost úseků se liší o 3–6 dB, plné pasáže jsou stejně silné jako dřív. Nástroje jsou rozložené do stran
+  (korelace 0,74–0,89), basa zůstává uprostřed.
+- Průzkum má méně bicích a víc ploch, surf je úderněji – tyhle skladby sdílely přes polovinu not.
+- `?hudba=puvodni` přehraje původní podobu. Přehrávač ukazuje nové délky.
+
+**Řev**
+- Řev z 5.5.4 (pilové tóny pod dolní propustí) měl sílu hlavně pod 400 Hz, kde reproduktor telefonu nehraje:
+  zbylo z něj tiché bzučení. Nový se počítá jako hlas – nepravidelné rázy hlasivek, chrapot, hrudník a ústa jako
+  pět rezonancí, dech, zkreslení, krátká ozvěna. Zhruba polovina síly leží nad 400 Hz. Větší opice řve hlouběji
+  a déle (1,7 až 2,25 s). Počítá se jednou pro každou velikost a pak se jen přehrává.
+
+**Co nevím**
+- Jak to zní. Hudbu i řev jsem měřil (hlasitost, spektrum, stereo), neposlouchal. Posoudit je může jen ucho.
+- Dvojnásobná skladba zabere v paměti dvojnásobek (kolem 20 MB místo 10 MB) a míchá se dvakrát déle;
+  na telefonu neměřeno.
+
+## 5.5.4 – celá obrazovka na telefonu a pořádný řev (nasazeno 27. 12. 2026)
 
 **Přidáno**
 - **Celá obrazovka.** Tlačítko „Celá obrazovka“ v hlavní nabídce a v pauze. Na dotykovém zařízení se hra přepne
